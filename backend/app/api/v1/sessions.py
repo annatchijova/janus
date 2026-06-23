@@ -41,6 +41,7 @@ from ...core.event_normalizer import (
 )
 from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
+from ...core.schema_version import DIUCP_SPEC_VERSION
 from ...core.scoring import EventRecord
 from ...db import get_db
 from ...models.event_audit import EventAuditLog, NormalizationStatus
@@ -49,6 +50,11 @@ from .schemas import (
     DiucpAxes, NoiseMetrics, RawEventIn,
     SessionCreateRequest, SessionCreateResponse,
     SessionListItem, SessionListResponse, SessionResponse,
+)
+from .schemas_v1 import (
+    ContextSnapshotV1, DiucpResultV1, EventSummaryV1,
+    PublicSessionV1, ReportStatusV1, SessionAuditV1,
+    SessionListItemV1, SessionListV1Response, SessionMetadataV1,
 )
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
@@ -460,6 +466,35 @@ def _is_uuid(value: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Event classification sets (for EventSummaryV1 computation)
+# ---------------------------------------------------------------------------
+
+# Events that contribute to the verification axis
+_VERIFICATION_EVENT_TYPES: frozenset[EventType] = frozenset({
+    EventType.HOVER_LINK,
+    EventType.HOVER_SENDER,
+    EventType.HOVER_ATTACHMENT,
+    EventType.INSPECT_HEADERS,
+    EventType.CONTEXT_RETRIEVAL,
+    EventType.OPEN_TICKET,
+    EventType.CHANNEL_SWITCH,
+    EventType.VERIFY_EXTERNAL,
+})
+
+# Implicit events — unconstrained behavior, highest forensic value
+_IMPLICIT_EVENT_TYPES: frozenset[EventType] = frozenset({
+    EventType.HOVER_LINK,
+    EventType.HOVER_SENDER,
+    EventType.HOVER_ATTACHMENT,
+    EventType.CLICK_LINK,
+    EventType.CHANNEL_SWITCH,
+    EventType.ABANDON_SESSION,
+    EventType.SILENT_CLOSE,
+    EventType.DECOY_INTERACTION,
+})
+
+
+# ---------------------------------------------------------------------------
 # Internal helpers for GET endpoints
 # ---------------------------------------------------------------------------
 
@@ -479,6 +514,45 @@ def _session_to_diucp_axes(s: SimulationSession) -> DiucpAxes | None:
     )
 
 
+def _session_to_diucp_result_v1(s: SimulationSession) -> DiucpResultV1 | None:
+    """Build DiucpResultV1 from a stored session. None if not scored."""
+    if s.diucp is None:
+        return None
+    return DiucpResultV1(
+        spec_version=s.engine_version or DIUCP_SPEC_VERSION,
+        verification_depth=s.verification_depth or 0,
+        action_safety=s.action_safety or 0,
+        context_sensitivity=str(s.context_sensitivity or "0"),
+        behavioral_consistency=(
+            str(s.behavioral_consistency) if s.behavioral_consistency is not None else None
+        ),
+        silent_system_failure=bool(s.silent_system_failure),
+        diucp=str(s.diucp),
+        behavioral_profile=(
+            s.behavioral_profile.value if s.behavioral_profile else ""
+        ),
+        risk_tier=_risk_tier_str(s),
+    )
+
+
+def _compute_event_summary(events: list[SessionEvent]) -> EventSummaryV1:
+    """Aggregate event stream into EventSummaryV1 signal counts."""
+    total = len(events)
+    has_submit = any(e.event_type == EventType.DECISION_SUBMIT for e in events)
+    verification = sum(
+        1 for e in events if e.event_type in _VERIFICATION_EVENT_TYPES
+    )
+    implicit = sum(
+        1 for e in events if e.event_type in _IMPLICIT_EVENT_TYPES
+    )
+    return EventSummaryV1(
+        total_canonical=total,
+        has_decision_submit=has_submit,
+        verification_events=verification,
+        implicit_events=implicit,
+    )
+
+
 def _risk_tier_str(s: SimulationSession) -> str:
     if s.diucp is None:
         return "UNSCORED"
@@ -493,19 +567,22 @@ def _iso(dt) -> str | None:  # type: ignore[type-arg]
 # GET /sessions/{session_id}
 # ---------------------------------------------------------------------------
 
-@router.get("/{session_id}", response_model=SessionResponse)
+@router.get("/{session_id}", response_model=PublicSessionV1)
 async def get_session(
     session_id: str,
     db: AsyncSession = Depends(get_db),
-) -> SessionResponse:
+) -> PublicSessionV1:
     """
-    Return stored session ground truth.
+    Return stored session resource (public schema v1).
 
-    This is the authoritative read of the DiucpResult stored after POST /sessions.
-    No narrative. No explanation layer. Just the scored data.
+    Returns the stable customer-facing contract. Schema version is pinned at
+    1.0.0 — consumers should check schema_version before parsing.
 
-    Use GET /sessions/{id}/report for the human-readable explanation.
-    Use POST /sessions/{id}/replay for determinism verification.
+    Separation contract:
+    - diucp_result: immutable after SCORED. Cannot be changed by report generation.
+    - event_summary: aggregated signals, not raw event flood.
+    - audit.trace_hash: use POST /sessions/{id}/replay to verify determinism.
+    - report_status: GET /sessions/{id}/report for the narrative.
     """
     try:
         sid = uuid.UUID(session_id)
@@ -519,29 +596,38 @@ async def get_session(
     if session is None:
         raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found.")
 
-    # Count canonical events stored for this session
+    # Fetch all canonical events (for EventSummaryV1)
     events_result = await db.execute(
-        select(SessionEvent.id).where(SessionEvent.session_id == sid)
+        select(SessionEvent)
+        .where(SessionEvent.session_id == sid)
+        .order_by(SessionEvent.offset_ms)
     )
-    event_count = len(events_result.scalars().all())
+    events = events_result.scalars().all()
 
-    return SessionResponse(
-        session_id=str(session.id),
-        case_id=session.case_id,
-        case_hash=session.case_hash,
-        status=session.status.value,
-        decision_path=session.decision_path.value if session.decision_path else "NONE",
-        behavioral_profile=(
-            session.behavioral_profile.value if session.behavioral_profile else None
+    return PublicSessionV1(
+        session_metadata=SessionMetadataV1(
+            session_id=str(session.id),
+            case_id=session.case_id,
+            status=session.status.value,
+            decision_path=(
+                session.decision_path.value if session.decision_path else "NONE"
+            ),
+            started_at=_iso(session.started_at) or "",
+            completed_at=_iso(session.completed_at),
         ),
-        risk_tier=_risk_tier_str(session),
-        diucp=_session_to_diucp_axes(session),
-        trace_hash=session.trace_hash,
-        engine_version=session.engine_version,
-        trace_version=session.trace_version,
-        event_count=event_count,
-        started_at=_iso(session.started_at) or "",
-        completed_at=_iso(session.completed_at),
+        diucp_result=_session_to_diucp_result_v1(session),
+        event_summary=_compute_event_summary(list(events)),
+        context_snapshot=ContextSnapshotV1(
+            case_hash=session.case_hash,
+        ),
+        report_status=ReportStatusV1(
+            is_reported=session.status.value == "reported",
+            report_generated_at=_iso(session.report_generated_at),
+        ),
+        audit=SessionAuditV1(
+            trace_hash=session.trace_hash,
+            engine_version=session.engine_version,
+        ),
     )
 
 
@@ -553,14 +639,14 @@ _DEFAULT_PAGE_SIZE = 20
 _MAX_PAGE_SIZE = 100
 
 
-@router.get("", response_model=SessionListResponse)
+@router.get("", response_model=SessionListV1Response)
 async def list_sessions(
     company_id: str | None = None,
     status: str | None = None,
     page: int = 1,
     page_size: int = _DEFAULT_PAGE_SIZE,
     db: AsyncSession = Depends(get_db),
-) -> SessionListResponse:
+) -> SessionListV1Response:
     """
     Paginated list of sessions.
 
@@ -615,7 +701,7 @@ async def list_sessions(
     sessions = rows_result.scalars().all()
 
     items = [
-        SessionListItem(
+        SessionListItemV1(
             session_id=str(s.id),
             case_id=s.case_id,
             status=s.status.value,
@@ -624,14 +710,13 @@ async def list_sessions(
             ),
             risk_tier=_risk_tier_str(s),
             diucp=str(s.diucp) if s.diucp is not None else None,
-            trace_hash=s.trace_hash,
             started_at=_iso(s.started_at) or "",
             completed_at=_iso(s.completed_at),
         )
         for s in sessions
     ]
 
-    return SessionListResponse(
+    return SessionListV1Response(
         items=items,
         total=total,
         page=page,

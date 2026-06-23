@@ -131,12 +131,27 @@ REGISTRY: dict[str, SchemaSpec] = {
         current=SchemaVersion(1, 0, 0),
         compatibility_mode="backward",
     ),
+    # ---------------------------------------------------------------------------
+    # Public API session schema (Fase 4 — stable customer-facing contract)
+    # ---------------------------------------------------------------------------
+    # FIELD FREEZING RULE (non-negotiable):
+    #   PATCH: validation-only fixes. No field changes.
+    #   MINOR: additive optional fields only. Never remove or rename.
+    #   MAJOR: any field removal, rename, or semantic change → new "v2" route.
+    # Once 1.0.0 ships, GET /sessions/{id} must honor v1 forever.
+    # New fields go in as optional with defaults. Breaking changes go to v2.
+    "session_public": SchemaSpec(
+        name="session_public",
+        current=SchemaVersion(1, 0, 0),
+        compatibility_mode="backward",
+    ),
 }
 
 # Convenience accessors
 DIUCP_SPEC_VERSION: str = str(REGISTRY["diucp_spec"].current)
 DECISION_TRACE_VERSION: str = str(REGISTRY["decision_trace"].current)
 EVENT_SCHEMA_VERSION: str = str(REGISTRY["canonical_event"].current)
+SESSION_PUBLIC_SCHEMA_VERSION: str = str(REGISTRY["session_public"].current)
 
 
 # ---------------------------------------------------------------------------
