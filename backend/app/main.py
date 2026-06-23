@@ -36,10 +36,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from .api.v1 import cases, sessions, reports
+from .api.v1 import cases, sessions, reports, replay, companies
 app.include_router(cases.router, prefix="/api/v1")
 app.include_router(sessions.router, prefix="/api/v1")
 app.include_router(reports.router, prefix="/api/v1")
+app.include_router(replay.router, prefix="/api/v1")
+app.include_router(companies.router, prefix="/api/v1")
 
 
 @app.get("/health")

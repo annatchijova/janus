@@ -2,7 +2,8 @@
 POST /api/v1/sessions
 
 Executes the full deterministic pipeline:
-  Raw Events → EventNormalizer → ContextGraph → Scoring Engine → DecisionTrace → Persist
+  Raw Events → EventAuditLog → EventNormalizer → ContextGraph → Scoring Engine
+           → DecisionTrace → Persist (SimulationSession + SessionEvent + EventAuditLog)
 
 Pipeline contract:
 1. Determinism: same (case_id, decision_path, events, prior_consistency) → same trace_hash.
@@ -10,10 +11,15 @@ Pipeline contract:
 3. Decision final = event stream: decision_path is validated against case branches,
    then passed unchanged into the scoring engine.
 4. No floats: all Decimal fields serialized as strings.
+5. Audit: every input event is stored in EventAuditLog (including dropped ones).
+6. Noise: stream quality assessed and surfaced in noise_metrics.
 """
 from __future__ import annotations
 
+import hashlib
+import json as json_module
 import uuid
+from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
@@ -25,12 +31,18 @@ from ...config import settings
 from ...core.case_adapter import JanusCase, load_cases_dir
 from ...core.context_graph import parse_context_graph, ContextGraphSchemaError, ContextGraphVersionError
 from ...core.decision_trace import DecisionTrace
-from ...core.event_normalizer import RawEvent, RawEventType, normalize_batch
+from ...core.event_normalizer import (
+    RawEvent, RawEventType,
+    normalize as _normalize_event,
+    NormalizationError,
+)
+from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
 from ...core.scoring import EventRecord
 from ...db import get_db
+from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import DecisionPath, SessionStatus, SimulationSession, SessionEvent, EventType
-from .schemas import DiucpAxes, RawEventIn, SessionCreateRequest, SessionCreateResponse
+from .schemas import DiucpAxes, NoiseMetrics, RawEventIn, SessionCreateRequest, SessionCreateResponse
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -47,71 +59,136 @@ def get_cases() -> dict[str, JanusCase]:
 
 
 # ---------------------------------------------------------------------------
-# Internal helpers
+# Internal — audit entry (raw event → normalized event mapping record)
 # ---------------------------------------------------------------------------
 
-class _EventPassthrough:
-    """Sentinel: EventRecord that bypasses the normalizer."""
-    def __init__(self, event_type: EventType, offset_ms: int, payload: dict):
-        self.event_type = event_type
-        self.offset_ms = offset_ms
-        self.payload = payload
+@dataclass
+class _AuditEntry:
+    """Audit record for one input event (including dropped ones)."""
+    event_index: int
+    raw_event_type: str
+    normalized_event_type: str | None   # None when status=DROPPED
+    normalization_status: str           # "normalized" | "passthrough" | "dropped"
+    payload: dict
+    offset_ms: int
 
 
-def _to_raw_event(event_in: RawEventIn) -> RawEvent | _EventPassthrough | None:
-    """
-    Convert API input to RawEvent for the normalizer.
-
-    Accepts both RawEventType strings (canonical normalizer input) and
-    EventType strings (canonical scoring input — passed through directly
-    via a synthetic RawEvent if the normalizer can't resolve them).
-    Returns None if the raw_type is unrecognized.
-    """
-    try:
-        raw_type = RawEventType(event_in.raw_type)
-        return RawEvent(raw_type=raw_type, offset_ms=event_in.offset_ms, payload=event_in.payload)
-    except ValueError:
-        # raw_type not in RawEventType — check if it's a canonical EventType string
-        # passed directly by the client (allowed for backward compatibility)
-        try:
-            event_type = EventType(event_in.raw_type)
-            return _EventPassthrough(event_type=event_type, offset_ms=event_in.offset_ms, payload=event_in.payload)
-        except ValueError:
-            return None   # unknown type
-
+# ---------------------------------------------------------------------------
+# Internal — per-event normalization with full audit trail
+# ---------------------------------------------------------------------------
 
 def _normalize_events(
     events_in: list[RawEventIn],
     strict: bool = False,
-) -> tuple[list[EventRecord], int]:
+) -> tuple[list[EventRecord], int, list[_AuditEntry]]:
     """
     Convert API event list to canonical EventRecord list.
 
+    Processes one event at a time (not batch) to support per-event audit logging.
+
+    Three paths per event:
+    1. RawEventType string → normalize() → EventRecord (NORMALIZED)
+    2. Canonical EventType string → EventRecord directly (PASSTHROUGH)
+    3. Unknown string → DROPPED; counted as invalid
+
+    Navigation noise (SCROLL) maps through path 1 → normalize() returns None → DROPPED.
+    SCROLL is not counted as "invalid" since it is a known, intentionally-dropped type.
+
     Returns:
-        (canonical_events, invalid_event_count)
-
-    Two paths:
-    1. RawEventType → RawEvent → normalize_batch() → EventRecord
-    2. EventType (passthrough) → EventRecord directly
-
-    If strict=True and any event is unrecognized, raises HTTPException 422.
-    If strict=False, unrecognized events are dropped and counted.
+        (canonical_events, invalid_count, audit_entries)
+        canonical_events: sorted by offset_ms
+        invalid_count: events dropped due to truly unknown raw_type
+        audit_entries: one entry per input event (including dropped ones)
     """
-    raw_events: list[RawEvent] = []
-    passthrough: list[tuple[int, _EventPassthrough]] = []  # (original_index, event)
+    canonical_events: list[EventRecord] = []
     invalid_count = 0
     unknown_types: list[str] = []
+    audit_entries: list[_AuditEntry] = []
 
     for i, ev_in in enumerate(events_in):
-        converted = _to_raw_event(ev_in)
-        if converted is None:
-            invalid_count += 1
-            unknown_types.append(ev_in.raw_type)
+        # --- Path 1: try RawEventType normalization ---
+        try:
+            raw_type = RawEventType(ev_in.raw_type)
+            raw_event = RawEvent(
+                raw_type=raw_type,
+                offset_ms=ev_in.offset_ms,
+                payload=ev_in.payload,
+            )
+            try:
+                canonical = _normalize_event(raw_event)
+            except NormalizationError:
+                # Valid RawEventType but normalization failed (e.g. BUTTON_CLICK
+                # with missing/invalid button_category). Treat as invalid.
+                invalid_count += 1
+                unknown_types.append(ev_in.raw_type)
+                audit_entries.append(_AuditEntry(
+                    event_index=i,
+                    raw_event_type=ev_in.raw_type,
+                    normalized_event_type=None,
+                    normalization_status="dropped",
+                    payload=ev_in.payload,
+                    offset_ms=ev_in.offset_ms,
+                ))
+                continue
+
+            if canonical is None:
+                # Navigation noise (e.g. SCROLL) — intentionally dropped,
+                # NOT counted as invalid (it's a known, correctly-handled type).
+                audit_entries.append(_AuditEntry(
+                    event_index=i,
+                    raw_event_type=ev_in.raw_type,
+                    normalized_event_type=None,
+                    normalization_status="dropped",
+                    payload=ev_in.payload,
+                    offset_ms=ev_in.offset_ms,
+                ))
+            else:
+                canonical_events.append(canonical)
+                audit_entries.append(_AuditEntry(
+                    event_index=i,
+                    raw_event_type=ev_in.raw_type,
+                    normalized_event_type=canonical.event_type.value,
+                    normalization_status="normalized",
+                    payload=ev_in.payload,
+                    offset_ms=ev_in.offset_ms,
+                ))
             continue
-        if isinstance(converted, _EventPassthrough):
-            passthrough.append((i, converted))
-        else:
-            raw_events.append(converted)
+
+        except ValueError:
+            pass  # not a valid RawEventType — try Path 2
+
+        # --- Path 2: try canonical EventType passthrough ---
+        try:
+            event_type = EventType(ev_in.raw_type)
+            record = EventRecord(
+                event_type=event_type,
+                offset_ms=ev_in.offset_ms,
+                payload=ev_in.payload,
+            )
+            canonical_events.append(record)
+            audit_entries.append(_AuditEntry(
+                event_index=i,
+                raw_event_type=ev_in.raw_type,
+                normalized_event_type=event_type.value,
+                normalization_status="passthrough",
+                payload=ev_in.payload,
+                offset_ms=ev_in.offset_ms,
+            ))
+            continue
+        except ValueError:
+            pass  # not a valid EventType either
+
+        # --- Path 3: truly unknown ---
+        invalid_count += 1
+        unknown_types.append(ev_in.raw_type)
+        audit_entries.append(_AuditEntry(
+            event_index=i,
+            raw_event_type=ev_in.raw_type,
+            normalized_event_type=None,
+            normalization_status="dropped",
+            payload=ev_in.payload,
+            offset_ms=ev_in.offset_ms,
+        ))
 
     if strict and invalid_count > 0:
         raise HTTPException(
@@ -122,19 +199,9 @@ def _normalize_events(
             ),
         )
 
-    # Normalize the RawEvent batch
-    canonical_from_normalizer = normalize_batch(raw_events)
-
-    # Merge passthrough events (preserving offset order)
-    passthrough_records = [
-        EventRecord(event_type=pt.event_type, offset_ms=pt.offset_ms, payload=pt.payload)
-        for _, pt in passthrough
-    ]
-
-    # Sort all canonical events by offset_ms to preserve temporal order
-    all_records = canonical_from_normalizer + passthrough_records
-    all_records.sort(key=lambda e: e.offset_ms)
-    return all_records, invalid_count
+    # Sort by offset_ms to preserve temporal order
+    canonical_events.sort(key=lambda e: e.offset_ms)
+    return canonical_events, invalid_count, audit_entries
 
 
 # ---------------------------------------------------------------------------
@@ -155,11 +222,11 @@ async def create_session(
     twice with identical inputs produces the same hash. Use it to verify
     replay integrity.
 
-    Idempotency-Key header: if provided, a second request with the same key
-    and user_id replays the original response without re-scoring.
+    Idempotency-Key header: a second request with the same key replays the
+    original response without re-scoring.
 
     Event validation: controlled by JANUS_EVENT_VALIDATION_MODE.
-    - soft (default): unknown event types dropped, counted in invalid_event_count.
+    - soft (default): unknown event types dropped, counted in noise_metrics.
     - strict: unknown event types return 422.
     """
     # 1. Idempotency check — look up existing session before doing any work
@@ -192,6 +259,16 @@ async def create_session(
                 trace_hash=existing.trace_hash or "",
                 engine_version=existing.engine_version or "",
                 invalid_event_count=0,
+                noise_metrics=NoiseMetrics(
+                    total_events_received=0,
+                    canonical_event_count=0,
+                    invalid_event_count=0,
+                    invalid_event_rate="0",
+                    session_truncated=False,
+                    ui_dropoff_risk="LOW",
+                    missing_event_probability="0",
+                    validity_flags=["VALID"],
+                ),
             )
 
     # 2. Resolve case
@@ -208,7 +285,7 @@ async def create_session(
                    f"'{request.case_id}'. Valid: {valid_paths}",
         )
 
-    # 4. Parse and validate context_graph (ContextGraph Pydantic model required by trace builder)
+    # 4. Parse and validate context_graph
     try:
         context_graph = parse_context_graph(case.context_graph_raw)
     except (ContextGraphSchemaError, ContextGraphVersionError) as exc:
@@ -217,14 +294,23 @@ async def create_session(
             detail=f"Case '{request.case_id}' has an invalid context_graph: {exc}",
         )
 
-    # 5. Normalize event stream (Raw → Canonical)
+    # 5. Normalize event stream — produces canonical events + audit trail
     strict_mode = settings.event_validation_mode == "strict"
-    canonical_events, invalid_event_count = _normalize_events(request.events, strict=strict_mode)
+    canonical_events, invalid_event_count, audit_entries = _normalize_events(
+        request.events, strict=strict_mode
+    )
 
-    # 6. Build case_branches in scoring format
+    # 6. Compute context_snapshot_hash — links audit entries to scoring context
+    context_snapshot_hash = hashlib.sha256(
+        json_module.dumps(
+            case.context_graph_raw, sort_keys=True, ensure_ascii=False
+        ).encode()
+    ).hexdigest()
+
+    # 7. Build case_branches in scoring format
     case_branches = case.to_scoring_branches()
 
-    # 7. Parse prior_consistency
+    # 8. Parse prior_consistency
     prior_consistency: Decimal | None = None
     if request.prior_consistency is not None:
         try:
@@ -235,8 +321,17 @@ async def create_session(
                 detail=f"prior_consistency '{request.prior_consistency}' is not a valid Decimal.",
             )
 
-    # 8. Build DecisionTrace — calls score_session() internally.
-    # Do NOT call score_session() separately; trace.axis_values IS the DiucpResult.
+    # 9. Compute noise metrics (stream quality assessment)
+    total_events_received = len(request.events)
+    noise = compute_noise_metrics(
+        session_id="",  # session_id not yet allocated — filled in below
+        canonical_events=canonical_events,
+        invalid_event_count=invalid_event_count,
+        total_events_received=total_events_received,
+    )
+
+    # 10. Build DecisionTrace — calls score_session() internally.
+    #     Do NOT call score_session() separately; trace.axis_values IS the DiucpResult.
     session_id = uuid.uuid4()
     trace = DecisionTrace.build(
         session_id=session_id,
@@ -249,13 +344,11 @@ async def create_session(
         prior_consistency=prior_consistency,
     )
 
-    # 9. Extract DiucpResult from trace (trace.build() already scored internally)
+    # 11. Extract DiucpResult and risk tier
     diucp_result = trace.axis_values
-
-    # 10. Determine risk tier
     risk_tier = tier_from_diucp(diucp_result.diucp)
 
-    # 11. Persist to DB — state machine: CREATED → SUBMITTED → SCORED
+    # 12. Persist to DB — state machine: CREATED → SUBMITTED → SCORED
     try:
         decision_path_enum = DecisionPath(request.decision_path)
     except ValueError:
@@ -289,6 +382,7 @@ async def create_session(
     )
     db.add(session_record)
 
+    # Canonical events → SessionEvent table
     for event in canonical_events:
         db.add(SessionEvent(
             session_id=session_id,
@@ -297,9 +391,22 @@ async def create_session(
             payload=event.payload,
         ))
 
+    # All input events → EventAuditLog table (including dropped ones)
+    for entry in audit_entries:
+        db.add(EventAuditLog(
+            session_id=session_id,
+            event_index=entry.event_index,
+            raw_event_type=entry.raw_event_type,
+            normalized_event_type=entry.normalized_event_type,
+            normalization_status=NormalizationStatus(entry.normalization_status),
+            payload_json=entry.payload,
+            offset_ms=entry.offset_ms,
+            context_snapshot_hash=context_snapshot_hash,
+        ))
+
     await db.commit()
 
-    # 12. Build response
+    # 13. Build response
     diucp_response = DiucpAxes(
         verification_depth=diucp_result.verification_depth,
         action_safety=diucp_result.action_safety,
@@ -313,6 +420,17 @@ async def create_session(
         diucp=str(diucp_result.diucp),
     )
 
+    noise_response = NoiseMetrics(
+        total_events_received=noise.total_events_received,
+        canonical_event_count=noise.canonical_event_count,
+        invalid_event_count=noise.invalid_event_count,
+        invalid_event_rate=noise.invalid_event_rate,
+        session_truncated=noise.session_truncated,
+        ui_dropoff_risk=noise.ui_dropoff_risk,
+        missing_event_probability=noise.missing_event_probability,
+        validity_flags=noise.validity_flags,
+    )
+
     return SessionCreateResponse(
         session_id=str(session_id),
         case_id=case.case_id,
@@ -322,6 +440,7 @@ async def create_session(
         trace_hash=trace.trace_hash,
         engine_version=trace.engine_version,
         invalid_event_count=invalid_event_count,
+        noise_metrics=noise_response,
     )
 
 

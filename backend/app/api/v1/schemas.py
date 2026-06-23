@@ -131,6 +131,24 @@ class DiucpAxes(BaseModel):
     diucp: str                     # composite Decimal as string
 
 
+class NoiseMetrics(BaseModel):
+    """
+    Event stream quality assessment for one session.
+
+    Fields mirror SessionNoiseMetrics from core/noise_model.py.
+    All Decimal values serialized as strings.
+    validity_flags: contains exactly ["VALID"] if no quality issues found.
+    """
+    total_events_received: int
+    canonical_event_count: int
+    invalid_event_count: int
+    invalid_event_rate: str           # Decimal as string
+    session_truncated: bool
+    ui_dropoff_risk: str              # "HIGH" | "MEDIUM" | "LOW"
+    missing_event_probability: str   # Decimal as string
+    validity_flags: list[str]        # "VALID" | "TRUNCATED" | "HIGH_INVALID_RATE" | "SPARSE" | "EMPTY"
+
+
 class SessionCreateResponse(BaseModel):
     """
     Output of POST /api/v1/sessions.
@@ -141,6 +159,8 @@ class SessionCreateResponse(BaseModel):
     invalid_event_count: number of events dropped because their raw_type was
     unrecognized. 0 in soft mode (events silently dropped). In strict mode this
     never appears in a 200 response because unknown types trigger a 422.
+
+    noise_metrics: stream quality assessment. Qualifies DIUCP confidence.
     """
     session_id: str
     case_id: str
@@ -150,6 +170,7 @@ class SessionCreateResponse(BaseModel):
     trace_hash: str
     engine_version: str
     invalid_event_count: int = 0   # events dropped due to unknown raw_type
+    noise_metrics: NoiseMetrics
 
 
 # ---------------------------------------------------------------------------
@@ -180,6 +201,70 @@ class SystemNotes(BaseModel):
     confidence: str               # "high" | "medium" | "low"
     engine_version: str
     report_prompt_version: str
+
+
+# ---------------------------------------------------------------------------
+# POST /api/v1/sessions/{id}/replay
+# ---------------------------------------------------------------------------
+
+class HashVerification(BaseModel):
+    """Result of determinism verification during replay."""
+    expected_hash: str    # stored trace_hash from original session
+    computed_hash: str    # hash computed by replay engine
+    matches: bool         # True = determinism confirmed
+
+
+class ReplayResponse(BaseModel):
+    """
+    Output of POST /api/v1/sessions/{id}/replay.
+
+    Reconstructs the full scoring pipeline from stored canonical events and
+    verifies the trace_hash matches. This is the external determinism proof:
+    same inputs → same outputs, always.
+
+    is_deterministic: True when computed_hash == expected_hash.
+    trace: to_audit_dict() output (full DecisionTrace serialization).
+    explanation_trace: structured ExplanationTrace (axis breakdown, event attribution,
+                       counterfactuals). No LLM. Deterministic.
+    """
+    session_id: str
+    original_trace_hash: str
+    hash_verification: HashVerification
+    is_deterministic: bool
+    replay_engine_version: str
+    trace: dict[str, Any]            # DecisionTrace.to_audit_dict()
+    explanation_trace: dict[str, Any]  # ExplanationTrace.to_dict()
+
+
+# ---------------------------------------------------------------------------
+# GET /api/v1/companies/{company_id}/insights
+# ---------------------------------------------------------------------------
+
+class OrgInsightsResponse(BaseModel):
+    """
+    Aggregated behavioral intelligence for one company's session cohort.
+
+    Requires at least cohort_min_size sessions (from config) to be considered valid.
+    If cohort_valid=False, fields are still populated but confidence is LOW.
+
+    All Decimal fields serialized as strings.
+    Histograms are fixed-length lists indexed by level (0-4 for verification_depth
+    and action_safety).
+
+    primary_gap_es / primary_gap_en: most common process gap description
+    (bilingual text, controlled vocabulary — not LLM-generated).
+    """
+    company_id: str
+    session_count: int
+    cohort_valid: bool           # session_count >= settings.cohort_min_size
+    avg_diucp: str               # Decimal as string (or "N/A" if 0 sessions)
+    distribution_risk_tier: dict[str, int]   # tier_value → count
+    behavioral_profile_matrix: dict[str, int]  # profile_value → count
+    silent_system_failure_rate: str           # Decimal as string
+    verification_depth_histogram: list[int]  # [count_at_0, count_at_1, ..., count_at_4]
+    action_safety_risk_curve: list[int]      # [count_at_0, ..., count_at_4]
+    primary_gap_es: str   # most common process gap (Spanish)
+    primary_gap_en: str   # most common process gap (English)
 
 
 class ReportResponse(BaseModel):

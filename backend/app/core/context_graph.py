@@ -197,18 +197,82 @@ class ContextGraphSchemaError(ValueError):
 # Public API
 # ---------------------------------------------------------------------------
 
-def parse_context_graph(raw: dict) -> ContextGraph:
+# ---------------------------------------------------------------------------
+# Deprecated key migration table
+# ---------------------------------------------------------------------------
+# When a key is renamed between schema versions, add an entry here so that
+# cases with the old key can still be loaded (with a migration applied before
+# validation). The engine emits ContextGraphDeprecatedKeyWarning for each hit.
+#
+# Format: { "sub_model.old_key": ("sub_model", "new_key") }
+# Sub-model must be a top-level field of ContextGraph (actor, channel, etc.).
+
+DEPRECATED_KEY_MAP: dict[str, tuple[str, str]] = {
+    # Example (no renames exist yet in v1.0):
+    # "actor.display_name": ("actor", "name"),
+}
+
+
+class ContextGraphDeprecatedKeyWarning(UserWarning):
+    """Emitted when a deprecated key is migrated to its current equivalent."""
+
+
+def _apply_deprecated_migrations(raw: dict) -> dict:
+    """
+    Apply DEPRECATED_KEY_MAP migrations to a raw context_graph dict.
+
+    Returns a shallow-copied dict with deprecated keys replaced by their
+    current equivalents. Does NOT modify the input.
+    """
+    import warnings
+    if not DEPRECATED_KEY_MAP:
+        return raw  # fast path: nothing to migrate
+
+    raw = dict(raw)
+    for dotted_key, (sub_model, new_key) in DEPRECATED_KEY_MAP.items():
+        old_key = dotted_key.split(".", 1)[1]
+        if sub_model in raw and isinstance(raw[sub_model], dict):
+            sub = raw[sub_model]
+            if old_key in sub and new_key not in sub:
+                raw[sub_model] = {**sub, new_key: sub.pop(old_key)}
+                warnings.warn(
+                    f"context_graph: '{sub_model}.{old_key}' is deprecated; "
+                    f"migrate to '{sub_model}.{new_key}'",
+                    ContextGraphDeprecatedKeyWarning,
+                    stacklevel=4,
+                )
+    return raw
+
+
+def parse_context_graph(
+    raw: dict,
+    *,
+    strict_version: bool = False,
+) -> ContextGraph:
     """
     Validate and parse a raw context_graph dict into a typed ContextGraph.
 
+    Args:
+        raw: Raw dict from case JSON.
+        strict_version: If True, only the exact CURRENT_VERSION is accepted.
+                        If False (default), any supported MAJOR is accepted.
+
     Raises:
-        ContextGraphVersionError: MAJOR version not supported.
-        ContextGraphSchemaError: Schema validation failed.
+        ContextGraphVersionError: MAJOR version not supported (or exact mismatch
+                                  when strict_version=True).
+        ContextGraphSchemaError: Schema validation failed (unknown fields,
+                                 wrong types, missing required fields).
+
+    Notes:
+        Unknown keys at the root or sub-model level raise ContextGraphSchemaError
+        because all models use extra="forbid". This ensures schema drift is caught
+        at import time, not silently ignored at scoring time.
     """
-    # Pre-check version before Pydantic to give a clean error message.
-    # Order matters:
-    #   1. Non-numeric format (e.g. "alpha.0") → ContextGraphSchemaError
-    #   2. Numeric but unsupported MAJOR (e.g. "2.0") → ContextGraphVersionError
+    # 1. Pre-check version format before Pydantic to give a clean error message.
+    #    Order matters:
+    #      a. Non-numeric format (e.g. "alpha.0") → ContextGraphSchemaError
+    #      b. Numeric but unsupported MAJOR (e.g. "2.0") → ContextGraphVersionError
+    #      c. strict_version=True and version != CURRENT_VERSION → ContextGraphVersionError
     raw_version = str(raw.get("version", CURRENT_VERSION))
     parts = raw_version.split(".")
     if len(parts) != 2:
@@ -228,7 +292,16 @@ def parse_context_graph(raw: dict) -> ContextGraph:
             f"ContextGraph MAJOR version {major!r} is not supported by this engine. "
             f"Supported major versions: {sorted(SUPPORTED_MAJOR_VERSIONS)}."
         )
+    if strict_version and raw_version != CURRENT_VERSION:
+        raise ContextGraphVersionError(
+            f"strict_version=True requires exactly {CURRENT_VERSION!r}, "
+            f"got {raw_version!r}."
+        )
 
+    # 2. Apply deprecated key migrations before Pydantic sees the dict
+    raw = _apply_deprecated_migrations(raw)
+
+    # 3. Pydantic validation (extra="forbid" on all sub-models catches unknown keys)
     try:
         return ContextGraph.model_validate(raw)
     except Exception as exc:
