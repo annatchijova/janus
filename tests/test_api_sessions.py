@@ -346,6 +346,106 @@ class TestEventNormalization:
         assert resp.json()["diucp"]["action_safety"] == 0
 
 
+class TestEventValidation:
+    """Strict/soft validation mode and invalid_event_count field."""
+
+    def test_invalid_event_count_zero_on_valid_events(self, client):
+        """All events recognized → invalid_event_count = 0."""
+        events = [{"raw_type": "hover_link", "offset_ms": 500}]
+        resp = _post(client, events=events)
+        assert resp.json()["invalid_event_count"] == 0
+
+    def test_invalid_event_count_reflects_dropped_events(self, client):
+        """In soft mode, unknown events are dropped and counted."""
+        events = [
+            {"raw_type": "TOTALLY_UNKNOWN", "offset_ms": 100},
+            {"raw_type": "ALSO_UNKNOWN", "offset_ms": 200},
+            {"raw_type": "hover_link", "offset_ms": 500},
+        ]
+        resp = _post(client, events=events)
+        assert resp.status_code == 201
+        assert resp.json()["invalid_event_count"] == 2
+
+    def test_strict_mode_422_on_unknown_event(self, client):
+        """In strict mode, a single unknown event type triggers 422."""
+        events = [{"raw_type": "TOTALLY_UNKNOWN", "offset_ms": 100}]
+        from backend.app.config import settings
+        original = settings.event_validation_mode
+        settings.event_validation_mode = "strict"
+        try:
+            resp = _post(client, events=events)
+            assert resp.status_code == 422
+        finally:
+            settings.event_validation_mode = original
+
+    def test_soft_mode_201_on_unknown_event(self, client):
+        """In soft mode (default), unknown events are dropped silently → 201."""
+        events = [{"raw_type": "TOTALLY_UNKNOWN", "offset_ms": 100}]
+        from backend.app.config import settings
+        original = settings.event_validation_mode
+        settings.event_validation_mode = "soft"
+        try:
+            resp = _post(client, events=events)
+            assert resp.status_code == 201
+        finally:
+            settings.event_validation_mode = original
+
+
+class TestIdempotency:
+    """Idempotency-Key header replays original response without re-scoring."""
+
+    def test_idempotency_key_replay(self):
+        """Same Idempotency-Key returns the stored session."""
+        from decimal import Decimal
+        from unittest.mock import AsyncMock, MagicMock
+        from sqlalchemy.ext.asyncio import AsyncSession
+        from backend.app.models.session import BehavioralProfile, DecisionPath
+
+        # Mock: first execute() returns an existing session (idempotency hit)
+        existing = MagicMock()
+        existing.id = uuid.UUID("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+        existing.case_id = "JAN-TEST"
+        existing.verification_depth = 0
+        existing.action_safety = 4
+        existing.context_sensitivity = Decimal("0.5000")
+        existing.behavioral_consistency = None
+        existing.silent_system_failure = False
+        existing.diucp = Decimal("0.3000")
+        existing.behavioral_profile = BehavioralProfile.COMPROMETIDO
+        existing.trace_hash = "a" * 64
+        existing.engine_version = "1.0.0"
+
+        mock_db = AsyncMock(spec=AsyncSession)
+        existing_result = MagicMock()
+        existing_result.scalar_one_or_none.return_value = existing
+        mock_db.execute = AsyncMock(return_value=existing_result)
+
+        app.dependency_overrides[get_cases] = lambda: FIXTURE_REGISTRY
+        app.dependency_overrides[get_db] = lambda: mock_db
+        try:
+            client = TestClient(app)
+            resp = client.post(
+                "/api/v1/sessions",
+                json={
+                    "case_id": "JAN-TEST",
+                    "user_id": str(uuid.uuid4()),
+                    "decision_path": "A",
+                    "events": [],
+                },
+                headers={"Idempotency-Key": "test-key-123"},
+            )
+            assert resp.status_code == 201
+            assert resp.json()["session_id"] == "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        finally:
+            app.dependency_overrides.clear()
+
+    def test_no_idempotency_key_skips_lookup(self, client):
+        """Without header, no lookup → normal pipeline."""
+        resp = _post(client)
+        assert resp.status_code == 201
+        assert "session_id" in resp.json()
+
+
 class TestSessionBehavioralProfile:
     def test_comprometido_branch_a(self, client):
         resp = _post(client, decision_path="A", events=[])

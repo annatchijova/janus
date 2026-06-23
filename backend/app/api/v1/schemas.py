@@ -57,11 +57,17 @@ class CaseResponse(BaseModel):
     contract rule: this response is the execution boundary.
     If sha256_valid or context_graph_valid is False, the case cannot be executed.
     The engine MUST refuse to create sessions for invalid cases.
+
+    context_graph_hash: SHA-256 of context_graph_raw (sort_keys=True JSON encoding).
+    Used to pin exact context_graph version in DecisionTrace audit trail.
+    engine_version: DIUCP spec version this response was built with.
     """
     case_id: str
     schema_version: str           # case JSON version (e.g. "1.0.0")
     engine_compatibility: str     # minimum engine version (e.g. ">=1.0.0")
+    engine_version: str           # DIUCP spec version (e.g. "1.0.0")
     sha256: str
+    context_graph_hash: str       # SHA-256 of context_graph_raw — pins context graph version
 
     category: str                 # MALICIOSO | BENIGNO | AMBIGUO
     difficulty: str               # BAJO | MEDIO | ALTO
@@ -131,6 +137,10 @@ class SessionCreateResponse(BaseModel):
 
     trace_hash is deterministic: same input → same hash.
     Use it for replay verification.
+
+    invalid_event_count: number of events dropped because their raw_type was
+    unrecognized. 0 in soft mode (events silently dropped). In strict mode this
+    never appears in a 200 response because unknown types trigger a 422.
     """
     session_id: str
     case_id: str
@@ -139,6 +149,7 @@ class SessionCreateResponse(BaseModel):
     risk_tier: str                 # RESILIENT | OBSERVANT | UNCERTAIN | REQUIRES_TRAINING
     trace_hash: str
     engine_version: str
+    invalid_event_count: int = 0   # events dropped due to unknown raw_type
 
 
 # ---------------------------------------------------------------------------

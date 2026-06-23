@@ -44,5 +44,10 @@ class Settings(BaseSettings):
     # Cases
     cases_dir: str = "/cases"
 
+    # Event validation mode — "strict" | "soft"
+    # strict: unknown event types return 422
+    # soft: unknown event types are dropped silently and counted in invalid_event_count
+    event_validation_mode: str = "soft"
+
 
 settings = Settings()

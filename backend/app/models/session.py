@@ -37,9 +37,22 @@ class DecisionPath(str, enum.Enum):
 
 
 class SessionStatus(str, enum.Enum):
+    # Legacy values (kept for backwards compatibility with existing DB rows)
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
     ABANDONED = "abandoned"
+
+    # State machine values (Fase 1 hardening)
+    # CREATED   → session_id allocated, request accepted
+    # ACTIVE    → events being recorded (future: streaming mode)
+    # SUBMITTED → participant submitted final decision
+    # SCORED    → DIUCP pipeline complete, DiucpResult stored
+    # REPORTED  → GET /report called at least once, narrative generated
+    CREATED = "created"
+    ACTIVE = "active"
+    SUBMITTED = "submitted"
+    SCORED = "scored"
+    REPORTED = "reported"
 
 
 class BehavioralProfile(str, enum.Enum):
@@ -162,6 +175,14 @@ class SimulationSession(Base):
     cognitive_load_context: Mapped[str | None] = mapped_column(
         String(64), nullable=True
     )  # e.g. "post_lunch_dip", "end_of_week", "incident_active"
+
+    # -----------------------------------------------------------------------
+    # Idempotency (Fase 1 hardening)
+    # -----------------------------------------------------------------------
+    # Client-supplied Idempotency-Key header. If provided and a session with
+    # the same key+user_id already exists, the original response is replayed.
+    # nullable=True: pre-auth mode; not all clients send this header.
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
 
     # -----------------------------------------------------------------------
     # Audit trail (DecisionTrace metadata)

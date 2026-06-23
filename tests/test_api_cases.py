@@ -221,6 +221,26 @@ class TestGetCaseFound:
         resp = client.get("/api/v1/cases/JAN-TEST")
         assert "engine_compatibility" in resp.json()
 
+    def test_engine_version_present(self, client):
+        """engine_version pins the DIUCP spec used to build this response."""
+        resp = client.get("/api/v1/cases/JAN-TEST")
+        assert "engine_version" in resp.json()
+        assert resp.json()["engine_version"]  # not empty
+
+    def test_context_graph_hash_present(self, client):
+        """context_graph_hash is a 64-char hex SHA-256."""
+        resp = client.get("/api/v1/cases/JAN-TEST")
+        cg_hash = resp.json()["context_graph_hash"]
+        assert isinstance(cg_hash, str)
+        assert len(cg_hash) == 64
+        assert all(c in "0123456789abcdef" for c in cg_hash)
+
+    def test_context_graph_hash_deterministic(self, client):
+        """Same context_graph → same hash across calls."""
+        r1 = client.get("/api/v1/cases/JAN-TEST").json()["context_graph_hash"]
+        r2 = client.get("/api/v1/cases/JAN-TEST").json()["context_graph_hash"]
+        assert r1 == r2
+
     def test_category_and_difficulty(self, client):
         resp = client.get("/api/v1/cases/JAN-TEST")
         data = resp.json()

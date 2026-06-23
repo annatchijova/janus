@@ -13,6 +13,8 @@ Rules:
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -30,7 +32,7 @@ from ...core.context_graph import (
     ContextGraphVersionError,
     parse_context_graph,
 )
-from ...core.schema_version import REGISTRY
+from ...core.schema_version import DIUCP_SPEC_VERSION, REGISTRY
 from .schemas import CaseBranch, CaseResponse, CaseSimulation, CaseValidation
 
 router = APIRouter(prefix="/cases", tags=["cases"])
@@ -172,11 +174,19 @@ def get_case(
         ],
     }
 
+    # Compute context_graph_hash: SHA-256 of deterministic JSON encoding.
+    # sort_keys=True ensures the same dict always produces the same hash.
+    context_graph_hash = hashlib.sha256(
+        json.dumps(case.context_graph_raw, sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
+
     return CaseResponse(
         case_id=case.case_id,
         schema_version=case.version,
         engine_compatibility=">=1.0.0",
+        engine_version=DIUCP_SPEC_VERSION,
         sha256=case.sha256,
+        context_graph_hash=context_graph_hash,
         category=case.category,
         difficulty=case.difficulty,
         context_graph=case.context_graph_raw,
