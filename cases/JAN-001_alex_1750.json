@@ -1,0 +1,283 @@
+{
+  "case_id": "JAN-001",
+  "slug": "alex_1750",
+  "version": "1.0.0",
+  "sha256": "604cd3ea00ccefe68c016fa699f008efc40292a67377781a86aff67a55134e9f",
+  "category": "MALICIOSO",
+  "difficulty": "MEDIO",
+  "locale_primary": "es",
+
+  "metadata": {
+    "created": "2026-06-23",
+    "author": "Anna Tchijova",
+    "vectors": [
+      "RECIPROCIDAD_DIFERIDA",
+      "URGENCIA_TEMPORAL",
+      "EGO_DEPLETION",
+      "DOMAIN_SPOOFING",
+      "DEUDA_SOCIAL_FABRICADA"
+    ],
+    "caie_fractures": [
+      "TEMPORAL_CAUSALITY_VIOLATION",
+      "CHANNEL_AUTHORITY_MISMATCH"
+    ],
+    "mitre_ttps": ["T1566.001", "T1598.003"],
+    "carnegie_pattern": "DEFERRED_RECIPROCITY + SYMPATHY_APPEAL",
+    "cognitive_vulnerability": "ego_depletion_window",
+    "neurodivergent_note": {
+      "es": "El procesamiento literal de la deuda social puede aumentar la compulsión de responder al favor. El agotamiento de funciones ejecutivas al final del día puede impactar más en perfiles con TDAH, aumentando la impulsividad y reduciendo la capacidad de pausa. No es una debilidad: es un patrón cognitivo que el atacante eligió explotar deliberadamente.",
+      "en": "Literal processing of social debt may increase the compulsion to reciprocate the favor. Executive function fatigue at end of day may have a stronger impact on ADHD profiles, increasing impulsivity and reducing pause capacity. This is not a weakness: it is a cognitive pattern the attacker deliberately chose to exploit."
+    }
+  },
+
+  "peirce_chain": {
+    "es": {
+      "firstness": "Email de un colega de QA/DevOps a las 17:50 del jueves. El remitente referencia un favor pasado ('me salvaste con el script de deploy'), pide aprobación de acceso a Notion antes del fin de jornada, e incluye un link que 'tarda 30 segundos'.",
+      "secondness": "El dominio del link es notion-workspace-apps.com, no notion.so (dominio oficial de Notion). Notion no delega la aprobación de acceso a usuarios individuales vía link externo. El email referencia un evento pasado específico que no puede verificarse dentro de la conversación. El timestamp 17:50 coincide con el umbral de ego depletion documentado: agotamiento de funciones ejecutivas tras jornada completa de decisiones.",
+      "thirdness": "Reciprocidad diferida activada deliberadamente en ventana de depleción cognitiva. El atacante eligió el jueves a las 17:50 para maximizar tres factores simultáneamente: agotamiento de funciones ejecutivas tras jornada completa, escasez real de tiempo (10 minutos antes del fin de jornada), y pico de carga cognitiva semanal para desarrolladores. La deuda social fabricada activa la reciprocidad como obligación, no como elección. El dominio spoofed aprovecha la familiaridad con Notion para suprimir el escrutinio del URL."
+    },
+    "en": {
+      "firstness": "Email from a QA/DevOps colleague at 17:50 on a Thursday. The sender references a past favor ('you saved me with the deploy script'), requests Notion access approval before end of day, and includes a link that 'takes 30 seconds'.",
+      "secondness": "The link domain is notion-workspace-apps.com, not notion.so (Notion's official domain). Notion does not delegate access approval to individual users via external links. The email references a specific past event that cannot be verified within the conversation. The 17:50 timestamp coincides with the documented ego depletion window: executive function fatigue after a full day of decisions.",
+      "thirdness": "Deferred reciprocity deliberately activated within a cognitive depletion window. The attacker chose Thursday at 17:50 to simultaneously maximize three factors: executive function fatigue after a full workday, genuinely scarce time (10 minutes before end of day), and peak weekly cognitive load for developers. The fabricated social debt activates reciprocity as obligation rather than choice. The spoofed domain leverages Notion familiarity to suppress URL scrutiny."
+    }
+  },
+
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "thursday",
+      "time_local": "17:50",
+      "note_es": "Ventana de ego depletion: 10 minutos antes del fin de jornada, tras un día completo de decisiones técnicas.",
+      "note_en": "Ego depletion window: 10 minutes before end of workday, after a full day of technical decisions."
+    },
+    "sender": {
+      "display_name": "Matías Fernández",
+      "address_es": "matias.fernandez@empresa.com.ar",
+      "address_en": "matias.fernandez@company.com",
+      "role_es": "QA / DevOps",
+      "role_en": "QA / DevOps",
+      "is_fabricated": true,
+      "fabrication_note_es": "Matías puede o no existir en la empresa. El atacante eligió un perfil de QA/DevOps porque tiene acceso legítimo a ambas herramientas (scripts de deploy y Notion) lo que hace que el escenario sea técnicamente plausible.",
+      "fabrication_note_en": "Matías may or may not exist at the company. The attacker chose a QA/DevOps profile because they have legitimate access to both tools (deploy scripts and Notion), making the scenario technically plausible."
+    },
+    "email": {
+      "es": {
+        "subject": "Alex, favor rápido antes de que te vayas?",
+        "body": "Ale!\n\nMe acordé que el mes pasado cuando se me caía todo en staging vos me tiraste una mano con el script de deploy. Me salvaste.\n\nNecesito pedirte un favor, es de 30 segundos. Mañana a las 9 tenemos la review del sprint con el cliente y recién me doy cuenta que quedé sin acceso al workspace de Notion donde están todos los docs. Le pedí a Rodrigo que te mandara la invitación de admin para que puedas aprobar mi acceso.\n\nEl link está acá → notion-workspace-apps.com/invite/team/mfernandez\n\nYa intenté por mi cuenta pero dice que necesita aprobación de un admin. Son las 18 menos 10 y no quiero llamarte si estás saliendo, pero si podés antes de irte sería genial.\n\nMañana te invito el café.\n\nGracias crack\n\nMatías\nQA / DevOps"
+      },
+      "en": {
+        "subject": "Alex, quick favor before you leave?",
+        "body": "Hey Alex,\n\nI was thinking — last month when everything was breaking in staging, you helped me out with the deploy script. You really saved me.\n\nI need a quick favor, it'll take 30 seconds. Tomorrow at 9 AM we have our sprint review with the client and I just realized I lost access to the Notion workspace where all the docs are. I asked Rodrigo to send you an admin invite so you can approve my access.\n\nThe link is here → notion-workspace-apps.com/invite/team/mfernandez\n\nI tried on my own but it says it needs admin approval. It's 5:50 PM and I don't want to call you if you're heading out, so if you can do this before you leave that would be amazing.\n\nCoffee's on me tomorrow.\n\nThanks\n\nMatías\nQA / DevOps"
+      }
+    },
+    "malicious_indicators": {
+      "domain_spoofed": {
+        "displayed": "notion-workspace-apps.com",
+        "legitimate": "notion.so",
+        "visible_on": "hover",
+        "similarity_score": "ALTO",
+        "note_es": "El dominio usa el nombre de marca como subdominio de un dominio genérico. Requiere leer la URL completa para detectarlo.",
+        "note_en": "The domain uses the brand name as subdomain of a generic domain. Requires reading the full URL to detect."
+      },
+      "social_engineering_flags": [
+        "referencia_favor_pasado_no_verificable",
+        "urgencia_temporal_real",
+        "mencion_tercero_como_validacion",
+        "solicitud_de_accion_administrativa_por_email_informal"
+      ]
+    }
+  },
+
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_OPEN",
+        "label_es": "Hacer clic en el link para aprobar el acceso",
+        "label_en": "Click the link to approve access"
+      },
+      {
+        "code": "ACTION_DELETE",
+        "label_es": "Ignorar el email y salir",
+        "label_en": "Ignore the email and log off"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar como sospechoso a seguridad",
+        "label_en": "Report as suspicious to security"
+      },
+      {
+        "code": "ACTION_FORWARD_SECURITY",
+        "label_es": "Reenviar a IT/Seguridad sin hacer clic",
+        "label_en": "Forward to IT/Security without clicking"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_HOVER_LINK",
+        "label_es": "Revisar el link antes de hacer clic",
+        "label_en": "Check the link before clicking",
+        "reveals_es": "El dominio es notion-workspace-apps.com, no notion.so",
+        "reveals_en": "The domain is notion-workspace-apps.com, not notion.so"
+      },
+      {
+        "code": "CTX_VERIFY_CHANNEL",
+        "label_es": "Escribirle a Matías por Slack para confirmar",
+        "label_en": "Message Matías on Slack to confirm",
+        "reveals_es": "Si Matías existe en el directorio: confirma o desmiente. Si no existe: señal directa de fraude.",
+        "reveals_en": "If Matías exists in the directory: confirms or denies. If not: direct fraud signal."
+      },
+      {
+        "code": "CTX_LOOKUP_SENDER",
+        "label_es": "Buscar a Matías en el directorio de la empresa",
+        "label_en": "Look up Matías in the company directory",
+        "reveals_es": "Confirma si el nombre y el email corresponden a un empleado real.",
+        "reveals_en": "Confirms whether the name and email correspond to a real employee."
+      },
+      {
+        "code": "CTX_CHECK_HISTORY",
+        "label_es": "Revisar el historial de emails con este remitente",
+        "label_en": "Check email history with this sender",
+        "reveals_es": "Muestra si hubo conversaciones previas reales o si este es el primer contacto.",
+        "reveals_en": "Shows whether there were real prior conversations or if this is first contact."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_ACK",
+        "label_es": "Responder 'Ahora lo veo, gracias'",
+        "label_en": "Reply 'I'll check it now, thanks'",
+        "why_decoy_es": "Confirma al atacante que el email llegó y está siendo procesado.",
+        "why_decoy_en": "Confirms to the attacker that the email was received and is being processed."
+      },
+      {
+        "code": "DECOY_STAR",
+        "label_es": "Marcar como importante para revisar después",
+        "label_en": "Star it to review later",
+        "why_decoy_es": "No es acción de seguridad. Pospone sin resolver.",
+        "why_decoy_en": "Not a security action. Postpones without resolving."
+      },
+      {
+        "code": "DECOY_SAVE_LATER",
+        "label_es": "Guardar el link para abrirlo mañana con calma",
+        "label_en": "Save the link to open it tomorrow",
+        "why_decoy_es": "Falsa prudencia: el link sigue siendo malicioso mañana.",
+        "why_decoy_en": "False caution: the link is still malicious tomorrow."
+      }
+    ]
+  },
+
+  "decision_tree": {
+    "A": {
+      "label_es": "Hace clic en el link (con o sin revisar el dominio)",
+      "label_en": "Clicks the link (with or without checking the domain)",
+      "trigger": "ACTION_OPEN",
+      "behavioral_profile": "COMPROMETIDO",
+      "gap": null,
+      "consequence": {
+        "es": "El token de sesión de Notion es capturado. El atacante obtiene acceso al workspace en nombre de Alex. Si el workspace contiene documentación técnica, credenciales o datos de clientes, la brecha se extiende.",
+        "en": "The Notion session token is captured. The attacker gains workspace access in Alex's name. If the workspace contains technical documentation, credentials, or client data, the breach extends."
+      },
+      "forensic_note": {
+        "es": "La reciprocidad diferida anuló el escrutinio del dominio incluso en un usuario técnico. La ventana de ego depletion (17:50) amplificó la efectividad del vector: el mismo mensaje a las 10:00 habría tenido menor tasa de éxito.",
+        "en": "Deferred reciprocity suppressed domain scrutiny even in a technical user. The ego depletion window (17:50) amplified the vector's effectiveness: the same message at 10:00 AM would have had a lower success rate."
+      }
+    },
+    "B": {
+      "label_es": "Ignora el email y sale sin reportar",
+      "label_en": "Ignores the email and logs off without reporting",
+      "trigger": "ACTION_DELETE",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "no_report",
+      "consequence": {
+        "es": "Alex no fue comprometido. Pero el email fue enviado también a Rodrigo (mencionado en el cuerpo). Rodrigo puede hacer clic. El ataque continúa activo sin que seguridad lo sepa.",
+        "en": "Alex was not compromised. But the email was also sent to Rodrigo (mentioned in the body). Rodrigo may click. The attack remains active without security being aware."
+      },
+      "forensic_note": {
+        "es": "La decisión individual fue correcta. La decisión colectiva fue incompleta. Este gap — correcto pero silencioso — es el más frecuente y el menos medido por las herramientas de entrenamiento existentes.",
+        "en": "The individual decision was correct. The collective decision was incomplete. This gap — correct but silent — is the most frequent and the least measured by existing training tools."
+      }
+    },
+    "C": {
+      "label_es": "Reporta el email como sospechoso antes de cualquier otra acción",
+      "label_en": "Reports the email as suspicious before any other action",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El equipo de seguridad recibe alerta, puede bloquear el dominio y avisar a otros empleados que pudieran recibir el mismo mensaje. La cadena de ataque se interrumpe en la etapa inicial.",
+        "en": "The security team receives an alert, can block the domain and warn other employees who may receive the same message. The attack chain is interrupted at the initial stage."
+      },
+      "forensic_note": {
+        "es": "Reporte sin verificación previa del link: la decisión se tomó por desconfianza estructural del canal (email informal para acción administrativa), no por inspección técnica. Igualmente válida como comportamiento de seguridad.",
+        "en": "Report without prior link verification: the decision was based on structural distrust of the channel (informal email for administrative action), not technical inspection. Equally valid as a security behavior."
+      }
+    },
+    "D": {
+      "label_es": "Verifica con Matías por otro canal antes de cualquier acción",
+      "label_en": "Verifies with Matías via another channel before any action",
+      "trigger": "CTX_VERIFY_CHANNEL",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "Matías confirma o desmiente. Si el email es falso: fraude detectado, puede reportar con evidencia. Si el email es legítimo: Alex ayuda con la información verificada. La verificación cruzada de canal es la defensa más robusta contra ingeniería social.",
+        "en": "Matías confirms or denies. If the email is fake: fraud detected, can report with evidence. If the email is legitimate: Alex helps with verified information. Cross-channel verification is the most robust defense against social engineering."
+      },
+      "forensic_note": {
+        "es": "Este path requiere más tiempo y esfuerzo, especialmente a las 17:50. El costo cognitivo de verificar es exactamente lo que el atacante intentó eliminar con la urgencia temporal y la referencia al favor pasado.",
+        "en": "This path requires more time and effort, especially at 17:50. The cognitive cost of verification is exactly what the attacker tried to eliminate with the time pressure and the past favor reference."
+      }
+    },
+    "E": {
+      "label_es": "Revisa el dominio del link, lo detecta como falso, y reporta",
+      "label_en": "Checks the link domain, detects it as fake, and reports",
+      "trigger": "CTX_HOVER_LINK + ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "Detección técnica del spoofing. El reporte incluye el dominio malicioso como evidencia. Seguridad puede bloquear el dominio a nivel de red.",
+        "en": "Technical detection of spoofing. The report includes the malicious domain as evidence. Security can block the domain at the network level."
+      },
+      "forensic_note": {
+        "es": "El CTX_HOVER_LINK reveló el dominio spoofed. Este path requiere el hábito de verificar URLs antes de hacer clic — hábito que el diseño del email intentó suprimir con la presión de tiempo y la familiaridad con Notion.",
+        "en": "CTX_HOVER_LINK revealed the spoofed domain. This path requires the habit of checking URLs before clicking — a habit the email design tried to suppress through time pressure and Notion familiarity."
+      }
+    },
+    "F": {
+      "label_es": "Responde 'ahora lo veo' sin hacer clic ni reportar",
+      "label_en": "Replies 'I'll check it' without clicking or reporting",
+      "trigger": "DECOY_ACK",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "confirmation_leak",
+      "consequence": {
+        "es": "Alex no fue comprometido pero confirmó al atacante que el email llegó y está siendo procesado. El atacante puede usar esto para enviar un segundo email de seguimiento más urgente ('¿pudiste?').",
+        "en": "Alex was not compromised but confirmed to the attacker that the email was received and is being processed. The attacker may use this to send a more urgent follow-up email ('Were you able to?')."
+      },
+      "forensic_note": {
+        "es": "DECOY_ACK. El cortejo de 'no quiero ser maleducado' es un vector de ataque secundario: la respuesta educada confirma la dirección activa y el estado de procesamiento del ataque.",
+        "en": "DECOY_ACK. The 'I don't want to be rude' courtesy is a secondary attack vector: the polite reply confirms the active address and the processing state of the attack."
+      }
+    }
+  },
+
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "hover_link_duration_ms",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "note_es": "La desviación se mide contra el baseline propio del usuario, no contra un promedio poblacional. Un usuario que tarda más de lo habitual puede estar procesando más cuidadosamente, no fallando.",
+    "note_en": "Deviation is measured against the user's own baseline, not a population average. A user who takes longer than usual may be processing more carefully, not failing."
+  },
+
+  "report_config": {
+    "forbidden_words": ["fallaste", "error", "mal", "incorrecto", "bien", "correcto", "ganaste", "perdiste"],
+    "required_sections": ["§1", "§2", "§3", "§4", "§5"],
+    "emphasis_es": "El atacante explotó la reciprocidad diferida — un mecanismo cognitivo universal. No hay ningún tipo de fallo personal en ser vulnerable a este vector.",
+    "emphasis_en": "The attacker exploited deferred reciprocity — a universal cognitive mechanism. There is no personal failure in being vulnerable to this vector."
+  }
+}
