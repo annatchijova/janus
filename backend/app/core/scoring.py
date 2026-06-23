@@ -35,14 +35,52 @@ from typing import Sequence
 from ..models.session import BehavioralProfile, EventType
 
 # ---------------------------------------------------------------------------
-# Weights (Decimal — never float)
+# DiucpWeightSet — externalized, calibratable weights
 # ---------------------------------------------------------------------------
 
-# DIUCP composite weights — must sum to 1.00
-_W_VERIFICATION = Decimal("0.35")
-_W_ACTION_SAFETY = Decimal("0.30")
-_W_CONTEXT = Decimal("0.20")
-_W_CONSISTENCY = Decimal("0.15")
+@dataclass(frozen=True)
+class DiucpWeightSet:
+    """
+    The four composite weights for DIUCP scoring.
+
+    Weights must sum to exactly 1.00 (verified in __post_init__).
+    Stored as Decimal — never float.
+
+    calibration_id: identifies which calibration run produced these weights.
+        "default_v1" = the original intuitive weights (no empirical calibration).
+        Any other value = derived from a calibration dataset (see calibration.py).
+
+    IMPORTANT: changing defaults here requires a MINOR version bump in diucp_spec.
+    Changing the meaning of any weight requires a MAJOR bump.
+    """
+    w_verification: Decimal = Decimal("0.35")
+    w_action_safety: Decimal = Decimal("0.30")
+    w_context: Decimal = Decimal("0.20")
+    w_consistency: Decimal = Decimal("0.15")
+    calibration_id: str = "default_v1"
+
+    def __post_init__(self) -> None:
+        total = (
+            self.w_verification + self.w_action_safety
+            + self.w_context + self.w_consistency
+        )
+        if total != Decimal("1.00"):
+            raise ValueError(
+                f"DiucpWeightSet weights must sum to 1.00, got {total}. "
+                f"Weights: v={self.w_verification} s={self.w_action_safety} "
+                f"c={self.w_context} b={self.w_consistency}"
+            )
+
+
+# Default weights — intuitive, not empirically calibrated.
+# Replace by loading from calibration.py once a labeled dataset exists.
+DEFAULT_WEIGHT_SET = DiucpWeightSet()
+
+# Module-level aliases for internal use (kept for readability in _compute_diucp)
+_W_VERIFICATION = DEFAULT_WEIGHT_SET.w_verification
+_W_ACTION_SAFETY = DEFAULT_WEIGHT_SET.w_action_safety
+_W_CONTEXT = DEFAULT_WEIGHT_SET.w_context
+_W_CONSISTENCY = DEFAULT_WEIGHT_SET.w_consistency
 
 # Temporal cognitive load multipliers (applied to verification_depth requirement)
 COGNITIVE_LOAD_MULTIPLIER: dict[str, Decimal] = {
@@ -428,6 +466,7 @@ def _compute_diucp(
     context_sensitivity: Decimal,
     behavioral_consistency: Decimal | None,
     cognitive_load: Decimal,
+    weight_set: "DiucpWeightSet | None" = None,
 ) -> Decimal:
     """
     Composite DIUCP score (0.00–1.00, higher = greater decision integrity).
@@ -452,24 +491,21 @@ def _compute_diucp(
     )
     safety_score = max(Decimal("0"), min(Decimal("1"), safety_score))
 
+    ws = weight_set or DEFAULT_WEIGHT_SET
     if behavioral_consistency is not None:
-        weight_v = _W_VERIFICATION
-        weight_s = _W_ACTION_SAFETY
-        weight_c = _W_CONTEXT
-        weight_b = _W_CONSISTENCY
         total = (
-            verification_adjusted * weight_v
-            + safety_score * weight_s
-            + context_sensitivity * weight_c
-            + behavioral_consistency * weight_b
+            verification_adjusted * ws.w_verification
+            + safety_score * ws.w_action_safety
+            + context_sensitivity * ws.w_context
+            + behavioral_consistency * ws.w_consistency
         )
     else:
-        # Redistribute consistency weight across the other three axes
-        adj = Decimal("1") / (Decimal("1") - _W_CONSISTENCY)
+        # Redistribute consistency weight proportionally across the other three axes
+        adj = Decimal("1") / (Decimal("1") - ws.w_consistency)
         total = (
-            verification_adjusted * _W_VERIFICATION * adj
-            + safety_score * _W_ACTION_SAFETY * adj
-            + context_sensitivity * _W_CONTEXT * adj
+            verification_adjusted * ws.w_verification * adj
+            + safety_score * ws.w_action_safety * adj
+            + context_sensitivity * ws.w_context * adj
         )
 
     return total.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
@@ -485,6 +521,7 @@ def score_session(
     case_branches: dict,
     context_graph: dict,
     prior_consistency: Decimal | None = None,
+    weight_set: "DiucpWeightSet | None" = None,
 ) -> DiucpResult:
     """
     Compute DIUCP and all behavioral axes for one completed session.
@@ -532,6 +569,7 @@ def score_session(
         context_sensitivity,
         behavioral_consistency,
         cognitive_load,
+        weight_set=weight_set,
     )
 
     # Derived telemetry
