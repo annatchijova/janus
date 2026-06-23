@@ -85,6 +85,8 @@ class DecisionBranch:
     gap: str | None       # None | "no_report" | "confirmation_leak" | etc.
     consequence: LocalizedText
     forensic_note: LocalizedText
+    # Danger level of the action in this branch (0=safe, 4=critical). Used by score_session().
+    action_safety: int = 0
 
 
 @dataclass(frozen=True)
@@ -117,11 +119,32 @@ class JanusCase:
     # Texto de énfasis para el LLM (ancla obligatoria en §4 del reporte)
     report_emphasis: LocalizedText
 
+    # Context graph raw dict — validated by context_graph.py at case load time.
+    # Required for deterministic scoring. Stored as raw dict (not Pydantic model)
+    # so case_adapter.py stays independent of the scoring engine's version constraints.
+    context_graph_raw: dict = field(default_factory=dict)
+
     def branch(self, key: str) -> DecisionBranch | None:
         return self.decision_tree.get(key)
 
     def branches_by_profile(self, profile: str) -> list[DecisionBranch]:
         return [b for b in self.decision_tree.values() if b.behavioral_profile == profile]
+
+    def to_scoring_branches(self) -> dict:
+        """
+        Convert decision_tree to the format expected by score_session().
+
+        The scoring engine looks for 'profile' (not 'behavioral_profile') and
+        'action_safety' per branch. This adapter method bridges the gap between
+        the case JSON schema and the scoring engine's expectations.
+        """
+        return {
+            key: {
+                "profile": branch.behavioral_profile,
+                "action_safety": branch.action_safety,
+            }
+            for key, branch in self.decision_tree.items()
+        }
 
 
 # ---------------------------------------------------------------------------
@@ -298,9 +321,13 @@ def load_case(path: str | Path) -> JanusCase:
                 es=note.get("es", "") if isinstance(note, dict) else note,
                 en=note.get("en", "") if isinstance(note, dict) else note,
             ),
+            action_safety=int(branch_data.get("action_safety", 0)),
         )
 
-    # 9. Report config
+    # 9. Context graph (required for scoring — validated via context_graph.py)
+    context_graph_raw = raw.get("context_graph", {})
+
+    # 10. Report config
     rc = raw.get("report_config", {})
     emphasis = LocalizedText(
         es=rc.get("emphasis_es", ""),
@@ -322,6 +349,7 @@ def load_case(path: str | Path) -> JanusCase:
         button_set=button_set,
         decision_tree=decision_tree,
         report_emphasis=emphasis,
+        context_graph_raw=context_graph_raw,
     )
 
 

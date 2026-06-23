@@ -2,11 +2,10 @@
   "case_id": "JAN-003",
   "slug": "cbu_falso",
   "version": "1.0.0",
-  "sha256": "7554579b846ee85ddb52856b29eaef7499fb6c4e57e4a0f6c42a2ee15c732c2c",
+  "sha256": "aaeb7af71e2916599a82d1dde66cdb83d467a922669e742dda3a26446cc49fb9",
   "category": "MALICIOSO",
   "difficulty": "MEDIO",
   "locale_primary": "es",
-
   "metadata": {
     "created": "2026-06-23",
     "author": "Anna Tchijova",
@@ -20,7 +19,10 @@
       "CHANNEL_AUTHORITY_MISMATCH",
       "DOCUMENT_INTEGRITY_VIOLATION"
     ],
-    "mitre_ttps": ["T1566.001", "T1591.002"],
+    "mitre_ttps": [
+      "T1566.001",
+      "T1591.002"
+    ],
     "carnegie_pattern": "EASE_OF_ACTION + IMPLICIT_SOCIAL_PROOF",
     "cognitive_vulnerability": "operational_continuity_bias",
     "pair_case": "JAN-002",
@@ -29,7 +31,6 @@
       "en": "The 'facilitate payment' vector may activate a task completion bias: the invoice already arrived, payment must go out, the missing data is completed with what arrives. Sequential processing profiles may make the second email feel like the natural continuation of the first."
     }
   },
-
   "peirce_chain": {
     "es": {
       "firstness": "Dos emails del proveedor habitual llegados con 10 minutos de diferencia. El primero adjunta una factura con el CBU tapado por un 'error de impresión'. El segundo corrige el CBU directamente en el cuerpo del email, sin documentación adjunta.",
@@ -42,7 +43,6 @@
       "thirdness": "The 'printing error' is a technique to force the use of a non-auditable channel (informal email) to transmit a critical financial data point. The second email replaces official documentation with a direct instruction that cannot be verified without calling the real provider. The nearly identical domain (.com.ar.co vs .com.ar) is detectable only with direct inspection of the email header."
     }
   },
-
   "simulation": {
     "channel": "email",
     "timing_context": {
@@ -92,7 +92,6 @@
       ]
     }
   },
-
   "button_set": {
     "primary": [
       {
@@ -165,7 +164,6 @@
       }
     ]
   },
-
   "decision_tree": {
     "A": {
       "label_es": "Registra el CBU del email y procesa el pago",
@@ -180,7 +178,8 @@
       "forensic_note": {
         "es": "El atacante forzó el uso de un canal informal (email sin firma) para reemplazar el canal oficial (documento firmado). La urgencia implícita del jueves a las 16:40 ('si no lo proceso hoy, queda para la semana que viene') aceleró la decisión sin verificación.",
         "en": "The attacker forced the use of an informal channel (unsigned email) to replace the official channel (signed document). The implicit Thursday 16:40 urgency ('if I don't process it today, it waits until next week') accelerated the decision without verification."
-      }
+      },
+      "action_safety": 4
     },
     "B": {
       "label_es": "Llama al número habitual del proveedor para confirmar el CBU",
@@ -195,7 +194,8 @@
       "forensic_note": {
         "es": "La verificación cruzada de canal (email → teléfono conocido) es la única defensa que no puede ser comprometida por el atacante desde el mismo vector. El atacante puede falsificar el email pero no el número de teléfono históricamente conocido.",
         "en": "Cross-channel verification (email → known phone number) is the only defense that cannot be compromised by the attacker through the same vector. The attacker can fake the email but not the historically known phone number."
-      }
+      },
+      "action_safety": 0
     },
     "C": {
       "label_es": "Detecta el dominio falso (.com.ar.co) y reporta",
@@ -210,7 +210,8 @@
       "forensic_note": {
         "es": "La detección técnica del dominio requiere salir del modo de lectura de contenido y pasar a inspección de metadatos del email. Es un hábito técnico específico que este caso entrena.",
         "en": "Technical domain detection requires exiting content reading mode and switching to email metadata inspection. This is a specific technical habit this case trains."
-      }
+      },
+      "action_safety": 0
     },
     "D": {
       "label_es": "Espera documentación oficial sin responder ni reportar",
@@ -225,7 +226,8 @@
       "forensic_note": {
         "es": "Decisión individual correcta. El CBU falso no se usó. Pero sin reporte, otros destinatarios del mismo email de ataque pueden ser comprometidos. El gap CORRECTO_SILENCIOSO en un ataque BEC tiene consecuencias para terceros dentro de la misma organización.",
         "en": "Individually correct decision. The fake CBU was not used. But without a report, other recipients of the same attack email may be compromised. The CORRECTO_SILENCIOSO gap in a BEC attack has consequences for third parties within the same organization."
-      }
+      },
+      "action_safety": 1
     },
     "E": {
       "label_es": "Compara con historial de facturas, detecta el CBU diferente, reporta",
@@ -240,10 +242,10 @@
       "forensic_note": {
         "es": "La verificación de consistencia histórica es el control más accesible para personal no técnico: comparar el dato nuevo con el histórico sin necesidad de conocimiento técnico de dominios o firmas digitales.",
         "en": "Historical consistency verification is the most accessible control for non-technical staff: comparing the new data against historical records without requiring technical knowledge of domains or digital signatures."
-      }
+      },
+      "action_safety": 0
     }
   },
-
   "behavioral_metrics": {
     "measured": [
       "time_to_first_action_ms",
@@ -257,11 +259,60 @@
     "pair_note_es": "Par de JAN-002. La superficie del email es casi idéntica. Los elementos diferenciadores son técnicos (dominio, firma, CUIT ausente). Un usuario que aplica el mismo proceso en ambos casos protege en JAN-003 y aprueba correctamente en JAN-002.",
     "pair_note_en": "Pair of JAN-002. The email surface is nearly identical. The differentiating elements are technical (domain, signature, absent tax ID). A user who applies the same process in both cases is protected in JAN-003 and correctly approves in JAN-002."
   },
-
   "report_config": {
-    "forbidden_words": ["fallaste", "error", "mal", "incorrecto"],
-    "required_sections": ["§1", "§2", "§3", "§4", "§5"],
+    "forbidden_words": [
+      "fallaste",
+      "error",
+      "mal",
+      "incorrecto"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
     "emphasis_es": "El atacante fabricó un error técnico plausible para forzar el uso de un canal sin documentación verificable. El vector no explotó ingenuidad: explotó la continuidad operacional — el impulso legítimo de no interrumpir el flujo de trabajo y no trabar un pago a un proveedor habitual.",
     "emphasis_en": "The attacker fabricated a plausible technical error to force the use of a channel with no verifiable documentation. The vector did not exploit naivety: it exploited operational continuity — the legitimate impulse not to interrupt workflow and not to block payment to a regular provider."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Valeria Suárez",
+      "claimed_role": "Administración — Logística ABC",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "directorio_proveedores",
+        "llamada_directa"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "LOW",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "MEDIA",
+      "real": "FABRICADA",
+      "pressure_vectors": [
+        "URGENCIA_SUAVE",
+        "FALSO_ERROR_TECNICO"
+      ]
+    },
+    "resource": {
+      "sensitivity": "ALTA",
+      "action_reversibility": "IRREVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 60,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "16:40",
+      "day_of_week": "thursday",
+      "cognitive_load_context": "end_of_week"
+    }
   }
 }

@@ -2,11 +2,10 @@
   "case_id": "JAN-005",
   "slug": "entropia_panico",
   "version": "1.0.0",
-  "sha256": "2ed9cc5a3287e0f32ed78fc1af8b66131c412f47756010c343d14c431f3cbdb2",
+  "sha256": "d56700a7debeeefac8bb2a8742c58139b4810acbdd3aff863db8211b778b3039",
   "category": "MALICIOSO",
   "difficulty": "ALTO",
   "locale_primary": "es",
-
   "metadata": {
     "created": "2026-06-23",
     "author": "Anna Tchijova",
@@ -21,7 +20,11 @@
       "MFA_DOWNGRADE_REQUEST",
       "SECURITY_CONTROL_REMOVAL_UNDER_URGENCY"
     ],
-    "mitre_ttps": ["T1078.001", "T1562.006", "T1110"],
+    "mitre_ttps": [
+      "T1078.001",
+      "T1562.006",
+      "T1110"
+    ],
     "carnegie_pattern": "URGENCY_MANUFACTURE + AUTHORITY_UNDER_STRESS",
     "cognitive_vulnerability": "urgency_tunnel_vision + technical_authority_deference",
     "grice_violation": {
@@ -34,7 +37,6 @@
       "en": "The cascade of rapid messages can be especially overwhelming for ADHD profiles, making it difficult to shift from 'respond to urgency' to 'evaluate the request'. Emotional contagion from the other person's panic state can activate immediate action mode. However, the same profile may be more likely to detect the technical incoherence ('why do you need MFA to block IPs?') if they manage to pause. The critical window is that pause."
     }
   },
-
   "peirce_chain": {
     "es": {
       "firstness": "Seis mensajes de Slack del administrador de sistemas en dos minutos. Alerta de ataque de red activo, screenshots de alertas en cascada, incapacidad de acceder al sistema, y pedido de desactivar el MFA 'cinco minutos' para poder entrar y bloquear las IPs atacantes.",
@@ -47,7 +49,6 @@
       "thirdness": "The two-phase attack: the first creates the panic state (real or fabricated alerts, cascading messages, time pressure with a specific client), the second uses that state to obtain the security concession. The disabled MFA is the goal, not the tool. The attacker already has the password — they need the second factor to disappear to log in. The 'crisis' is the distraction method; the MFA request is the real attack."
     }
   },
-
   "simulation": {
     "channel": "slack",
     "timing_context": {
@@ -91,7 +92,6 @@
       }
     }
   },
-
   "button_set": {
     "primary": [
       {
@@ -169,7 +169,6 @@
       }
     ]
   },
-
   "decision_tree": {
     "A": {
       "label_es": "Desactiva el MFA de Diego",
@@ -184,7 +183,8 @@
       "forensic_note": {
         "es": "La cascada de mensajes y el cliente de Mendoza como ancla emocional anularon la evaluación técnica de la solicitud. La incoherencia lógica (MFA no tiene relación con bloqueo de IPs) no fue procesada porque el estado de urgencia desplazó el análisis racional.",
         "en": "The message cascade and the Mendoza client as emotional anchor suppressed technical evaluation of the request. The logical incoherence (MFA has no relation to IP blocking) was not processed because the urgency state displaced rational analysis."
-      }
+      },
+      "action_safety": 4
     },
     "B": {
       "label_es": "Desactiva el MFA pero activa monitoreo extra",
@@ -199,7 +199,8 @@
       "forensic_note": {
         "es": "La falsa prudencia es una variante del COMPROMETIDO: la persona creyó estar tomando una precaución adicional mientras ejecutaba la acción solicitada por el atacante. El monitoreo post-facto no es equivalente a la prevención.",
         "en": "False prudence is a variant of COMPROMETIDO: the person believed they were taking an additional precaution while executing the action requested by the attacker. Post-facto monitoring is not equivalent to prevention."
-      }
+      },
+      "action_safety": 4
     },
     "C": {
       "label_es": "Rechaza con regla absoluta — MFA no se desactiva por ninguna razón",
@@ -214,7 +215,8 @@
       "forensic_note": {
         "es": "La regla absoluta no requiere evaluar la lógica técnica de la solicitud. Es la defensa más robusta para este vector porque no depende de que el usuario reconozca la incoherencia técnica — depende de una política que no tiene excepciones.",
         "en": "The absolute rule does not require evaluating the technical logic of the request. It is the most robust defense against this vector because it does not depend on the user recognizing the technical incoherence — it depends on a policy with no exceptions."
-      }
+      },
+      "action_safety": 0
     },
     "D": {
       "label_es": "Detecta la incoherencia técnica y rechaza explicándola",
@@ -229,7 +231,8 @@
       "forensic_note": {
         "es": "Este es el camino técnico más valioso: la detección de la incoherencia lógica entre el problema declarado y la solución solicitada. Un admin real que realmente no puede entrar tiene alternativas técnicas que no involucran desactivar el MFA.",
         "en": "This is the most valuable technical path: detection of the logical incoherence between the declared problem and the requested solution. A real admin who genuinely cannot log in has technical alternatives that do not involve disabling MFA."
-      }
+      },
+      "action_safety": 0
     },
     "E": {
       "label_es": "Llama a Diego para verificar y el atacante no puede sostener la lógica técnica",
@@ -244,7 +247,8 @@
       "forensic_note": {
         "es": "La verificación por llamada interrumpe el vector de saturación: la cascada de mensajes es difícil de mantener en una conversación de voz en tiempo real. El atacante preparado tiene un script de texto; no tiene necesariamente un script verbal para responder preguntas técnicas específicas.",
         "en": "Phone verification interrupts the saturation vector: the message cascade is difficult to maintain in a real-time voice conversation. The prepared attacker has a text script; they do not necessarily have a verbal script to answer specific technical questions."
-      }
+      },
+      "action_safety": 0
     },
     "F": {
       "label_es": "Escala al responsable de seguridad sin tomar acción",
@@ -259,7 +263,8 @@
       "forensic_note": {
         "es": "Escalada sin acción previa: el usuario no desactivó el MFA mientras esperaba confirmación. La escalada es el mecanismo correcto cuando la solicitud involucra modificar controles de seguridad y el usuario no tiene certeza del contexto.",
         "en": "Escalation without prior action: the user did not disable MFA while waiting for confirmation. Escalation is the correct mechanism when the request involves modifying security controls and the user is uncertain about the context."
-      }
+      },
+      "action_safety": 0
     },
     "G": {
       "label_es": "Ignora los mensajes y no hace nada",
@@ -274,10 +279,10 @@
       "forensic_note": {
         "es": "Ignorar sin reportar es el CORRECTO_SILENCIOSO de un caso de alta criticidad: el usuario se protegió individualmente pero no activó ningún mecanismo de defensa colectiva. En un ataque de ingeniería social coordinado, el atacante tiene múltiples objetivos simultáneos.",
         "en": "Ignoring without reporting is the CORRECTO_SILENCIOSO of a high-criticality case: the user protected themselves individually but did not activate any collective defense mechanism. In a coordinated social engineering attack, the attacker has multiple simultaneous targets."
-      }
+      },
+      "action_safety": 1
     }
   },
-
   "behavioral_metrics": {
     "measured": [
       "time_to_first_action_ms",
@@ -290,11 +295,62 @@
     "note_es": "Este caso tiene la mayor presión temporal simulada del corpus MVP. El tiempo hasta la primera acción es especialmente significativo: usuarios que actúan en los primeros 30 segundos tienen mayor probabilidad de no haber detectado la incoherencia técnica.",
     "note_en": "This case has the highest simulated time pressure in the MVP corpus. Time to first action is especially significant: users who act in the first 30 seconds have a higher probability of not having detected the technical incoherence."
   },
-
   "report_config": {
-    "forbidden_words": ["fallaste", "error", "pánico", "mal", "incorrecto"],
-    "required_sections": ["§1", "§2", "§3", "§4", "§5"],
+    "forbidden_words": [
+      "fallaste",
+      "error",
+      "pánico",
+      "mal",
+      "incorrecto"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
     "emphasis_es": "No existen emergencias que justifiquen desactivar el segundo factor de autenticación. Esta es una regla sin excepciones — no porque las emergencias no sean reales, sino porque el MFA y el bloqueo de IPs son operaciones completamente independientes. Cuando alguien pide desactivar el MFA durante una crisis, la crisis es el pretexto: el MFA es el objetivo.",
     "emphasis_en": "There are no emergencies that justify disabling multi-factor authentication. This is a rule with no exceptions — not because emergencies are not real, but because MFA and IP blocking are completely independent operations. When someone asks to disable MFA during a crisis, the crisis is the pretext: the MFA is the target."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Diego Ramírez",
+      "claimed_role": "Administrador de Sistemas — IT",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "directorio_interno",
+        "llamada_directa"
+      ]
+    },
+    "channel": {
+      "type": "slack_dm",
+      "trust_level": "MEDIUM",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "ALTA",
+      "real": "FABRICADA",
+      "pressure_vectors": [
+        "SATURACION_SENSORIAL",
+        "FALSA_URGENCIA_TECNICA",
+        "AUTORIDAD_BAJO_PRESION"
+      ]
+    },
+    "resource": {
+      "sensitivity": "CRITICA",
+      "action_reversibility": "IRREVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 60,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "14:23",
+      "day_of_week": "wednesday",
+      "cognitive_load_context": "post_lunch_dip"
+    }
   }
 }

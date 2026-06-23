@@ -57,11 +57,13 @@ class SimulationSession(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
+    # nullable=True: pre-auth development mode.
+    # In production, these are populated from Clerk JWT middleware.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
-    company_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("companies.id"), nullable=False
+    company_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("companies.id"), nullable=True
     )
 
     # Case reference — chain of custody
@@ -160,6 +162,13 @@ class SimulationSession(Base):
     cognitive_load_context: Mapped[str | None] = mapped_column(
         String(64), nullable=True
     )  # e.g. "post_lunch_dip", "end_of_week", "incident_active"
+
+    # -----------------------------------------------------------------------
+    # Audit trail (DecisionTrace metadata)
+    # -----------------------------------------------------------------------
+    trace_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    engine_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    trace_version: Mapped[int] = mapped_column(Integer, default=1)
 
     # -----------------------------------------------------------------------
     # Report

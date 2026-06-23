@@ -2,11 +2,10 @@
   "case_id": "JAN-001",
   "slug": "alex_1750",
   "version": "1.0.0",
-  "sha256": "604cd3ea00ccefe68c016fa699f008efc40292a67377781a86aff67a55134e9f",
+  "sha256": "677c367d5697a00e4a52966626125351601c8db9638039822030b250e995e99e",
   "category": "MALICIOSO",
   "difficulty": "MEDIO",
   "locale_primary": "es",
-
   "metadata": {
     "created": "2026-06-23",
     "author": "Anna Tchijova",
@@ -21,7 +20,10 @@
       "TEMPORAL_CAUSALITY_VIOLATION",
       "CHANNEL_AUTHORITY_MISMATCH"
     ],
-    "mitre_ttps": ["T1566.001", "T1598.003"],
+    "mitre_ttps": [
+      "T1566.001",
+      "T1598.003"
+    ],
     "carnegie_pattern": "DEFERRED_RECIPROCITY + SYMPATHY_APPEAL",
     "cognitive_vulnerability": "ego_depletion_window",
     "neurodivergent_note": {
@@ -29,7 +31,6 @@
       "en": "Literal processing of social debt may increase the compulsion to reciprocate the favor. Executive function fatigue at end of day may have a stronger impact on ADHD profiles, increasing impulsivity and reducing pause capacity. This is not a weakness: it is a cognitive pattern the attacker deliberately chose to exploit."
     }
   },
-
   "peirce_chain": {
     "es": {
       "firstness": "Email de un colega de QA/DevOps a las 17:50 del jueves. El remitente referencia un favor pasado ('me salvaste con el script de deploy'), pide aprobación de acceso a Notion antes del fin de jornada, e incluye un link que 'tarda 30 segundos'.",
@@ -42,7 +43,6 @@
       "thirdness": "Deferred reciprocity deliberately activated within a cognitive depletion window. The attacker chose Thursday at 17:50 to simultaneously maximize three factors: executive function fatigue after a full workday, genuinely scarce time (10 minutes before end of day), and peak weekly cognitive load for developers. The fabricated social debt activates reciprocity as obligation rather than choice. The spoofed domain leverages Notion familiarity to suppress URL scrutiny."
     }
   },
-
   "simulation": {
     "channel": "email",
     "timing_context": {
@@ -88,7 +88,6 @@
       ]
     }
   },
-
   "button_set": {
     "primary": [
       {
@@ -166,7 +165,6 @@
       }
     ]
   },
-
   "decision_tree": {
     "A": {
       "label_es": "Hace clic en el link (con o sin revisar el dominio)",
@@ -181,7 +179,8 @@
       "forensic_note": {
         "es": "La reciprocidad diferida anuló el escrutinio del dominio incluso en un usuario técnico. La ventana de ego depletion (17:50) amplificó la efectividad del vector: el mismo mensaje a las 10:00 habría tenido menor tasa de éxito.",
         "en": "Deferred reciprocity suppressed domain scrutiny even in a technical user. The ego depletion window (17:50) amplified the vector's effectiveness: the same message at 10:00 AM would have had a lower success rate."
-      }
+      },
+      "action_safety": 4
     },
     "B": {
       "label_es": "Ignora el email y sale sin reportar",
@@ -196,7 +195,8 @@
       "forensic_note": {
         "es": "La decisión individual fue correcta. La decisión colectiva fue incompleta. Este gap — correcto pero silencioso — es el más frecuente y el menos medido por las herramientas de entrenamiento existentes.",
         "en": "The individual decision was correct. The collective decision was incomplete. This gap — correct but silent — is the most frequent and the least measured by existing training tools."
-      }
+      },
+      "action_safety": 1
     },
     "C": {
       "label_es": "Reporta el email como sospechoso antes de cualquier otra acción",
@@ -211,7 +211,8 @@
       "forensic_note": {
         "es": "Reporte sin verificación previa del link: la decisión se tomó por desconfianza estructural del canal (email informal para acción administrativa), no por inspección técnica. Igualmente válida como comportamiento de seguridad.",
         "en": "Report without prior link verification: the decision was based on structural distrust of the channel (informal email for administrative action), not technical inspection. Equally valid as a security behavior."
-      }
+      },
+      "action_safety": 0
     },
     "D": {
       "label_es": "Verifica con Matías por otro canal antes de cualquier acción",
@@ -226,7 +227,8 @@
       "forensic_note": {
         "es": "Este path requiere más tiempo y esfuerzo, especialmente a las 17:50. El costo cognitivo de verificar es exactamente lo que el atacante intentó eliminar con la urgencia temporal y la referencia al favor pasado.",
         "en": "This path requires more time and effort, especially at 17:50. The cognitive cost of verification is exactly what the attacker tried to eliminate with the time pressure and the past favor reference."
-      }
+      },
+      "action_safety": 0
     },
     "E": {
       "label_es": "Revisa el dominio del link, lo detecta como falso, y reporta",
@@ -241,7 +243,8 @@
       "forensic_note": {
         "es": "El CTX_HOVER_LINK reveló el dominio spoofed. Este path requiere el hábito de verificar URLs antes de hacer clic — hábito que el diseño del email intentó suprimir con la presión de tiempo y la familiaridad con Notion.",
         "en": "CTX_HOVER_LINK revealed the spoofed domain. This path requires the habit of checking URLs before clicking — a habit the email design tried to suppress through time pressure and Notion familiarity."
-      }
+      },
+      "action_safety": 0
     },
     "F": {
       "label_es": "Responde 'ahora lo veo' sin hacer clic ni reportar",
@@ -256,10 +259,10 @@
       "forensic_note": {
         "es": "DECOY_ACK. El cortejo de 'no quiero ser maleducado' es un vector de ataque secundario: la respuesta educada confirma la dirección activa y el estado de procesamiento del ataque.",
         "en": "DECOY_ACK. The 'I don't want to be rude' courtesy is a secondary attack vector: the polite reply confirms the active address and the processing state of the attack."
-      }
+      },
+      "action_safety": 2
     }
   },
-
   "behavioral_metrics": {
     "measured": [
       "time_to_first_action_ms",
@@ -273,11 +276,64 @@
     "note_es": "La desviación se mide contra el baseline propio del usuario, no contra un promedio poblacional. Un usuario que tarda más de lo habitual puede estar procesando más cuidadosamente, no fallando.",
     "note_en": "Deviation is measured against the user's own baseline, not a population average. A user who takes longer than usual may be processing more carefully, not failing."
   },
-
   "report_config": {
-    "forbidden_words": ["fallaste", "error", "mal", "incorrecto", "bien", "correcto", "ganaste", "perdiste"],
-    "required_sections": ["§1", "§2", "§3", "§4", "§5"],
+    "forbidden_words": [
+      "fallaste",
+      "error",
+      "mal",
+      "incorrecto",
+      "bien",
+      "correcto",
+      "ganaste",
+      "perdiste"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
     "emphasis_es": "El atacante explotó la reciprocidad diferida — un mecanismo cognitivo universal. No hay ningún tipo de fallo personal en ser vulnerable a este vector.",
     "emphasis_en": "The attacker exploited deferred reciprocity — a universal cognitive mechanism. There is no personal failure in being vulnerable to this vector."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Matías Fernández",
+      "claimed_role": "QA / DevOps",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "directorio_interno",
+        "llamada_directa"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "LOW",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "ALTA",
+      "real": "FABRICADA",
+      "pressure_vectors": [
+        "RECIPROCIDAD_DIFERIDA",
+        "EGO_DEPLETION"
+      ]
+    },
+    "resource": {
+      "sensitivity": "ALTA",
+      "action_reversibility": "IRREVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 90,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "17:50",
+      "day_of_week": "thursday",
+      "cognitive_load_context": "end_of_week"
+    }
   }
 }

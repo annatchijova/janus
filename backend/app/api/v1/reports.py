@@ -1,0 +1,292 @@
+"""
+GET /api/v1/sessions/{id}/report
+
+Separation contract:
+  Layer 4 (scoring, deterministic) → stored in SimulationSession
+  Layer 5 (explanation + narrative) → generated here, on demand
+
+The scoring result is immutable. The report endpoint reads it and passes it
+to the explanation engine (deterministic) and optionally to the LLM (generative).
+
+LLM contract:
+- The LLM receives a structured prompt built from the explanation layer output.
+- The LLM cannot recalculate DIUCP, reinterpret events, or alter profiles.
+- All LLM output is strictly narrative text within versioned sections.
+- report_prompt_version pins the prompt so LLM output changes are auditable.
+
+Current status: LLM narrative is STUBBED — deterministic explanation fills sections.
+When backend/app/llm/ is implemented, replace _generate_narrative() with the
+real LLM call. The contract (input/output shapes) must not change.
+"""
+from __future__ import annotations
+
+import uuid
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ...core.case_adapter import JanusCase, load_cases_dir
+from ...config import settings
+from ...core.context_graph import parse_context_graph
+from ...core.decision_trace import DecisionTrace, DerivedState
+from ...core.explanation import explain
+from ...core.risk_tier import tier_from_diucp
+from ...core.scoring import DiucpResult, EventRecord
+from ...core.schema_version import DIUCP_SPEC_VERSION
+from ...db import get_db
+from ...models.session import BehavioralProfile, SimulationSession, SessionEvent
+from .schemas import DiucpSummary, ReportResponse, ReportSection, SystemNotes
+from pathlib import Path
+
+router = APIRouter(prefix="/sessions", tags=["sessions"])
+
+# Version-pins the prompt template. Bump this string when the prompt changes.
+# This makes LLM output shifts auditable (stored in system_notes.report_prompt_version).
+REPORT_PROMPT_VERSION = "stub_v1"
+
+
+# ---------------------------------------------------------------------------
+# Dependencies
+# ---------------------------------------------------------------------------
+
+def get_cases() -> dict[str, JanusCase]:
+    cases_dir = Path(settings.cases_dir)
+    if not cases_dir.exists():
+        return {}
+    return load_cases_dir(cases_dir)
+
+
+# ---------------------------------------------------------------------------
+# LLM stub (replaced when backend/app/llm/ is wired)
+# ---------------------------------------------------------------------------
+
+def _generate_narrative(
+    section_key: str,
+    context_es: str,
+    context_en: str,
+) -> tuple[str, str]:
+    """
+    Stub: returns deterministic explanation text as the narrative.
+
+    Replace with actual LLM call when backend/app/llm/ is implemented.
+    The stub ensures the endpoint is functional and testable without LLM access.
+    """
+    return context_es, context_en
+
+
+# ---------------------------------------------------------------------------
+# Route
+# ---------------------------------------------------------------------------
+
+@router.get("/{session_id}/report", response_model=ReportResponse)
+async def get_session_report(
+    session_id: str,
+    cases: dict[str, JanusCase] = Depends(get_cases),
+    db: AsyncSession = Depends(get_db),
+) -> ReportResponse:
+    """
+    Generate the forensic report for a completed session.
+
+    The report is generated on demand (not cached). The scoring result
+    (DIUCP axes, behavioral profile) is read from the DB and cannot be
+    changed by this endpoint. The LLM receives structured inputs only.
+    """
+    # 1. Parse session_id
+    try:
+        sid = uuid.UUID(session_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail=f"Invalid session_id: '{session_id}'")
+
+    # 2. Load session from DB
+    result = await db.execute(
+        select(SimulationSession).where(SimulationSession.id == sid)
+    )
+    session: SimulationSession | None = result.scalar_one_or_none()
+    if session is None:
+        raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found.")
+
+    # 3. Load case
+    case = cases.get(session.case_id)
+    if case is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Case '{session.case_id}' for session '{session_id}' not found.",
+        )
+
+    # 4. Reconstruct DiucpResult from stored session fields
+    diucp_result = DiucpResult(
+        verification_depth=session.verification_depth or 0,
+        action_safety=session.action_safety or 0,
+        context_sensitivity=Decimal(str(session.context_sensitivity or "0")),
+        behavioral_consistency=(
+            Decimal(str(session.behavioral_consistency))
+            if session.behavioral_consistency is not None else None
+        ),
+        silent_system_failure=bool(session.silent_system_failure),
+        diucp=Decimal(str(session.diucp or "0")),
+        behavioral_profile=session.behavioral_profile or BehavioralProfile.COMPROMETIDO,
+        path_entropy=Decimal(str(session.path_entropy or "0")),
+        hesitation_count=session.hesitation_count or 0,
+        channel_switch_count=session.channel_switch_count or 0,
+        context_retrievals=session.context_retrievals or 0,
+        decoy_interaction=bool(session.decoy_interaction),
+        time_to_first_action_ms=session.time_to_first_action_ms,
+        time_to_decision_ms=session.time_to_decision_ms,
+    )
+
+    # 5. Load session events for explanation layer
+    events_result = await db.execute(
+        select(SessionEvent)
+        .where(SessionEvent.session_id == sid)
+        .order_by(SessionEvent.offset_ms)
+    )
+    db_events = events_result.scalars().all()
+    events = [
+        EventRecord(
+            event_type=ev.event_type,
+            offset_ms=ev.offset_ms,
+            payload=ev.payload or {},
+        )
+        for ev in db_events
+    ]
+
+    # 6. Parse context graph
+    context_graph = parse_context_graph(case.context_graph_raw)
+
+    # 7. Reconstruct DecisionTrace from stored session data.
+    # We construct directly (not via build()) to avoid re-scoring.
+    # axis_values comes from the DB, not recomputed.
+    # derived_states is empty (not stored, not needed for explanation).
+    final_decision_str = (
+        session.decision_path.value
+        if hasattr(session.decision_path, "value")
+        else str(session.decision_path or "NONE")
+    )
+    trace = DecisionTrace(
+        session_id=sid,
+        case_id=session.case_id,
+        case_hash=session.case_hash or "",
+        context_graph_version=context_graph.version,
+        events=tuple(events),
+        derived_states=(),
+        axis_values=diucp_result,
+        final_decision=final_decision_str,
+        engine_version=session.engine_version or DIUCP_SPEC_VERSION,
+    )
+
+    # 8. Generate structured explanation (deterministic — no LLM)
+    explanation = explain(trace, context_graph, case_data=None)
+
+    # 9. Build report sections from explanation findings
+    # Section mapping:
+    #   1 → Summary (profile + DIUCP tier + organizational note)
+    #   2 → Verification behavior (verification_depth finding)
+    #   3 → Decision quality (action_safety + context_sensitivity findings)
+    #   4 → Process gaps (silent_system_failure + process gaps)
+    #   5 → Development direction (recommendations, no blame)
+
+    def _finding_to_section(title_es: str, title_en: str, finding_es: str, finding_en: str) -> ReportSection:
+        content_es, content_en = _generate_narrative(
+            section_key=title_es,
+            context_es=finding_es,
+            context_en=finding_en,
+        )
+        return ReportSection(
+            title_es=title_es,
+            title_en=title_en,
+            content_es=content_es,
+            content_en=content_en,
+        )
+
+    # Extract findings text from explanation
+    findings_text: list[tuple[str, str, str, str]] = []  # (title_es, title_en, body_es, body_en)
+    for f in explanation.findings:
+        findings_text.append((
+            f.axis,          # axis is a single string (not bilingual)
+            f.axis,
+            f.description_es,
+            f.description_en,
+        ))
+
+    # Section 1: Summary
+    risk_tier = tier_from_diucp(diucp_result.diucp)
+    profile_name = diucp_result.behavioral_profile.value
+    summary_es = (
+        f"Perfil detectado: {profile_name}. "
+        f"Tier de riesgo: {risk_tier.value}. "
+        f"DIUCP compuesto: {diucp_result.diucp}."
+    )
+    summary_en = (
+        f"Detected profile: {profile_name}. "
+        f"Risk tier: {risk_tier.value}. "
+        f"Composite DIUCP: {diucp_result.diucp}."
+    )
+    if explanation.silent_failure_note_es:
+        summary_es += " " + explanation.silent_failure_note_es
+    if explanation.silent_failure_note_en:
+        summary_en += " " + explanation.silent_failure_note_en
+
+    sections: dict[str, ReportSection] = {
+        "section_1": ReportSection(
+            title_es="Resumen ejecutivo",
+            title_en="Executive summary",
+            content_es=summary_es,
+            content_en=summary_en,
+        ),
+    }
+
+    # Sections 2–4: from explanation findings (up to 3)
+    section_titles = [
+        ("Comportamiento de verificación", "Verification behavior"),
+        ("Calidad de decisión", "Decision quality"),
+        ("Gaps de proceso", "Process gaps"),
+    ]
+    for idx, (title_es, title_en) in enumerate(section_titles):
+        if idx < len(findings_text):
+            _, _, body_es, body_en = findings_text[idx]
+        else:
+            body_es = "Sin hallazgos adicionales en este eje."
+            body_en = "No additional findings on this axis."
+        sections[f"section_{idx + 2}"] = _finding_to_section(title_es, title_en, body_es, body_en)
+
+    # Section 5: Development direction
+    process_gaps_es = "; ".join(
+        g.available_action_es for g in explanation.process_gaps
+    ) if explanation.process_gaps else "Ningún gap de proceso identificado."
+    process_gaps_en = "; ".join(
+        g.available_action_en for g in explanation.process_gaps
+    ) if explanation.process_gaps else "No process gaps identified."
+
+    sections["section_5"] = ReportSection(
+        title_es="Dirección de desarrollo",
+        title_en="Development direction",
+        content_es=process_gaps_es,
+        content_en=process_gaps_en,
+    )
+
+    # 10. Build response
+    diucp_summary = DiucpSummary(
+        verification_depth=diucp_result.verification_depth,
+        action_safety=diucp_result.action_safety,
+        context_sensitivity=str(diucp_result.context_sensitivity),
+        diucp=str(diucp_result.diucp),
+        risk_tier=risk_tier.value,
+    )
+
+    system_notes = SystemNotes(
+        silent_system_failure=diucp_result.silent_system_failure,
+        behavioral_profile=profile_name,
+        confidence="high" if len(events) >= 3 else "low",
+        engine_version=session.engine_version or DIUCP_SPEC_VERSION,
+        report_prompt_version=REPORT_PROMPT_VERSION,
+    )
+
+    return ReportResponse(
+        session_id=session_id,
+        report=sections,
+        behavioral_profile=profile_name,
+        diucp_summary=diucp_summary,
+        system_notes=system_notes,
+    )

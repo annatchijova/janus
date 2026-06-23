@@ -426,10 +426,11 @@ def _assign_profile(
     Assign behavioral profile from the case's branch definition.
     Falls back to heuristic derivation if branch data is absent.
     """
-    # Primary path: use case-defined profile for the chosen branch
+    # Primary path: use case-defined profile for the chosen branch.
+    # Accept both "profile" (test fixtures) and "behavioral_profile" (case JSON schema).
     if decision_path and decision_path != "NONE" and case_branches:
         branch = case_branches.get(decision_path, {})
-        profile_str = branch.get("profile")
+        profile_str = branch.get("profile") or branch.get("behavioral_profile")
         if profile_str:
             try:
                 return BehavioralProfile(profile_str)

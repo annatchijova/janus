@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import engine
-from .models.base import Base
+from .models import Base  # imports all models so SQLAlchemy resolves relationships
 
 
 @asynccontextmanager
@@ -36,11 +36,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Routers (added as they are built)
-# from .api.v1 import sessions, reports, companies
-# app.include_router(sessions.router, prefix="/api/v1")
-# app.include_router(reports.router, prefix="/api/v1")
-# app.include_router(companies.router, prefix="/api/v1")
+from .api.v1 import cases, sessions, reports
+app.include_router(cases.router, prefix="/api/v1")
+app.include_router(sessions.router, prefix="/api/v1")
+app.include_router(reports.router, prefix="/api/v1")
 
 
 @app.get("/health")
