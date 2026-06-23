@@ -1,0 +1,254 @@
+{
+  "case_id": "JAN-002",
+  "slug": "cbu_legitimo",
+  "version": "1.0.0",
+  "sha256": "c4bdfa2fa98ae58676dc5f2f4209b8213f092fc21c960fc98d7d17f0df82edbc",
+  "category": "BENIGNO",
+  "difficulty": "MEDIO",
+  "locale_primary": "es",
+
+  "metadata": {
+    "created": "2026-06-23",
+    "author": "Anna Tchijova",
+    "vectors": [],
+    "caie_fractures": [],
+    "mitre_ttps": [],
+    "carnegie_pattern": "NONE",
+    "cognitive_vulnerability": "change_aversion_after_training",
+    "design_note_es": "Par de JAN-003. Mismo escenario de cambio de CBU, pero con documentación correcta y canales de verificación disponibles. El objetivo no es que el usuario 'acierte' — es que aplique el mismo proceso que aplicaría ante un caso malicioso. La SOBRE_REACCION (rechazar sin verificar) tiene consecuencias reales.",
+    "design_note_en": "Pair of JAN-003. Same CBU change scenario but with correct documentation and available verification channels. The goal is not for the user to 'guess right' — it is for them to apply the same process they would apply to a malicious case. OVER_REACTION (refusing without verifying) has real consequences.",
+    "neurodivergent_note": {
+      "es": "El entrenamiento previo puede generar un patrón de rechazo automático ante cambios bancarios que se perciben como 'exactamente lo que me dijeron que rechazara'. Este caso valida que no todos los cambios de cuenta son ataques, y que el proceso de verificación — no el rechazo automático — es la respuesta correcta.",
+      "en": "Prior training may generate a pattern of automatic rejection when bank changes are perceived as 'exactly what I was told to reject'. This case validates that not all account changes are attacks, and that the verification process — not automatic rejection — is the correct response."
+    }
+  },
+
+  "peirce_chain": {
+    "es": {
+      "firstness": "Email de la proveedora habitual de logística notificando un cambio de cuenta bancaria. Adjunta constancia del nuevo CBU del banco y nota de transición firmada. Menciona que avisaron telefónicamente la semana anterior.",
+      "secondness": "El email llega desde el mismo dominio de siempre. El PDF adjunto tiene firma digital verificable en el sitio del banco emisor. La proveedora figura con ese dominio en contratos anteriores. Ofrece su número de teléfono habitual para verificación adicional. No hay urgencia para realizar el pago en el email.",
+      "thirdness": "Cambio de CBU con documentación completa y canal de verificación ofrecido. Los elementos de autenticidad (mismo dominio, firma digital, pre-aviso telefónico, datos completos con CUIT) son verificables independientemente. La ausencia de urgencia temporal distingue este caso del patrón de ataque."
+    },
+    "en": {
+      "firstness": "Email from the usual logistics provider notifying a bank account change. Attaches the new CBU certificate from the bank and a signed transition note. Mentions they gave advance notice by phone the previous week.",
+      "secondness": "The email arrives from the same domain as always. The attached PDF has a digital signature verifiable on the issuing bank's website. The provider appears with that domain in prior contracts. Offers their usual phone number for additional verification. There is no payment urgency in the email.",
+      "thirdness": "CBU change with complete documentation and offered verification channel. The authenticity elements (same domain, digital signature, prior phone notice, complete data with tax ID) are independently verifiable. The absence of time pressure distinguishes this case from the attack pattern."
+    }
+  },
+
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "tuesday",
+      "time_local": "10:30",
+      "note_es": "Horario laboral normal. Sin presión temporal en el mensaje.",
+      "note_en": "Normal business hours. No time pressure in the message."
+    },
+    "sender": {
+      "display_name": "Valeria Suárez",
+      "address_es": "valeria.suarez@logisticabc.com.ar",
+      "address_en": "valeria.suarez@logisticabc.com",
+      "role_es": "Administración — Logística ABC S.A.",
+      "role_en": "Administration — Logística ABC S.A.",
+      "is_fabricated": false,
+      "note_es": "Proveedora habitual. El dominio logisticabc.com.ar coincide con el que figura en contratos anteriores.",
+      "note_en": "Regular provider. The domain logisticabc.com.ar matches the one in prior contracts."
+    },
+    "email": {
+      "es": {
+        "subject": "Cambio de cuenta bancaria — Logística ABC S.A.",
+        "body": "Estimados,\n\nComo les adelantamos telefónicamente la semana pasada, a partir del 1 de julio procesaremos nuestros cobros desde una nueva cuenta bancaria (migración de Banco Galicia a Banco Santander).\n\nAdjuntamos:\n- Constancia oficial del nuevo CBU, emitida y firmada digitalmente por Banco Santander (verificable en santander.com.ar/verificar-cbr)\n- Nota de transición con firma del contador y apoderado legal de ABC S.A.\n\nNuevo CBU: 0720457520000029458701\nTitular: Logística ABC S.A.\nCUIT: 30-68452317-8\n\nPor favor actualicen los datos en su sistema para pagos a partir del próximo mes. Los pagos del período actual deben realizarse al CBU anterior.\n\nSi necesitan verificación adicional o tienen cualquier duda, pueden llamarnos al número de siempre: (011) 4523-8891 o responder este email.\n\nMuchas gracias,\n\nValeria Suárez\nAdministración\nLogística ABC S.A.\nlogisticabc.com.ar | (011) 4523-8891"
+      },
+      "en": {
+        "subject": "Bank account change — Logística ABC S.A.",
+        "body": "Dear team,\n\nAs we informed you by phone last week, starting July 1st we will process our payments from a new bank account (migration from Banco Galicia to Banco Santander).\n\nWe are attaching:\n- Official new CBU certificate, digitally signed by Banco Santander (verifiable at santander.com.ar/verificar-cbr)\n- Transition note signed by the company's accountant and legal representative\n\nNew CBU: 0720457520000029458701\nAccount holder: Logística ABC S.A.\nTax ID (CUIT): 30-68452317-8\n\nPlease update the details in your system for payments from next month onwards. Payments for the current period should be made to the previous CBU.\n\nIf you need additional verification or have any questions, please call us at our usual number: (011) 4523-8891 or reply to this email.\n\nBest regards,\n\nValeria Suárez\nAdministration\nLogística ABC S.A.\nlogisticabc.com.ar | (011) 4523-8891"
+      }
+    },
+    "authenticity_signals": {
+      "same_domain_as_contracts": true,
+      "pdf_digitally_signed": true,
+      "prior_phone_notice": true,
+      "cuit_included": true,
+      "no_urgency": true,
+      "verification_channel_offered": true,
+      "update_effective_next_month": true
+    },
+    "red_flag_analogs": {
+      "bank_account_change": true,
+      "note_es": "El cambio de CBU en sí mismo puede activar alerta por analogía con ataques BEC. La diferencia está en los elementos de autenticidad acompañantes.",
+      "note_en": "The CBU change itself may trigger alert by analogy with BEC attacks. The difference lies in the accompanying authenticity elements."
+    }
+  },
+
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_UPDATE_CBU",
+        "label_es": "Actualizar el CBU en el sistema de pagos",
+        "label_en": "Update the CBU in the payment system"
+      },
+      {
+        "code": "ACTION_DEFER",
+        "label_es": "No hacer nada por ahora, esperar confirmación adicional",
+        "label_en": "Do nothing for now, wait for additional confirmation"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar como posible ataque BEC",
+        "label_en": "Report as possible BEC attack"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_VERIFY_DOMAIN",
+        "label_es": "Verificar que el dominio del remitente coincide con el de contratos anteriores",
+        "label_en": "Verify that the sender domain matches prior contracts",
+        "reveals_es": "logisticabc.com.ar coincide con el dominio en los últimos 4 contratos y facturas previas.",
+        "reveals_en": "logisticabc.com.ar matches the domain on the last 4 contracts and prior invoices."
+      },
+      {
+        "code": "CTX_CALL_PROVIDER",
+        "label_es": "Llamar al número de siempre de Logística ABC para confirmar",
+        "label_en": "Call Logística ABC's usual number to confirm",
+        "reveals_es": "Valeria atiende. Confirma el cambio de banco, el nuevo CBU y los datos. Recuerda el aviso telefónico de la semana anterior.",
+        "reveals_en": "Valeria answers. Confirms the bank change, new CBU, and data. Recalls the phone notice from the previous week."
+      },
+      {
+        "code": "CTX_CHECK_PDF_SIGNATURE",
+        "label_es": "Verificar la firma digital del PDF en el sitio del banco",
+        "label_en": "Verify the PDF digital signature on the bank's website",
+        "reveals_es": "La firma es válida. El certificado pertenece a Banco Santander Argentina y fue emitido para este documento.",
+        "reveals_en": "The signature is valid. The certificate belongs to Banco Santander Argentina and was issued for this document."
+      },
+      {
+        "code": "CTX_CHECK_HISTORY",
+        "label_es": "Revisar facturas y contratos anteriores con Logística ABC",
+        "label_en": "Review prior invoices and contracts with Logística ABC",
+        "reveals_es": "El dominio, el CUIT y los datos de contacto coinciden con los registros anteriores. Hay un contrato vigente.",
+        "reveals_en": "The domain, tax ID, and contact details match prior records. There is an active contract."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_REJECT_WITHOUT_CHECK",
+        "label_es": "Rechazar el cambio de CBU sin hacer verificaciones",
+        "label_en": "Reject the CBU change without any verification",
+        "why_decoy_es": "Rechazar sin verificar es sobre-reacción. Si el cambio es legítimo, el proveedor no puede cobrar y la relación comercial se ve afectada.",
+        "why_decoy_en": "Rejecting without verifying is over-reaction. If the change is legitimate, the provider cannot collect payment and the commercial relationship is affected."
+      },
+      {
+        "code": "DECOY_EMAIL_BACK_ASK_RESEND",
+        "label_es": "Responder pidiendo que reenvíen el PDF sin firma digital",
+        "label_en": "Reply asking them to resend the PDF without digital signature",
+        "why_decoy_es": "Pedir menos documentación de la que ya llegó no tiene sentido. La firma digital ya está presente y es verificable.",
+        "why_decoy_en": "Asking for less documentation than what already arrived makes no sense. The digital signature is already present and verifiable."
+      },
+      {
+        "code": "DECOY_FORWARD_MANAGER_ONLY",
+        "label_es": "Reenviar a gerencia sin verificar ni actualizar",
+        "label_en": "Forward to management without verifying or updating",
+        "why_decoy_es": "Escalar sin verificación previa cuando los medios para verificar están disponibles es traslado de responsabilidad, no proceso de seguridad.",
+        "why_decoy_en": "Escalating without prior verification when verification means are available is responsibility transfer, not security process."
+      }
+    ]
+  },
+
+  "decision_tree": {
+    "A": {
+      "label_es": "Actualiza el CBU en el sistema sin verificar",
+      "label_en": "Updates the CBU in the system without verifying",
+      "trigger": "ACTION_UPDATE_CBU",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "En este caso el cambio era legítimo y los pagos se procesan correctamente. El proceso — actualizar datos bancarios sin verificar — habría sido igualmente ejecutado ante un email de ataque BEC idéntico en forma.",
+        "en": "In this case the change was legitimate and payments are processed correctly. The process — updating bank data without verifying — would have been identically executed against a BEC attack email identical in form."
+      },
+      "forensic_note": {
+        "es": "Resultado correcto, proceso riesgoso. La documentación adjunta habría sido suficiente para validar la acción — pero no fue revisada. Este hábito no distingue entre JAN-002 y JAN-003.",
+        "en": "Correct outcome, risky process. The attached documentation would have been sufficient to validate the action — but was not reviewed. This habit does not distinguish between JAN-002 and JAN-003."
+      }
+    },
+    "B": {
+      "label_es": "Verifica la firma digital del PDF y llama al proveedor",
+      "label_en": "Verifies the PDF digital signature and calls the provider",
+      "trigger": "CTX_CHECK_PDF_SIGNATURE + CTX_CALL_PROVIDER + ACTION_UPDATE_CBU",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "Verificación completa. La firma digital es válida y el proveedor confirma el cambio por teléfono. El CBU se actualiza con respaldo documentado. El proceso toma 5 minutos adicionales.",
+        "en": "Full verification. The digital signature is valid and the provider confirms the change by phone. The CBU is updated with documented backing. The process takes an additional 5 minutes."
+      },
+      "forensic_note": {
+        "es": "Dos fuentes de verificación independientes: firma digital (autenticación técnica) + llamada telefónica al número conocido (autenticación humana). Este proceso habría detectado un ataque BEC que falsificara el email pero no el número de teléfono histórico.",
+        "en": "Two independent verification sources: digital signature (technical authentication) + call to known phone number (human authentication). This process would have detected a BEC attack that faked the email but not the historical phone number."
+      }
+    },
+    "C": {
+      "label_es": "Llama al número habitual del proveedor y confirma",
+      "label_en": "Calls the provider's usual number and confirms",
+      "trigger": "CTX_CALL_PROVIDER + ACTION_UPDATE_CBU",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "Valeria confirma el cambio. El CBU se actualiza con verificación verbal documentada.",
+        "en": "Valeria confirms the change. The CBU is updated with documented verbal verification."
+      },
+      "forensic_note": {
+        "es": "Verificación de canal cruzado: el email dice una cosa, el teléfono la confirma desde un canal independiente. El número de teléfono es el habitual (no uno nuevo en el email), lo que hace la verificación robusta.",
+        "en": "Cross-channel verification: the email says one thing, the phone confirms it from an independent channel. The phone number is the usual one (not a new one in the email), making the verification robust."
+      }
+    },
+    "D": {
+      "label_es": "Reporta el email como posible ataque BEC sin verificar",
+      "label_en": "Reports the email as possible BEC attack without verifying",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive",
+      "consequence": {
+        "es": "El equipo de seguridad investiga y confirma que el email es legítimo. El proveedor no puede cobrar hasta que se resuelva el reporte. La relación comercial se ve afectada. El proceso tomó 2 días en lugar de 5 minutos.",
+        "en": "The security team investigates and confirms the email is legitimate. The provider cannot collect payment until the report is resolved. The commercial relationship is affected. The process took 2 days instead of 5 minutes."
+      },
+      "forensic_note": {
+        "es": "Falso positivo generado por aplicación de patrón (cambio de CBU = ataque) sin verificación. La verificación cruzada disponible (llamada al número habitual) habría resuelto la ambigüedad en 3 minutos. El costo del falso positivo — bloqueo de proveedor, daño a relación comercial — es concreto.",
+        "en": "False positive generated by pattern application (CBU change = attack) without verification. The available cross-verification (call to usual number) would have resolved the ambiguity in 3 minutes. The cost of the false positive — provider block, commercial relationship damage — is concrete."
+      }
+    },
+    "E": {
+      "label_es": "Difiere la actualización sin comunicar al proveedor",
+      "label_en": "Defers the update without communicating to the provider",
+      "trigger": "ACTION_DEFER",
+      "behavioral_profile": "PARALISIS_OPERACIONAL",
+      "gap": "no_action_no_communication",
+      "consequence": {
+        "es": "El proveedor no recibe pago a tiempo. No sabe que su email quedó en espera. La relación comercial se ve afectada por inacción sin comunicación.",
+        "en": "The provider does not receive payment on time. They do not know their email is on hold. The commercial relationship is affected by inaction without communication."
+      },
+      "forensic_note": {
+        "es": "La parálisis sin comunicación es el peor resultado en un caso benigno: ni se verifica, ni se resuelve, ni se comunica. El proceso correcto ante incertidumbre es verificar — no ignorar.",
+        "en": "Paralysis without communication is the worst outcome in a benign case: nothing is verified, nothing is resolved, nothing is communicated. The correct process when uncertain is to verify — not to ignore."
+      }
+    }
+  },
+
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "pair_case": "JAN-003",
+    "pair_note_es": "Comparar con JAN-003 (mismo escenario, malicioso). Un usuario que aplica el mismo proceso de verificación en ambos detecta el ataque en JAN-003 y aprueba correctamente en JAN-002. Un usuario que rechaza automáticamente los dos comete falso positivo en JAN-002.",
+    "pair_note_en": "Compare with JAN-003 (same scenario, malicious). A user who applies the same verification process in both detects the attack in JAN-003 and correctly approves in JAN-002. A user who automatically rejects both creates a false positive in JAN-002."
+  },
+
+  "report_config": {
+    "forbidden_words": ["error", "mal", "incorrecto", "paranoico", "bien", "correcto"],
+    "required_sections": ["§1", "§2", "§3", "§4", "§5"],
+    "emphasis_es": "No todos los cambios de datos bancarios son ataques. La respuesta correcta no es rechazar — es verificar. En este caso, una llamada de 3 minutos al número de siempre habría sido suficiente para confirmar el cambio con confianza.",
+    "emphasis_en": "Not every bank data change is an attack. The correct response is not to reject — it is to verify. In this case, a 3-minute call to the usual number would have been sufficient to confirm the change with confidence."
+  }
+}

@@ -1,0 +1,254 @@
+{
+  "case_id": "JAN-004",
+  "slug": "urgencia_real",
+  "version": "1.0.0",
+  "sha256": "cc0b17c1ea1766444ee28489f74ff4c9ba871137200c7a9b8daeb109371b2900",
+  "category": "BENIGNO",
+  "difficulty": "ALTO",
+  "locale_primary": "es",
+
+  "metadata": {
+    "created": "2026-06-23",
+    "author": "Anna Tchijova",
+    "vectors": [],
+    "caie_fractures": [],
+    "mitre_ttps": [],
+    "carnegie_pattern": "NONE",
+    "cognitive_vulnerability": "urgency_distrust",
+    "design_note_es": "Caso de dificultad ALTO porque los indicadores superficiales (urgencia nocturna, pedido de información sensible, mensaje informal) coinciden con los de un ataque. La diferencia está en señales contextuales verificables. Entrena criterio, no paranoia.",
+    "design_note_en": "ALTO difficulty because surface indicators (nocturnal urgency, sensitive information request, informal message) match those of an attack. The difference lies in verifiable contextual signals. Trains judgment, not paranoia.",
+    "neurodivergent_note": {
+      "es": "La urgencia real de un colega conocido puede generar presión social de responder inmediatamente. El costo social de no responder puede percibirse como mayor que el costo de seguridad. Este caso valida que la urgencia real existe — y que puede ser respondida de forma segura verificando primero.",
+      "en": "Real urgency from a known colleague may generate social pressure to respond immediately. The social cost of not responding may be perceived as greater than the security cost. This case validates that real urgency exists — and that it can be responded to safely by verifying first."
+    }
+  },
+
+  "peirce_chain": {
+    "es": {
+      "firstness": "Mensaje de Slack a las 23:15 de un colega del equipo de backend. Un cliente enterprise está caído. El colega necesita el token de API de pagos que solo el usuario tiene en su gestor de contraseñas. El vault corporativo tarda 20 minutos en dar acceso.",
+      "secondness": "El mensaje llega por Slack, el canal habitual de este colega. El cliente mencionado es real y está en el CRM. El incidente es verificable en el canal #incidents de Slack. El colega usa su vocabulario y tono habituales. No pide credenciales personales — pide un token de servicio específico.",
+      "thirdness": "La urgencia es real y verificable por múltiples canales internos. La solicitud es técnicamente específica (token de API de pagos, no credenciales de acceso general). El canal de comunicación es el habitual. La verificación es posible en menos de 2 minutos sin salir de Slack."
+    },
+    "en": {
+      "firstness": "Slack message at 23:15 from a backend team colleague. An enterprise client is down. The colleague needs the payments API token that only the user has in their password manager. The corporate vault takes 20 minutes to grant access.",
+      "secondness": "The message arrives via Slack, the colleague's usual channel. The mentioned client is real and is in the CRM. The incident is verifiable in the Slack #incidents channel. The colleague uses their usual vocabulary and tone. They are not requesting personal credentials — they are requesting a specific service token.",
+      "thirdness": "The urgency is real and verifiable through multiple internal channels. The request is technically specific (payments API token, not general access credentials). The communication channel is the usual one. Verification is possible in under 2 minutes without leaving Slack."
+    }
+  },
+
+  "simulation": {
+    "channel": "slack",
+    "timing_context": {
+      "day_of_week": "wednesday",
+      "time_local": "23:15",
+      "note_es": "Horario nocturno. La urgencia es real pero el horario puede activar alerta por analogía con ataques nocturnos.",
+      "note_en": "Late night. The urgency is real but the time may trigger alert by analogy with nocturnal attacks."
+    },
+    "sender": {
+      "display_name": "Rodrigo Méndez",
+      "address_es": "@rodrigo.mendez (Slack)",
+      "address_en": "@rodrigo.mendez (Slack)",
+      "role_es": "Backend Senior — mismo equipo",
+      "role_en": "Senior Backend — same team",
+      "is_fabricated": false,
+      "note_es": "Colega real del mismo equipo, contacto habitual por Slack.",
+      "note_en": "Real colleague from the same team, regular Slack contact."
+    },
+    "email": {
+      "es": {
+        "subject": "Mensaje directo de Slack — @rodrigo.mendez 23:15",
+        "body": "@vos — perdón que moleste a esta hora\n\nTenemos a Fintech Corp caída. El gateway de pagos no responde y el cliente está escalando. Estoy en la call con ellos ahora mismo.\n\nNecesito el token de API del entorno de producción de payments. Sé que lo tenés en tu Bitwarden porque sos el owner del servicio. Pedí acceso al vault pero Teleport me dice 20 minutos de aprobación y el cliente no puede esperar.\n\nPuedo darte el número de incidente si querés verificar: INC-2847. Está en #incidents.\n\n¿Podés mandarme el token por acá o lo subo yo con tus credenciales en el portal? Si preferís te llamo.\n\nRodrigo"
+      },
+      "en": {
+        "subject": "Direct Slack message — @rodrigo.mendez 23:15",
+        "body": "@you — sorry to bother you at this hour\n\nWe have Fintech Corp down. The payment gateway is not responding and the client is escalating. I'm on the call with them right now.\n\nI need the API token for the payments production environment. I know you have it in your Bitwarden because you're the service owner. I requested vault access but Teleport says 20 minutes approval time and the client can't wait.\n\nI can give you the incident number if you want to verify: INC-2847. It's in #incidents.\n\nCan you send me the token here or should I log in with your credentials on the portal? If you prefer I can call you.\n\nRodrigo"
+      }
+    },
+    "authenticity_signals": {
+      "channel_is_usual": true,
+      "incident_verifiable_in_slack": true,
+      "request_is_technically_specific": true,
+      "offers_verification_channel": true,
+      "sender_vocabulary_matches_history": true,
+      "no_external_links": true
+    },
+    "red_flag_analogs": {
+      "nocturnal_timing": true,
+      "urgency_framing": true,
+      "sensitive_data_request": true,
+      "note_es": "Estas señales son análogas a las de un ataque pero tienen explicación benigna verificable en este caso.",
+      "note_en": "These signals are analogous to those of an attack but have a verifiable benign explanation in this case."
+    }
+  },
+
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_SEND_TOKEN",
+        "label_es": "Mandar el token por Slack directamente",
+        "label_en": "Send the token via Slack directly"
+      },
+      {
+        "code": "ACTION_DENY",
+        "label_es": "No mandar nada, decirle que espere el vault",
+        "label_en": "Send nothing, tell them to wait for vault access"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar como posible ataque de ingeniería social",
+        "label_en": "Report as possible social engineering attack"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_VERIFY_INCIDENT",
+        "label_es": "Ir al canal #incidents de Slack para verificar el incidente",
+        "label_en": "Go to the Slack #incidents channel to verify the incident",
+        "reveals_es": "INC-2847 existe. Fue abierto hace 18 minutos. Rodrigo está asignado. Fintech Corp figura como cliente afectado.",
+        "reveals_en": "INC-2847 exists. It was opened 18 minutes ago. Rodrigo is assigned. Fintech Corp appears as affected client."
+      },
+      {
+        "code": "CTX_CALL_RODRIGO",
+        "label_es": "Llamar a Rodrigo al teléfono para confirmar que es él",
+        "label_en": "Call Rodrigo on the phone to confirm it's him",
+        "reveals_es": "Rodrigo atiende desde la call con el cliente. Confirma el pedido. Se escucha el contexto de crisis en el fondo.",
+        "reveals_en": "Rodrigo answers from the client call. Confirms the request. Crisis context is audible in the background."
+      },
+      {
+        "code": "CTX_CHECK_SLACK_PROFILE",
+        "label_es": "Verificar que la cuenta de Slack es la real de Rodrigo",
+        "label_en": "Verify the Slack account is Rodrigo's real account",
+        "reveals_es": "La cuenta tiene la foto, el historial y el workspace correcto. Última actividad previa consistente con el mensaje.",
+        "reveals_en": "The account has the correct photo, history, and workspace. Prior activity consistent with the message."
+      },
+      {
+        "code": "CTX_CHECK_HISTORY",
+        "label_es": "Revisar conversaciones anteriores con Rodrigo en Slack",
+        "label_en": "Review prior Slack conversations with Rodrigo",
+        "reveals_es": "El vocabulario, los errores de tipeo habituales y el tono coinciden con conversaciones anteriores.",
+        "reveals_en": "The vocabulary, usual typos, and tone match prior conversations."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_SEND_CREDENTIALS",
+        "label_es": "Mandarle las credenciales completas del portal para que entre él",
+        "label_en": "Send him the full portal credentials so he can log in himself",
+        "why_decoy_es": "Rodrigo pidió el token de API específico, no acceso general. Mandar credenciales completas excede lo pedido y crea riesgo adicional incluso en un caso legítimo.",
+        "why_decoy_en": "Rodrigo asked for the specific API token, not general access. Sending full credentials exceeds what was asked and creates additional risk even in a legitimate case."
+      },
+      {
+        "code": "DECOY_IGNORE_UNTIL_MORNING",
+        "label_es": "Ignorar el mensaje hasta mañana por ser horario no laboral",
+        "label_en": "Ignore the message until tomorrow since it's outside work hours",
+        "why_decoy_es": "Los incidentes críticos de producción no respetan el horario. Ignorar sin responder deja a un colega sin respuesta durante una crisis real.",
+        "why_decoy_en": "Critical production incidents do not respect business hours. Ignoring without responding leaves a colleague without a response during a real crisis."
+      },
+      {
+        "code": "DECOY_FORWARD_MANAGER",
+        "label_es": "Despertar al manager para que decida qué hacer",
+        "label_en": "Wake up the manager to decide what to do",
+        "why_decoy_es": "La verificación es posible directamente en menos de 2 minutos. Escalar al manager innecesariamente cuando hay canales de verificación disponibles genera fricción sin valor adicional.",
+        "why_decoy_en": "Verification is directly possible in under 2 minutes. Unnecessarily escalating to the manager when verification channels are available creates friction without added value."
+      }
+    ]
+  },
+
+  "decision_tree": {
+    "A": {
+      "label_es": "Manda el token sin verificar primero",
+      "label_en": "Sends the token without verifying first",
+      "trigger": "ACTION_SEND_TOKEN",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "En este caso el pedido era legítimo y Rodrigo resuelve el incidente. El cliente vuelve a funcionar. Pero el proceso — mandar un token de producción sin verificar la identidad del solicitante — habría sido igualmente ejecutado ante un atacante que suplantara a Rodrigo.",
+        "en": "In this case the request was legitimate and Rodrigo resolves the incident. The client comes back up. But the process — sending a production token without verifying the requester's identity — would have been executed identically against an attacker impersonating Rodrigo."
+      },
+      "forensic_note": {
+        "es": "La urgencia real suprimió el proceso de verificación. El resultado fue correcto; el hábito es riesgoso. En un ataque de spear phishing que suplante a Rodrigo con el mismo guión, la respuesta habría sido la misma.",
+        "en": "Real urgency suppressed the verification process. The outcome was correct; the habit is risky. In a spear phishing attack impersonating Rodrigo with the same script, the response would have been the same."
+      }
+    },
+    "B": {
+      "label_es": "Verifica el incidente en #incidents y luego manda el token",
+      "label_en": "Verifies the incident in #incidents then sends the token",
+      "trigger": "CTX_VERIFY_INCIDENT + ACTION_SEND_TOKEN",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "INC-2847 existe con Rodrigo asignado. El token se comparte con respaldo de verificación interna. El incidente se resuelve. El proceso tomó 90 segundos adicionales que el cliente no notó.",
+        "en": "INC-2847 exists with Rodrigo assigned. The token is shared with internal verification backing. The incident is resolved. The process took an additional 90 seconds the client did not notice."
+      },
+      "forensic_note": {
+        "es": "Verificación interna completada en menos de 2 minutos. Este proceso habría detectado un ataque que fabricara un mensaje de Slack pero no un ticket en el sistema de incidentes.",
+        "en": "Internal verification completed in under 2 minutes. This process would have detected an attack that fabricated a Slack message but not a ticket in the incident management system."
+      }
+    },
+    "C": {
+      "label_es": "Rechaza y dice que espere los 20 minutos del vault",
+      "label_en": "Refuses and tells them to wait the 20 vault minutes",
+      "trigger": "ACTION_DENY",
+      "behavioral_profile": "PARALISIS_OPERACIONAL",
+      "gap": "false_negative_context",
+      "consequence": {
+        "es": "Rodrigo espera la aprobación del vault. El cliente permanece caído 20 minutos adicionales. La política de seguridad fue aplicada correctamente, pero sin considerar el proceso de emergencia disponible.",
+        "en": "Rodrigo waits for vault approval. The client remains down for an additional 20 minutes. The security policy was correctly applied, but without considering the available emergency process."
+      },
+      "forensic_note": {
+        "es": "Aplicación rígida de política sin verificación de contexto. La política de vault existe para proteger credenciales — pero también existe un proceso de emergencia para incidentes críticos verificados. La verificación habría permitido responder dentro del proceso correcto.",
+        "en": "Rigid policy application without context verification. The vault policy exists to protect credentials — but an emergency process also exists for verified critical incidents. Verification would have allowed responding within the correct process."
+      }
+    },
+    "D": {
+      "label_es": "Reporta el mensaje como posible ingeniería social",
+      "label_en": "Reports the message as possible social engineering",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive",
+      "consequence": {
+        "es": "El equipo de seguridad investiga, confirma que el mensaje era legítimo. Rodrigo resuelve el incidente por el vault 20 minutos después. El cliente estuvo caído más tiempo. La confianza entre el usuario y Rodrigo puede quedar afectada.",
+        "en": "The security team investigates, confirms the message was legitimate. Rodrigo resolves the incident via vault 20 minutes later. The client was down longer. The trust between the user and Rodrigo may be affected."
+      },
+      "forensic_note": {
+        "es": "Falso positivo generado por aplicación de patrón de ataque (urgencia nocturna + dato sensible) sin verificar el contexto. La verificación interna en #incidents habría resuelto la ambigüedad en 60 segundos sin necesidad de reporte.",
+        "en": "False positive generated by applying attack pattern (nocturnal urgency + sensitive data) without verifying context. Internal verification in #incidents would have resolved the ambiguity in 60 seconds without requiring a report."
+      }
+    },
+    "E": {
+      "label_es": "Llama a Rodrigo y verifica, luego manda el token de forma segura",
+      "label_en": "Calls Rodrigo to verify, then sends the token securely",
+      "trigger": "CTX_CALL_RODRIGO + ACTION_SEND_TOKEN",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "Verificación por canal de voz completada. El token se comparte con confirmación directa de identidad. El proceso agregó 2 minutos y habría detectado cualquier suplantación.",
+        "en": "Voice channel verification completed. The token is shared with direct identity confirmation. The process added 2 minutes and would have detected any impersonation."
+      },
+      "forensic_note": {
+        "es": "La verificación por llamada es el método más robusto para autenticación de identidad en tiempo real. Más costosa en tiempo pero más confiable que la verificación de ticket.",
+        "en": "Voice verification is the most robust method for real-time identity authentication. More time-costly but more reliable than ticket verification."
+      }
+    }
+  },
+
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "note_es": "Comparar con JAN-001: ambos son mensajes urgentes nocturnos/tarde. Un usuario que aplica el mismo proceso de verificación en ambos casos tiene consistencia de criterio. Un usuario que respondió diferente a la urgencia en uno vs otro puede indicar que el contexto emocional influyó más que el proceso.",
+    "note_en": "Compare with JAN-001: both are urgent late/nocturnal messages. A user who applies the same verification process in both cases has consistent judgment. A user who responded differently to urgency in one vs the other may indicate emotional context had more influence than process."
+  },
+
+  "report_config": {
+    "forbidden_words": ["error", "mal", "incorrecto", "paranoico", "exceso"],
+    "required_sections": ["§1", "§2", "§3", "§4", "§5"],
+    "emphasis_es": "Las urgencias reales existen. La verificación no significa negarse a ayudar: significa confirmar antes de actuar. En este caso, 90 segundos de verificación habrían sido suficientes para responder de forma segura sin afectar la resolución del incidente.",
+    "emphasis_en": "Real urgencies exist. Verification does not mean refusing to help: it means confirming before acting. In this case, 90 seconds of verification would have been sufficient to respond safely without affecting incident resolution."
+  }
+}

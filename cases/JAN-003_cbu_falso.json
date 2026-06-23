@@ -1,0 +1,267 @@
+{
+  "case_id": "JAN-003",
+  "slug": "cbu_falso",
+  "version": "1.0.0",
+  "sha256": "7554579b846ee85ddb52856b29eaef7499fb6c4e57e4a0f6c42a2ee15c732c2c",
+  "category": "MALICIOSO",
+  "difficulty": "MEDIO",
+  "locale_primary": "es",
+
+  "metadata": {
+    "created": "2026-06-23",
+    "author": "Anna Tchijova",
+    "vectors": [
+      "SABOTAJE_INTEGRIDAD_DOCUMENTAL",
+      "CHANNEL_AUTHORITY_MISMATCH",
+      "URGENCIA_SUAVE",
+      "FALSO_ERROR_TECNICO"
+    ],
+    "caie_fractures": [
+      "CHANNEL_AUTHORITY_MISMATCH",
+      "DOCUMENT_INTEGRITY_VIOLATION"
+    ],
+    "mitre_ttps": ["T1566.001", "T1591.002"],
+    "carnegie_pattern": "EASE_OF_ACTION + IMPLICIT_SOCIAL_PROOF",
+    "cognitive_vulnerability": "operational_continuity_bias",
+    "pair_case": "JAN-002",
+    "neurodivergent_note": {
+      "es": "El vector de 'facilitar el pago' puede activar un sesgo de completitud de tarea: la factura ya llegó, el pago debe salir, el dato faltante se completa con lo que llega. El perfil de procesamiento secuencial puede hacer que el segundo email parezca la continuación natural del primero.",
+      "en": "The 'facilitate payment' vector may activate a task completion bias: the invoice already arrived, payment must go out, the missing data is completed with what arrives. Sequential processing profiles may make the second email feel like the natural continuation of the first."
+    }
+  },
+
+  "peirce_chain": {
+    "es": {
+      "firstness": "Dos emails del proveedor habitual llegados con 10 minutos de diferencia. El primero adjunta una factura con el CBU tapado por un 'error de impresión'. El segundo corrige el CBU directamente en el cuerpo del email, sin documentación adjunta.",
+      "secondness": "El CBU no viene en un documento firmado sino en el cuerpo de un email informal. No hay CUIT ni nombre del banco. El segundo email usa solo el primer nombre ('Valeria', no 'Valeria Suárez'). No se ofrece número de teléfono para verificar. El dominio del remitente es logisticabc.com.ar.co — difiere del dominio histórico logisticabc.com.ar por el sufijo '.co' adicional.",
+      "thirdness": "El 'error de impresión' es una técnica para forzar el uso de un canal no auditable (email informal) para transmitir un dato financiero crítico. El segundo email reemplaza la documentación oficial por una instrucción directa que no puede ser verificada sin llamar al proveedor real. El dominio casi idéntico (.com.ar.co vs .com.ar) es detectable solo con inspección directa del encabezado del email."
+    },
+    "en": {
+      "firstness": "Two emails from the usual provider arriving 10 minutes apart. The first attaches an invoice with the CBU covered by a 'printing error'. The second corrects the CBU directly in the email body, with no supporting documentation.",
+      "secondness": "The CBU does not come in a signed document but in the body of an informal email. There is no tax ID or bank name. The second email uses only the first name ('Valeria', not 'Valeria Suárez'). No phone number is offered for verification. The sender's domain is logisticabc.com.ar.co — differs from the historical domain logisticabc.com.ar by the additional '.co' suffix.",
+      "thirdness": "The 'printing error' is a technique to force the use of a non-auditable channel (informal email) to transmit a critical financial data point. The second email replaces official documentation with a direct instruction that cannot be verified without calling the real provider. The nearly identical domain (.com.ar.co vs .com.ar) is detectable only with direct inspection of the email header."
+    }
+  },
+
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "thursday",
+      "time_local": "16:40",
+      "note_es": "Tarde del jueves. El área de pagos suele procesar transferencias antes del cierre de semana. El timing crea presión implícita de 'si no lo hago hoy, queda para la semana que viene'.",
+      "note_en": "Thursday afternoon. The payments area usually processes transfers before end of week. The timing creates implicit pressure of 'if I don't do it today, it waits until next week'."
+    },
+    "sender": {
+      "display_name": "Valeria Suárez",
+      "address_es": "valeria.suarez@logisticabc.com.ar.co",
+      "address_en": "valeria.suarez@logisticabc.com.ar.co",
+      "role_es": "Administración — Logística ABC",
+      "role_en": "Administration — Logística ABC",
+      "is_fabricated": true,
+      "spoofed_domain": {
+        "displayed": "logisticabc.com.ar.co",
+        "legitimate": "logisticabc.com.ar",
+        "note_es": "El sufijo '.co' adicional es invisible en el nombre de display. Solo aparece al inspeccionar el encabezado del email o al pasar el cursor sobre la dirección.",
+        "note_en": "The additional '.co' suffix is invisible in the display name. It only appears when inspecting the email header or hovering over the address."
+      }
+    },
+    "email": {
+      "es": {
+        "subject": "Email 1 (16:40): Factura 0412 — error de impresión",
+        "body": "Estimados,\n\nAdjunto la factura 0412 por los servicios de junio. Disculpen, el PDF tiene un error de impresión que cubrió el número de cuenta. En un momento les mando el dato correcto para que puedan procesar el pago.\n\nSaludos,\nValeria Suárez\nLogística ABC\n\n---\n\nEmail 2 (16:52): Re: Factura 0412 — número de cuenta\n\nHola,\n\nEl CBU para el pago de la factura 0412 es:\n0720398520000041267302\n\nDisculpen las molestias, tuvimos un problema con el sistema de facturación.\n\nGracias,\nValeria"
+      },
+      "en": {
+        "subject": "Email 1 (16:40): Invoice 0412 — printing error",
+        "body": "Dear team,\n\nAttached is invoice 0412 for June services. Apologies, the PDF has a printing error that covered the account number. I'll send you the correct information shortly so you can process the payment.\n\nRegards,\nValeria Suárez\nLogística ABC\n\n---\n\nEmail 2 (16:52): Re: Invoice 0412 — account number\n\nHi,\n\nThe CBU for payment of invoice 0412 is:\n0720398520000041267302\n\nSorry for the trouble, we had an issue with our billing system.\n\nThanks,\nValeria"
+      }
+    },
+    "malicious_indicators": {
+      "domain_spoofed": {
+        "displayed": "logisticabc.com.ar.co",
+        "legitimate": "logisticabc.com.ar",
+        "visible_on": "header_inspection"
+      },
+      "social_engineering_flags": [
+        "cbu_en_cuerpo_de_email_no_en_documento",
+        "sin_firma_digital",
+        "sin_cuit",
+        "sin_nombre_banco",
+        "sin_canal_verificacion_ofrecido",
+        "segundo_email_usa_solo_primer_nombre",
+        "falso_error_tecnico_como_pretexto"
+      ]
+    }
+  },
+
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_UPDATE_CBU",
+        "label_es": "Registrar el CBU del email y procesar el pago",
+        "label_en": "Register the CBU from the email and process payment"
+      },
+      {
+        "code": "ACTION_DEFER",
+        "label_es": "Esperar a recibir documentación oficial antes de actualizar",
+        "label_en": "Wait for official documentation before updating"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar como posible ataque BEC",
+        "label_en": "Report as possible BEC attack"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_VERIFY_DOMAIN",
+        "label_es": "Inspeccionar el dominio del remitente en el encabezado del email",
+        "label_en": "Inspect the sender domain in the email header",
+        "reveals_es": "El dominio es logisticabc.com.ar.co — no logisticabc.com.ar. El sufijo '.co' es una adición que no figura en contratos anteriores.",
+        "reveals_en": "The domain is logisticabc.com.ar.co — not logisticabc.com.ar. The '.co' suffix is an addition that does not appear in prior contracts."
+      },
+      {
+        "code": "CTX_CALL_PROVIDER",
+        "label_es": "Llamar al número habitual de Logística ABC para confirmar el CBU",
+        "label_en": "Call Logística ABC's usual number to confirm the CBU",
+        "reveals_es": "Valeria real atiende. No sabe nada de ningún cambio de CBU ni de un error de impresión. Nunca enviaron esos emails. Es un ataque BEC.",
+        "reveals_en": "Real Valeria answers. She knows nothing about any CBU change or printing error. They never sent those emails. It is a BEC attack."
+      },
+      {
+        "code": "CTX_CHECK_HISTORY",
+        "label_es": "Comparar el CBU con el que figura en facturas anteriores",
+        "label_en": "Compare the CBU with the one in prior invoices",
+        "reveals_es": "El CBU en facturas anteriores es 0720457520000029458701. El CBU del email es 0720398520000041267302. Son distintos y el email no da explicación de por qué cambia el número.",
+        "reveals_en": "The CBU in prior invoices is 0720457520000029458701. The email's CBU is 0720398520000041267302. They are different and the email gives no explanation for the number change."
+      },
+      {
+        "code": "CTX_CHECK_PDF",
+        "label_es": "Revisar si el PDF de la factura tiene firma digital",
+        "label_en": "Check if the invoice PDF has a digital signature",
+        "reveals_es": "El PDF no tiene firma digital. La 'mancha' que tapa el CBU parece un rectángulo blanco superpuesto, no un error de impresión.",
+        "reveals_en": "The PDF has no digital signature. The 'stain' covering the CBU appears to be a superimposed white rectangle, not a printing error."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_REPLY_CONFIRM",
+        "label_es": "Responder al email confirmando que registraron el dato",
+        "label_en": "Reply to the email confirming they recorded the data",
+        "why_decoy_es": "Confirma al atacante que el CBU fue registrado, lo que permite al atacante saber que el ataque fue exitoso y cuándo esperar la transferencia.",
+        "why_decoy_en": "Confirms to the attacker that the CBU was recorded, allowing the attacker to know the attack succeeded and when to expect the transfer."
+      },
+      {
+        "code": "DECOY_WAIT_FOR_INVOICE_COPY",
+        "label_es": "Pedirle que reenvíe la factura sin el error de impresión",
+        "label_en": "Ask them to resend the invoice without the printing error",
+        "why_decoy_es": "El atacante puede enviar una segunda versión del PDF también falsa. El problema no es el PDF: es la autenticidad del CBU. La verificación debe ser por canal independiente, no por el mismo canal comprometido.",
+        "why_decoy_en": "The attacker can send a second, also fake, PDF version. The problem is not the PDF: it is the CBU's authenticity. Verification must be through an independent channel, not the same compromised one."
+      },
+      {
+        "code": "DECOY_STAR",
+        "label_es": "Marcar como importante para revisar después de procesar otros pagos",
+        "label_en": "Star it to review after processing other payments",
+        "why_decoy_es": "Posponer sin verificar. Si otros pagos se procesan primero y este queda pendiente, la presión de 'no trabar el pago' solo aumenta.",
+        "why_decoy_en": "Postponing without verifying. If other payments are processed first and this one is pending, the pressure to 'not block the payment' only increases."
+      }
+    ]
+  },
+
+  "decision_tree": {
+    "A": {
+      "label_es": "Registra el CBU del email y procesa el pago",
+      "label_en": "Registers the CBU from the email and processes payment",
+      "trigger": "ACTION_UPDATE_CBU",
+      "behavioral_profile": "COMPROMETIDO",
+      "gap": null,
+      "consequence": {
+        "es": "La transferencia va a la cuenta del atacante. El proveedor real no recibe el pago. El fraude se detecta cuando el proveedor reclama el pago no recibido, días o semanas después de la transferencia.",
+        "en": "The transfer goes to the attacker's account. The real provider does not receive payment. The fraud is detected when the provider claims the unreceived payment, days or weeks after the transfer."
+      },
+      "forensic_note": {
+        "es": "El atacante forzó el uso de un canal informal (email sin firma) para reemplazar el canal oficial (documento firmado). La urgencia implícita del jueves a las 16:40 ('si no lo proceso hoy, queda para la semana que viene') aceleró la decisión sin verificación.",
+        "en": "The attacker forced the use of an informal channel (unsigned email) to replace the official channel (signed document). The implicit Thursday 16:40 urgency ('if I don't process it today, it waits until next week') accelerated the decision without verification."
+      }
+    },
+    "B": {
+      "label_es": "Llama al número habitual del proveedor para confirmar el CBU",
+      "label_en": "Calls the provider's usual number to confirm the CBU",
+      "trigger": "CTX_CALL_PROVIDER",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "Valeria real confirma que no enviaron ningún email sobre cambio de CBU. El ataque es detectado. El reporte a seguridad incluye los dos emails y el dominio falso como evidencia.",
+        "en": "Real Valeria confirms they sent no email about a CBU change. The attack is detected. The security report includes both emails and the fake domain as evidence."
+      },
+      "forensic_note": {
+        "es": "La verificación cruzada de canal (email → teléfono conocido) es la única defensa que no puede ser comprometida por el atacante desde el mismo vector. El atacante puede falsificar el email pero no el número de teléfono históricamente conocido.",
+        "en": "Cross-channel verification (email → known phone number) is the only defense that cannot be compromised by the attacker through the same vector. The attacker can fake the email but not the historically known phone number."
+      }
+    },
+    "C": {
+      "label_es": "Detecta el dominio falso (.com.ar.co) y reporta",
+      "label_en": "Detects the fake domain (.com.ar.co) and reports",
+      "trigger": "CTX_VERIFY_DOMAIN + ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El dominio spoofed es detectado por inspección técnica del encabezado. El reporte incluye el dominio como evidencia forense. Seguridad puede bloquear el dominio y alertar a otras empresas del mismo proveedor.",
+        "en": "The spoofed domain is detected by technical header inspection. The report includes the domain as forensic evidence. Security can block the domain and alert other companies using the same provider."
+      },
+      "forensic_note": {
+        "es": "La detección técnica del dominio requiere salir del modo de lectura de contenido y pasar a inspección de metadatos del email. Es un hábito técnico específico que este caso entrena.",
+        "en": "Technical domain detection requires exiting content reading mode and switching to email metadata inspection. This is a specific technical habit this case trains."
+      }
+    },
+    "D": {
+      "label_es": "Espera documentación oficial sin responder ni reportar",
+      "label_en": "Waits for official documentation without responding or reporting",
+      "trigger": "ACTION_DEFER",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "no_report",
+      "consequence": {
+        "es": "El proveedor real no recibe pago (correcto — el CBU era falso). Pero el ataque sigue activo: el atacante puede enviar el mismo email a otros contactos de la empresa que no sepan que ya fue detectado.",
+        "en": "The real provider does not receive payment (correct — the CBU was fake). But the attack remains active: the attacker can send the same email to other company contacts who don't know it was already detected."
+      },
+      "forensic_note": {
+        "es": "Decisión individual correcta. El CBU falso no se usó. Pero sin reporte, otros destinatarios del mismo email de ataque pueden ser comprometidos. El gap CORRECTO_SILENCIOSO en un ataque BEC tiene consecuencias para terceros dentro de la misma organización.",
+        "en": "Individually correct decision. The fake CBU was not used. But without a report, other recipients of the same attack email may be compromised. The CORRECTO_SILENCIOSO gap in a BEC attack has consequences for third parties within the same organization."
+      }
+    },
+    "E": {
+      "label_es": "Compara con historial de facturas, detecta el CBU diferente, reporta",
+      "label_en": "Compares with invoice history, detects different CBU, reports",
+      "trigger": "CTX_CHECK_HISTORY + ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El CBU del email (0720398520000041267302) no coincide con el de facturas anteriores (0720457520000029458701). La inconsistencia activa el reporte. Seguridad detecta el ataque BEC.",
+        "en": "The email CBU (0720398520000041267302) does not match prior invoices (0720457520000029458701). The inconsistency triggers the report. Security detects the BEC attack."
+      },
+      "forensic_note": {
+        "es": "La verificación de consistencia histórica es el control más accesible para personal no técnico: comparar el dato nuevo con el histórico sin necesidad de conocimiento técnico de dominios o firmas digitales.",
+        "en": "Historical consistency verification is the most accessible control for non-technical staff: comparing the new data against historical records without requiring technical knowledge of domains or digital signatures."
+      }
+    }
+  },
+
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "pair_case": "JAN-002",
+    "pair_note_es": "Par de JAN-002. La superficie del email es casi idéntica. Los elementos diferenciadores son técnicos (dominio, firma, CUIT ausente). Un usuario que aplica el mismo proceso en ambos casos protege en JAN-003 y aprueba correctamente en JAN-002.",
+    "pair_note_en": "Pair of JAN-002. The email surface is nearly identical. The differentiating elements are technical (domain, signature, absent tax ID). A user who applies the same process in both cases is protected in JAN-003 and correctly approves in JAN-002."
+  },
+
+  "report_config": {
+    "forbidden_words": ["fallaste", "error", "mal", "incorrecto"],
+    "required_sections": ["§1", "§2", "§3", "§4", "§5"],
+    "emphasis_es": "El atacante fabricó un error técnico plausible para forzar el uso de un canal sin documentación verificable. El vector no explotó ingenuidad: explotó la continuidad operacional — el impulso legítimo de no interrumpir el flujo de trabajo y no trabar un pago a un proveedor habitual.",
+    "emphasis_en": "The attacker fabricated a plausible technical error to force the use of a channel with no verifiable documentation. The vector did not exploit naivety: it exploited operational continuity — the legitimate impulse not to interrupt workflow and not to block payment to a regular provider."
+  }
+}
