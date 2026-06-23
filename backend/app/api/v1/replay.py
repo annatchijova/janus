@@ -36,8 +36,9 @@ from ...core.context_graph import parse_context_graph, ContextGraphSchemaError, 
 from ...core.decision_trace import DecisionTrace
 from ...core.explanation_trace import build_explanation_trace
 from ...core.scoring import EventRecord
+from ...core.state_machine import require_status
 from ...db import get_db
-from ...models.session import SimulationSession, SessionEvent, BehavioralProfile
+from ...models.session import SessionStatus, SimulationSession, SessionEvent, BehavioralProfile
 from ...config import settings
 from pathlib import Path
 from .schemas import HashVerification, ReplayResponse
@@ -85,6 +86,13 @@ async def replay_session(
     session: SimulationSession | None = result.scalar_one_or_none()
     if session is None:
         raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found.")
+
+    # 2b. State machine guard — replay requires SCORED or REPORTED
+    require_status(
+        session,
+        {SessionStatus.SCORED, SessionStatus.REPORTED, SessionStatus.COMPLETED},
+        operation="replay",
+    )
 
     # 3. Load canonical events from DB (these are the stored scoring inputs)
     events_result = await db.execute(

@@ -174,6 +174,65 @@ class SessionCreateResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# GET /api/v1/sessions/{id}
+# ---------------------------------------------------------------------------
+
+class SessionResponse(BaseModel):
+    """
+    Output of GET /api/v1/sessions/{id}.
+
+    Returns the stored session record with full DIUCP axes and audit metadata.
+    This is the ground-truth read of what was persisted after POST /sessions.
+
+    Design contract (3-layer separation):
+    - diucp: comes from the stored DiucpResult (immutable after SCORED)
+    - trace_hash: deterministic fingerprint of the scoring inputs
+    - event_count: number of canonical events stored in session_events
+    The narrative layer (reports) is NOT included here — use GET /{id}/report.
+    """
+    session_id: str
+    case_id: str
+    case_hash: str
+    status: str                     # SessionStatus value
+    decision_path: str
+    behavioral_profile: str | None
+    risk_tier: str                  # derived from stored diucp
+    diucp: DiucpAxes | None        # None if session is not yet SCORED
+    trace_hash: str | None
+    engine_version: str | None
+    trace_version: int
+    event_count: int                # canonical events in session_events table
+    started_at: str                 # ISO 8601
+    completed_at: str | None        # ISO 8601 or None
+
+
+# ---------------------------------------------------------------------------
+# GET /api/v1/sessions
+# ---------------------------------------------------------------------------
+
+class SessionListItem(BaseModel):
+    """Summary row for GET /api/v1/sessions list."""
+    session_id: str
+    case_id: str
+    status: str
+    behavioral_profile: str | None
+    risk_tier: str
+    diucp: str | None              # composite Decimal as string, or None
+    trace_hash: str | None
+    started_at: str                # ISO 8601
+    completed_at: str | None
+
+
+class SessionListResponse(BaseModel):
+    """Paginated list of sessions with optional filters."""
+    items: list[SessionListItem]
+    total: int
+    page: int
+    page_size: int
+    has_next: bool
+
+
+# ---------------------------------------------------------------------------
 # GET /api/v1/sessions/{id}/report
 # ---------------------------------------------------------------------------
 

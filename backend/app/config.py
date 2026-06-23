@@ -1,6 +1,15 @@
 """
 Janus — configuration.
 All numeric thresholds are Decimal or int. No floats.
+
+DIUCP weight externalization (Fase 3):
+  Weights and risk tier thresholds are now env-configurable.
+  Changing weights requires a calibration_id bump so audit trails
+  remain interpretable across weight set versions.
+
+  Default values = "default_v1" (intuitive, not empirically calibrated).
+  Once a labeled dataset is available, run calibration.py and override
+  these env vars — no code redeploy required.
 """
 from decimal import Decimal
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -48,6 +57,34 @@ class Settings(BaseSettings):
     # strict: unknown event types return 422
     # soft: unknown event types are dropped silently and counted in invalid_event_count
     event_validation_mode: str = "soft"
+
+    # ---------------------------------------------------------------------------
+    # DIUCP composite weights (Fase 3 — externalized)
+    # Must sum to exactly 1.00. Override via JANUS_DIUCP_W_* env vars.
+    # Changing these requires updating diucp_calibration_id to a new value
+    # so audit trails remain interpretable.
+    # ---------------------------------------------------------------------------
+    diucp_w_verification: Decimal = Decimal("0.35")
+    diucp_w_action_safety: Decimal = Decimal("0.30")
+    diucp_w_context: Decimal = Decimal("0.20")
+    diucp_w_consistency: Decimal = Decimal("0.15")
+    diucp_calibration_id: str = "default_v1"
+
+    # ---------------------------------------------------------------------------
+    # Risk tier DIUCP thresholds (Fase 3 — externalized)
+    # Thresholds are inclusive lower bounds (diucp >= threshold → tier).
+    # Order: RESILIENT >= resilient_threshold > OBSERVANT >= observant_threshold
+    #        > UNCERTAIN >= uncertain_threshold > REQUIRES_TRAINING
+    # ---------------------------------------------------------------------------
+    risk_tier_resilient_threshold: Decimal = Decimal("0.80")
+    risk_tier_observant_threshold: Decimal = Decimal("0.60")
+    risk_tier_uncertain_threshold: Decimal = Decimal("0.40")
+
+    # ---------------------------------------------------------------------------
+    # Noise model thresholds (Fase 3 — externalized)
+    # ---------------------------------------------------------------------------
+    noise_min_events_high_confidence: int = 3
+    noise_invalid_rate_high_threshold: Decimal = Decimal("0.20")
 
 
 settings = Settings()

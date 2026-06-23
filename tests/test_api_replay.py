@@ -33,7 +33,7 @@ from backend.app.core.decision_trace import DecisionTrace
 from backend.app.main import app
 from backend.app.api.v1.replay import get_cases
 from backend.app.db import get_db
-from backend.app.models.session import BehavioralProfile, DecisionPath, EventType
+from backend.app.models.session import BehavioralProfile, DecisionPath, EventType, SessionStatus
 
 
 # ---------------------------------------------------------------------------
@@ -133,6 +133,7 @@ def _make_session(trace_hash: str = "a" * 64) -> MagicMock:
     s.engine_version = "1.0.0"
     s.decision_path = DecisionPath.A
     s.trace_version = 1
+    s.status = SessionStatus.SCORED  # required by state machine guard
     return s
 
 

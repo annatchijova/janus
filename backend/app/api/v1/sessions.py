@@ -1,11 +1,9 @@
 """
-POST /api/v1/sessions
+POST /api/v1/sessions          — execute full pipeline, return DiucpResult
+GET  /api/v1/sessions/{id}     — read one session (ground truth, no narrative)
+GET  /api/v1/sessions          — paginated list with optional filters
 
-Executes the full deterministic pipeline:
-  Raw Events → EventAuditLog → EventNormalizer → ContextGraph → Scoring Engine
-           → DecisionTrace → Persist (SimulationSession + SessionEvent + EventAuditLog)
-
-Pipeline contract:
+Pipeline contract (POST):
 1. Determinism: same (case_id, decision_path, events, prior_consistency) → same trace_hash.
 2. No enrichment: the API does not infer, interpolate, or patch the event stream.
 3. Decision final = event stream: decision_path is validated against case branches,
@@ -13,6 +11,11 @@ Pipeline contract:
 4. No floats: all Decimal fields serialized as strings.
 5. Audit: every input event is stored in EventAuditLog (including dropped ones).
 6. Noise: stream quality assessed and surfaced in noise_metrics.
+
+3-layer separation (enforced at API surface):
+- Core truth  → GET /sessions/{id} (stored DiucpResult, immutable after SCORED)
+- API view    → GET /sessions (paginated, filterable)
+- Narrative   → GET /sessions/{id}/report (explanation + LLM narration)
 """
 from __future__ import annotations
 
@@ -23,8 +26,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Header, HTTPException
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...config import settings
@@ -42,7 +45,11 @@ from ...core.scoring import EventRecord
 from ...db import get_db
 from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import DecisionPath, SessionStatus, SimulationSession, SessionEvent, EventType
-from .schemas import DiucpAxes, NoiseMetrics, RawEventIn, SessionCreateRequest, SessionCreateResponse
+from .schemas import (
+    DiucpAxes, NoiseMetrics, RawEventIn,
+    SessionCreateRequest, SessionCreateResponse,
+    SessionListItem, SessionListResponse, SessionResponse,
+)
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -450,3 +457,184 @@ def _is_uuid(value: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers for GET endpoints
+# ---------------------------------------------------------------------------
+
+def _session_to_diucp_axes(s: SimulationSession) -> DiucpAxes | None:
+    """Build DiucpAxes from a stored session. Returns None if not yet scored."""
+    if s.diucp is None:
+        return None
+    return DiucpAxes(
+        verification_depth=s.verification_depth or 0,
+        action_safety=s.action_safety or 0,
+        context_sensitivity=str(s.context_sensitivity or "0"),
+        behavioral_consistency=(
+            str(s.behavioral_consistency) if s.behavioral_consistency is not None else None
+        ),
+        silent_system_failure=bool(s.silent_system_failure),
+        diucp=str(s.diucp),
+    )
+
+
+def _risk_tier_str(s: SimulationSession) -> str:
+    if s.diucp is None:
+        return "UNSCORED"
+    return tier_from_diucp(Decimal(str(s.diucp))).value
+
+
+def _iso(dt) -> str | None:  # type: ignore[type-arg]
+    return dt.isoformat() if dt is not None else None
+
+
+# ---------------------------------------------------------------------------
+# GET /sessions/{session_id}
+# ---------------------------------------------------------------------------
+
+@router.get("/{session_id}", response_model=SessionResponse)
+async def get_session(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> SessionResponse:
+    """
+    Return stored session ground truth.
+
+    This is the authoritative read of the DiucpResult stored after POST /sessions.
+    No narrative. No explanation layer. Just the scored data.
+
+    Use GET /sessions/{id}/report for the human-readable explanation.
+    Use POST /sessions/{id}/replay for determinism verification.
+    """
+    try:
+        sid = uuid.UUID(session_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail=f"Invalid session_id: '{session_id}'")
+
+    result = await db.execute(
+        select(SimulationSession).where(SimulationSession.id == sid)
+    )
+    session = result.scalar_one_or_none()
+    if session is None:
+        raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found.")
+
+    # Count canonical events stored for this session
+    events_result = await db.execute(
+        select(SessionEvent.id).where(SessionEvent.session_id == sid)
+    )
+    event_count = len(events_result.scalars().all())
+
+    return SessionResponse(
+        session_id=str(session.id),
+        case_id=session.case_id,
+        case_hash=session.case_hash,
+        status=session.status.value,
+        decision_path=session.decision_path.value if session.decision_path else "NONE",
+        behavioral_profile=(
+            session.behavioral_profile.value if session.behavioral_profile else None
+        ),
+        risk_tier=_risk_tier_str(session),
+        diucp=_session_to_diucp_axes(session),
+        trace_hash=session.trace_hash,
+        engine_version=session.engine_version,
+        trace_version=session.trace_version,
+        event_count=event_count,
+        started_at=_iso(session.started_at) or "",
+        completed_at=_iso(session.completed_at),
+    )
+
+
+# ---------------------------------------------------------------------------
+# GET /sessions
+# ---------------------------------------------------------------------------
+
+_DEFAULT_PAGE_SIZE = 20
+_MAX_PAGE_SIZE = 100
+
+
+@router.get("", response_model=SessionListResponse)
+async def list_sessions(
+    company_id: str | None = None,
+    status: str | None = None,
+    page: int = 1,
+    page_size: int = _DEFAULT_PAGE_SIZE,
+    db: AsyncSession = Depends(get_db),
+) -> SessionListResponse:
+    """
+    Paginated list of sessions.
+
+    Filters:
+    - company_id (UUID string): restrict to one company tenant
+    - status: filter by SessionStatus value (e.g. "scored", "reported")
+    - page / page_size: 1-based pagination, page_size capped at 100
+    """
+    # Validate pagination
+    if page < 1:
+        raise HTTPException(status_code=422, detail="page must be >= 1")
+    page_size = min(max(1, page_size), _MAX_PAGE_SIZE)
+    offset = (page - 1) * page_size
+
+    # Build base filter conditions
+    filters = []
+
+    if company_id is not None:
+        try:
+            cid = uuid.UUID(company_id)
+        except ValueError:
+            raise HTTPException(
+                status_code=422, detail=f"Invalid company_id: '{company_id}'"
+            )
+        filters.append(SimulationSession.company_id == cid)
+
+    if status is not None:
+        try:
+            status_enum = SessionStatus(status)
+        except ValueError:
+            valid = [s.value for s in SessionStatus]
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid status '{status}'. Valid values: {valid}",
+            )
+        filters.append(SimulationSession.status == status_enum)
+
+    # Count total (single query)
+    count_result = await db.execute(
+        select(func.count()).select_from(SimulationSession).where(*filters)
+    )
+    total: int = count_result.scalar_one()
+
+    # Fetch page
+    rows_result = await db.execute(
+        select(SimulationSession)
+        .where(*filters)
+        .order_by(SimulationSession.started_at.desc())
+        .offset(offset)
+        .limit(page_size)
+    )
+    sessions = rows_result.scalars().all()
+
+    items = [
+        SessionListItem(
+            session_id=str(s.id),
+            case_id=s.case_id,
+            status=s.status.value,
+            behavioral_profile=(
+                s.behavioral_profile.value if s.behavioral_profile else None
+            ),
+            risk_tier=_risk_tier_str(s),
+            diucp=str(s.diucp) if s.diucp is not None else None,
+            trace_hash=s.trace_hash,
+            started_at=_iso(s.started_at) or "",
+            completed_at=_iso(s.completed_at),
+        )
+        for s in sessions
+    ]
+
+    return SessionListResponse(
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        has_next=(offset + len(items)) < total,
+    )

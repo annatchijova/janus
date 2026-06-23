@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,7 +31,7 @@ from backend.app.core.case_adapter import (
 from backend.app.main import app
 from backend.app.api.v1.reports import get_cases
 from backend.app.db import get_db
-from backend.app.models.session import BehavioralProfile, DecisionPath, EventType, SimulationSession, SessionEvent
+from backend.app.models.session import BehavioralProfile, DecisionPath, EventType, SessionStatus, SimulationSession, SessionEvent
 
 
 # ---------------------------------------------------------------------------
@@ -130,6 +130,7 @@ def _make_session_mock(
     s.time_to_decision_ms = None
     s.engine_version = engine_version
     s.decision_path = DecisionPath.A
+    s.status = SessionStatus.SCORED  # required by state machine guard
     return s
 
 
@@ -160,6 +161,21 @@ def _make_mock_db(session_mock=None, events=None):
 # ---------------------------------------------------------------------------
 # Test client
 # ---------------------------------------------------------------------------
+
+@pytest.fixture(autouse=True)
+def patch_llm():
+    """
+    Patch generate_narrative to the deterministic fallback for all report tests.
+
+    Prevents network calls to Ollama/Claude during the test suite.
+    The reports tests verify structure and contract, not LLM narrative quality.
+    """
+    with patch(
+        "backend.app.api.v1.reports.generate_narrative",
+        side_effect=lambda section_key, context_es, context_en: (context_es, context_en),
+    ):
+        yield
+
 
 @pytest.fixture
 def client():

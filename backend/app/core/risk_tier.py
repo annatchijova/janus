@@ -56,6 +56,7 @@ from typing import Literal
 
 from .scoring import DiucpResult
 from ..models.session import BehavioralProfile
+from ..config import settings
 
 
 # ---------------------------------------------------------------------------
@@ -80,13 +81,18 @@ class RiskTier(str, Enum):
     REQUIRES_TRAINING = "REQUIRES_TRAINING"
 
 
-# DIUCP thresholds for tier assignment (from single session or aggregate)
-_TIER_THRESHOLDS: list[tuple[Decimal, RiskTier]] = [
-    (Decimal("0.80"), RiskTier.RESILIENT),
-    (Decimal("0.60"), RiskTier.OBSERVANT),
-    (Decimal("0.40"), RiskTier.UNCERTAIN),
-    (Decimal("0.00"), RiskTier.REQUIRES_TRAINING),
-]
+# DIUCP thresholds — built from config at startup (Fase 3 externalization).
+# Override via JANUS_RISK_TIER_*_THRESHOLD env vars. Restart required.
+def _build_tier_thresholds() -> list[tuple[Decimal, RiskTier]]:
+    return [
+        (settings.risk_tier_resilient_threshold, RiskTier.RESILIENT),
+        (settings.risk_tier_observant_threshold, RiskTier.OBSERVANT),
+        (settings.risk_tier_uncertain_threshold, RiskTier.UNCERTAIN),
+        (Decimal("0.00"),                         RiskTier.REQUIRES_TRAINING),
+    ]
+
+
+_TIER_THRESHOLDS: list[tuple[Decimal, RiskTier]] = _build_tier_thresholds()
 
 
 def tier_from_diucp(diucp: Decimal) -> RiskTier:

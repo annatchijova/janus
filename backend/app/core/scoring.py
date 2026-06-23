@@ -33,6 +33,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Sequence
 
 from ..models.session import BehavioralProfile, EventType
+from ..config import settings
 
 # ---------------------------------------------------------------------------
 # DiucpWeightSet — externalized, calibratable weights
@@ -72,9 +73,16 @@ class DiucpWeightSet:
             )
 
 
-# Default weights — intuitive, not empirically calibrated.
-# Replace by loading from calibration.py once a labeled dataset exists.
-DEFAULT_WEIGHT_SET = DiucpWeightSet()
+# Default weights — built from config/env vars at startup (Fase 3 externalization).
+# Override via JANUS_DIUCP_W_* env vars. Restart required for changes to take effect.
+# Replace calibration_id once empirically calibrated weights are available.
+DEFAULT_WEIGHT_SET = DiucpWeightSet(
+    w_verification=settings.diucp_w_verification,
+    w_action_safety=settings.diucp_w_action_safety,
+    w_context=settings.diucp_w_context,
+    w_consistency=settings.diucp_w_consistency,
+    calibration_id=settings.diucp_calibration_id,
+)
 
 # Module-level aliases for internal use (kept for readability in _compute_diucp)
 _W_VERIFICATION = DEFAULT_WEIGHT_SET.w_verification

@@ -20,17 +20,19 @@ from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 
 from .scoring import EventRecord, EventType
+from ..config import settings
 
 
 # ---------------------------------------------------------------------------
-# Constants
+# Constants — built from config at startup (Fase 3 externalization).
+# Override via JANUS_NOISE_* env vars. Restart required.
 # ---------------------------------------------------------------------------
 
 # Minimum canonical events for reliable context_sensitivity estimation
-MIN_EVENTS_FOR_HIGH_CONFIDENCE = 3
+MIN_EVENTS_FOR_HIGH_CONFIDENCE: int = settings.noise_min_events_high_confidence
 
-# If > 20% of total received events are unknown, flag HIGH_INVALID_RATE
-INVALID_RATE_HIGH_THRESHOLD = Decimal("0.20")
+# If > threshold of total received events are unknown, flag HIGH_INVALID_RATE
+INVALID_RATE_HIGH_THRESHOLD: Decimal = settings.noise_invalid_rate_high_threshold
 
 # Validity flag strings
 VALID             = "VALID"

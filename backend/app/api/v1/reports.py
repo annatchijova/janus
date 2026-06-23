@@ -35,16 +35,15 @@ from ...core.explanation import explain
 from ...core.risk_tier import tier_from_diucp
 from ...core.scoring import DiucpResult, EventRecord
 from ...core.schema_version import DIUCP_SPEC_VERSION
+from ...core.state_machine import apply_transition, require_status
 from ...db import get_db
-from ...models.session import BehavioralProfile, SimulationSession, SessionEvent
+from ...llm import generate_narrative
+from ...llm.dispatcher import REPORT_PROMPT_VERSION
+from ...models.session import BehavioralProfile, SessionStatus, SimulationSession, SessionEvent
 from .schemas import DiucpSummary, ReportResponse, ReportSection, SystemNotes
 from pathlib import Path
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
-
-# Version-pins the prompt template. Bump this string when the prompt changes.
-# This makes LLM output shifts auditable (stored in system_notes.report_prompt_version).
-REPORT_PROMPT_VERSION = "stub_v1"
 
 
 # ---------------------------------------------------------------------------
@@ -59,7 +58,7 @@ def get_cases() -> dict[str, JanusCase]:
 
 
 # ---------------------------------------------------------------------------
-# LLM stub (replaced when backend/app/llm/ is wired)
+# Narrative generation — dispatches to configured LLM backend
 # ---------------------------------------------------------------------------
 
 def _generate_narrative(
@@ -68,12 +67,16 @@ def _generate_narrative(
     context_en: str,
 ) -> tuple[str, str]:
     """
-    Stub: returns deterministic explanation text as the narrative.
+    Generate bilingual narrative for one report section.
 
-    Replace with actual LLM call when backend/app/llm/ is implemented.
-    The stub ensures the endpoint is functional and testable without LLM access.
+    Routes to the backend configured by JANUS_LLM_BACKEND:
+      "claude"  → Anthropic API
+      "ollama"  → local Ollama
+      fallback  → returns structured input unchanged (deterministic)
+
+    Never raises — on LLM failure, falls back to deterministic text.
     """
-    return context_es, context_en
+    return generate_narrative(section_key, context_es, context_en)
 
 
 # ---------------------------------------------------------------------------
@@ -106,6 +109,13 @@ async def get_session_report(
     session: SimulationSession | None = result.scalar_one_or_none()
     if session is None:
         raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found.")
+
+    # 2b. State machine guard — report requires SCORED or REPORTED
+    require_status(
+        session,
+        {SessionStatus.SCORED, SessionStatus.REPORTED, SessionStatus.COMPLETED},
+        operation="report generation",
+    )
 
     # 3. Load case
     case = cases.get(session.case_id)
@@ -282,6 +292,11 @@ async def get_session_report(
         engine_version=session.engine_version or DIUCP_SPEC_VERSION,
         report_prompt_version=REPORT_PROMPT_VERSION,
     )
+
+    # 10b. State machine: SCORED → REPORTED (idempotent — already REPORTED = no-op)
+    if session.status == SessionStatus.SCORED:
+        apply_transition(session, SessionStatus.REPORTED)
+        await db.commit()
 
     return ReportResponse(
         session_id=session_id,
