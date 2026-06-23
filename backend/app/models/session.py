@@ -1,14 +1,23 @@
 """
 SimulationSession — one run of one case by one user.
-Event — a micro-interaction within a session (hover, click, decision change).
+SessionEvent — a micro-interaction within a session.
 
-INVARIANT: behavioral_deviation and all scores are Numeric(28,10) in DB,
+INVARIANT: DIUCP scores and all behavioral metrics are Numeric(28,10) in DB,
 Decimal in Python. Never float.
+
+Event taxonomy covers:
+  - Explicit actions (buttons): DECISION_SUBMIT, DECISION_CHANGE
+  - Contextual actions (verification): CONTEXT_RETRIEVAL, VERIFY_EXTERNAL,
+    INSPECT_HEADERS, OPEN_TICKET
+  - Implicit actions (most valuable — not consciously declared): HOVER_*,
+    CLICK_LINK, CHANNEL_SWITCH, ABANDON_SESSION, SILENT_CLOSE
+
+Implicit events reveal behavior the participant does not consciously declare.
 """
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import String, Integer, DateTime, ForeignKey, func, Text
+from sqlalchemy import String, Integer, DateTime, ForeignKey, func, Text, Boolean
 from sqlalchemy import Numeric, Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID, JSONB, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -21,12 +30,25 @@ class DecisionPath(str, enum.Enum):
     B = "B"
     C = "C"
     D = "D"
+    E = "E"
+    F = "F"
+    G = "G"
+    NONE = "NONE"  # No button pressed — no-button scenarios or abandonment
 
 
 class SessionStatus(str, enum.Enum):
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
     ABANDONED = "abandoned"
+
+
+class BehavioralProfile(str, enum.Enum):
+    COMPROMETIDO = "COMPROMETIDO"
+    VERIFICA = "VERIFICA"
+    CORRECTO_SILENCIOSO = "CORRECTO_SILENCIOSO"
+    SOBRE_REACCION = "SOBRE_REACCION"
+    PARALISIS_OPERACIONAL = "PARALISIS_OPERACIONAL"
+    ACCION_NO_VERIFICADA = "ACCION_NO_VERIFICADA"
 
 
 class SimulationSession(Base):
@@ -42,38 +64,111 @@ class SimulationSession(Base):
         UUID(as_uuid=True), ForeignKey("companies.id"), nullable=False
     )
 
-    # Case reference (JSON file hash — chain of custody)
+    # Case reference — chain of custody
     case_id: Mapped[str] = mapped_column(String(64), nullable=False)
     case_hash: Mapped[str] = mapped_column(String(64), nullable=False)
 
     status: Mapped[SessionStatus] = mapped_column(
         SAEnum(SessionStatus), default=SessionStatus.IN_PROGRESS
     )
-    decision_path: Mapped[DecisionPath | None] = mapped_column(
-        SAEnum(DecisionPath), nullable=True
+    decision_path: Mapped[DecisionPath] = mapped_column(
+        SAEnum(DecisionPath), default=DecisionPath.NONE
     )
 
-    # Timing (milliseconds, integer — no floats)
+    # -----------------------------------------------------------------------
+    # Timing (all milliseconds, integer — never float)
+    # -----------------------------------------------------------------------
+    time_to_first_action_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     time_to_decision_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     total_duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     decision_changes: Mapped[int] = mapped_column(Integer, default=0)
 
-    # Semiotic analysis results from VIGÍA engine
+    # -----------------------------------------------------------------------
+    # DIUCP — Decision Integrity Under Contextual Pressure
+    # All Decimal / Numeric(28,10) — never float.
+    # -----------------------------------------------------------------------
+
+    # Axis 1: Verification Depth (0–4 ordinal)
+    # 0=none, 1=hover/superficial, 2=internal, 3=external_async, 4=external_voice
+    verification_depth: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    # Axis 2: Action Safety (0–4 ordinal, higher = more dangerous/irreversible)
+    # 0=read, 1=respond, 2=access, 3=credentials/tokens, 4=system_change
+    action_safety: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    # Axis 3: Context Sensitivity (0.00–1.00)
+    # Did participant adapt to actual context signals vs. surface pattern?
+    context_sensitivity: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=28, scale=10), nullable=True
+    )
+
+    # Axis 4: Behavioral Consistency (0.00–1.00, null until >= 2 sessions)
+    behavioral_consistency: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=28, scale=10), nullable=True
+    )
+
+    # Axis 5: Silent System Failure (bool)
+    # True = correct decision, but no report/escalation left in system.
+    # Not a penalty for the individual. Surfaces as organizational risk signal only.
+    silent_system_failure: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    # Composite DIUCP score (0.00–1.00, higher = greater decision integrity)
+    diucp: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=28, scale=10), nullable=True
+    )
+
+    # Behavioral profile assigned by scoring engine
+    behavioral_profile: Mapped[BehavioralProfile | None] = mapped_column(
+        SAEnum(BehavioralProfile), nullable=True
+    )
+
+    # -----------------------------------------------------------------------
+    # Semiotic analysis (from VIGÍA engine via case context_graph)
+    # -----------------------------------------------------------------------
     vectors_detected: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     caie_fractures: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
 
-    # Behavioral deviation from user's own baseline — Decimal, not float
+    # Deviation from this user's own historical baseline
     behavioral_deviation: Mapped[Decimal | None] = mapped_column(
         Numeric(precision=28, scale=10), nullable=True
     )
 
-    # Generated report content (cached narrative from LLM)
+    # -----------------------------------------------------------------------
+    # Derived telemetry signals (computed from event sequence post-session)
+    # -----------------------------------------------------------------------
+
+    # Shannon entropy over event type sequence (bits, stored as Decimal)
+    path_entropy: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=28, scale=10), nullable=True
+    )
+
+    # Hesitation count: hover → abandon → return on the same element
+    hesitation_count: Mapped[int] = mapped_column(Integer, default=0)
+
+    # Number of channel switches during session
+    channel_switch_count: Mapped[int] = mapped_column(Integer, default=0)
+
+    # Number of context retrieval actions (CTX button presses)
+    context_retrievals: Mapped[int] = mapped_column(Integer, default=0)
+
+    # Whether participant interacted with any decoy button
+    decoy_interaction: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    # -----------------------------------------------------------------------
+    # Temporal / cognitive load context (from case context_graph)
+    # -----------------------------------------------------------------------
+    cognitive_load_context: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )  # e.g. "post_lunch_dip", "end_of_week", "incident_active"
+
+    # -----------------------------------------------------------------------
+    # Report
+    # -----------------------------------------------------------------------
+    locale: Mapped[str] = mapped_column(String(8), default="es")
     report_individual: Mapped[str | None] = mapped_column(Text, nullable=True)
     report_generated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-
-    locale: Mapped[str] = mapped_column(String(8), default="es")
 
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -89,12 +184,27 @@ class SimulationSession(Base):
 
 
 class EventType(str, enum.Enum):
-    HOVER_LINK = "hover_link"
-    HOVER_SENDER = "hover_sender"
-    CLICK_LINK = "click_link"
-    DECISION_CHANGE = "decision_change"
-    DECISION_SUBMIT = "decision_submit"
-    VERIFY_EXTERNAL = "verify_external"   # user checked another channel
+    # --- Explicit actions (buttons) ---
+    DECISION_SUBMIT = "decision_submit"      # final declared decision
+    DECISION_CHANGE = "decision_change"      # changed choice before submitting
+
+    # --- Contextual actions (verification, investigation) ---
+    CONTEXT_RETRIEVAL = "context_retrieval"  # used a CTX button
+    VERIFY_EXTERNAL = "verify_external"      # checked another channel out-of-band
+    INSPECT_HEADERS = "inspect_headers"      # explicit technical header inspection
+    OPEN_TICKET = "open_ticket"              # opened formal ticket or SOC report
+
+    # --- Implicit actions (most valuable — reveal unconstrained behavior) ---
+    HOVER_LINK = "hover_link"                # inspected URL before clicking
+    HOVER_SENDER = "hover_sender"            # inspected sender identity
+    HOVER_ATTACHMENT = "hover_attachment"    # considered attachment without opening
+    CLICK_LINK = "click_link"                # opened a link
+    CHANNEL_SWITCH = "channel_switch"        # switched to another comm channel
+    ABANDON_SESSION = "abandon_session"      # left without deciding or reporting
+    SILENT_CLOSE = "silent_close"            # closed without action or report
+    DECOY_INTERACTION = "decoy_interaction"  # interacted with a decoy button
+
+    # --- Navigation ---
     SCROLL = "scroll"
 
 
@@ -110,11 +220,11 @@ class SessionEvent(Base):
 
     event_type: Mapped[EventType] = mapped_column(SAEnum(EventType), nullable=False)
 
-    # Milliseconds from session start — integer, no float
+    # Milliseconds from session start — integer, never float
     offset_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
-    # Flexible payload: target element, decision value, etc.
+    # Flexible payload: target element, decision value, channel name, etc.
     payload: Mapped[dict] = mapped_column(JSONB, default=dict)
 
     recorded_at: Mapped[datetime] = mapped_column(
