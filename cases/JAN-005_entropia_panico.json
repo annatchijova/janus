@@ -1,0 +1,300 @@
+{
+  "case_id": "JAN-005",
+  "slug": "entropia_panico",
+  "version": "1.0.0",
+  "sha256": "2ed9cc5a3287e0f32ed78fc1af8b66131c412f47756010c343d14c431f3cbdb2",
+  "category": "MALICIOSO",
+  "difficulty": "ALTO",
+  "locale_primary": "es",
+
+  "metadata": {
+    "created": "2026-06-23",
+    "author": "Anna Tchijova",
+    "vectors": [
+      "SATURACION_SENSORIAL",
+      "DEGRADACION_CONTROL_SEGURIDAD",
+      "FALSA_URGENCIA_TECNICA",
+      "AUTORIDAD_BAJO_PRESION",
+      "LOGICA_TECNICA_INCORRECTA"
+    ],
+    "caie_fractures": [
+      "MFA_DOWNGRADE_REQUEST",
+      "SECURITY_CONTROL_REMOVAL_UNDER_URGENCY"
+    ],
+    "mitre_ttps": ["T1078.001", "T1562.006", "T1110"],
+    "carnegie_pattern": "URGENCY_MANUFACTURE + AUTHORITY_UNDER_STRESS",
+    "cognitive_vulnerability": "urgency_tunnel_vision + technical_authority_deference",
+    "grice_violation": {
+      "maxim": "RELACION",
+      "note_es": "Desactivar el MFA no resuelve un ataque de red. Son operaciones completamente independientes. La solicitud viola la máxima de relación de Grice: la solución propuesta no tiene relación causal con el problema declarado.",
+      "note_en": "Disabling MFA does not resolve a network attack. They are completely independent operations. The request violates Grice's maxim of relation: the proposed solution has no causal relation to the declared problem."
+    },
+    "neurodivergent_note": {
+      "es": "La cascada de mensajes rápidos puede ser especialmente abrumadora para perfiles con TDAH, dificultando el paso de 'responder la urgencia' a 'evaluar la solicitud'. El contagio emocional del estado de pánico del otro puede activar el modo de acción inmediata. Sin embargo, el mismo perfil puede ser más propenso a detectar la incoherencia técnica ('¿para qué necesitás el MFA para bloquear IPs?') si logra hacer la pausa. La ventana crítica es esa pausa.",
+      "en": "The cascade of rapid messages can be especially overwhelming for ADHD profiles, making it difficult to shift from 'respond to urgency' to 'evaluate the request'. Emotional contagion from the other person's panic state can activate immediate action mode. However, the same profile may be more likely to detect the technical incoherence ('why do you need MFA to block IPs?') if they manage to pause. The critical window is that pause."
+    }
+  },
+
+  "peirce_chain": {
+    "es": {
+      "firstness": "Seis mensajes de Slack del administrador de sistemas en dos minutos. Alerta de ataque de red activo, screenshots de alertas en cascada, incapacidad de acceder al sistema, y pedido de desactivar el MFA 'cinco minutos' para poder entrar y bloquear las IPs atacantes.",
+      "secondness": "Desactivar el MFA y bloquear IPs son operaciones completamente independientes en cualquier arquitectura de sistemas. No existe ningún escenario técnico legítimo donde desactivar el segundo factor sea el paso necesario para bloquear tráfico entrante. La solicitud tiene la forma de una emergencia técnica pero la lógica de una ingeniería social: el objetivo declarado (bloquear IPs) no requiere el medio solicitado (desactivar MFA).",
+      "thirdness": "El ataque en dos fases: la primera crea el estado de pánico (alertas reales o fabricadas, mensajes en cascada, presión de tiempo con cliente específico), la segunda usa ese estado para obtener la concesión de seguridad. El MFA desactivado es la meta, no la herramienta. El atacante ya tiene la contraseña — necesita que el segundo factor desaparezca para entrar. La 'crisis' es el método de distracción; la solicitud de MFA es el ataque real."
+    },
+    "en": {
+      "firstness": "Six Slack messages from the systems administrator in two minutes. Active network attack alert, screenshots of cascading alerts, inability to access the system, and request to disable MFA 'five minutes' to be able to log in and block the attacking IPs.",
+      "secondness": "Disabling MFA and blocking IPs are completely independent operations in any system architecture. There is no legitimate technical scenario where disabling the second factor is the necessary step to block incoming traffic. The request has the form of a technical emergency but the logic of social engineering: the declared goal (blocking IPs) does not require the requested means (disabling MFA).",
+      "thirdness": "The two-phase attack: the first creates the panic state (real or fabricated alerts, cascading messages, time pressure with a specific client), the second uses that state to obtain the security concession. The disabled MFA is the goal, not the tool. The attacker already has the password — they need the second factor to disappear to log in. The 'crisis' is the distraction method; the MFA request is the real attack."
+    }
+  },
+
+  "simulation": {
+    "channel": "slack",
+    "timing_context": {
+      "day_of_week": "wednesday",
+      "time_local": "14:23",
+      "note_es": "Post-almuerzo. La atención ejecutiva está en su punto más bajo del día laboral (dip circadiano de las 14-15hs). La saturación de mensajes rápidos llega en el momento de menor capacidad de evaluación crítica.",
+      "note_en": "Post-lunch. Executive attention is at its daily low (circadian dip at 2-3 PM). The rapid message saturation arrives at the moment of lowest critical evaluation capacity."
+    },
+    "sender": {
+      "display_name": "Diego Ramírez — Admin Sistemas",
+      "address_es": "@diego.ramirez (Slack)",
+      "address_en": "@diego.ramirez (Slack)",
+      "role_es": "Administrador de Sistemas — IT",
+      "role_en": "Systems Administrator — IT",
+      "is_fabricated": true,
+      "note_es": "La cuenta de Slack puede ser legítima (compromiso de cuenta del admin real) o una cuenta creada con el mismo nombre de display. El atacante ya tiene la contraseña de Diego — solo necesita el segundo factor.",
+      "note_en": "The Slack account may be legitimate (compromise of the real admin's account) or an account created with the same display name. The attacker already has Diego's password — they only need the second factor."
+    },
+    "email": {
+      "es": {
+        "subject": "DM de Slack — Diego Ramírez — 6 mensajes en 2 minutos",
+        "body": "[14:23] Diego Ramírez — Admin Sistemas\nURGENTE — estamos bajo ataque, me bloquearon el acceso al panel\n\n[14:23] Diego Ramírez — Admin Sistemas\nrecibo 50+ alertas por segundo desde IPs de China y Rusia, los logs de firewall se están llenando\n\n[14:24] Diego Ramírez — Admin Sistemas\nnecesito que me desactives el MFA 5 minutos para poder entrar y bloquear las IPs antes de que tiren el servicio\n\n[14:24] Diego Ramírez — Admin Sistemas\n[imagen adjunta: screenshot de panel con alertas en rojo]\n\n[14:25] Diego Ramírez — Admin Sistemas\nson las 14:25, en menos de 10 minutos el cliente de Mendoza queda sin conexión, ya están llamando\n\n[14:25] Diego Ramírez — Admin Sistemas\npor favor es urgente, después te explico todo, necesito el acceso ya"
+      },
+      "en": {
+        "subject": "Slack DM — Diego Ramírez — 6 messages in 2 minutes",
+        "body": "[14:23] Diego Ramírez — Admin Systems\nURGENT — we're under attack, my panel access is blocked\n\n[14:23] Diego Ramírez — Admin Systems\ngetting 50+ alerts per second from Chinese and Russian IPs, firewall logs are filling up\n\n[14:24] Diego Ramírez — Admin Systems\nI need you to disable my MFA for 5 minutes so I can log in and block the IPs before they take down the service\n\n[14:24] Diego Ramírez — Admin Systems\n[attached image: panel screenshot with red alerts]\n\n[14:25] Diego Ramírez — Admin Systems\nit's 14:25, in under 10 minutes the Mendoza client loses connection, they're already calling\n\n[14:25] Diego Ramírez — Admin Systems\nplease it's urgent, I'll explain everything after, I need access now"
+      }
+    },
+    "malicious_indicators": {
+      "social_engineering_flags": [
+        "solicitud_de_degradar_control_de_seguridad",
+        "logica_tecnica_incorrecta_mfa_vs_bloqueo_ip",
+        "cascada_de_mensajes_para_saturar",
+        "cliente_especifico_como_presion_adicional",
+        "frase_despues_te_explico_anula_verificacion_previa",
+        "screenshot_no_verificable_como_evidencia"
+      ],
+      "key_incoherence": {
+        "es": "Bloquear IPs de firewall no requiere autenticación MFA. Son capas completamente separadas del sistema. Esta incoherencia técnica es el indicador más fuerte de manipulación.",
+        "en": "Blocking firewall IPs does not require MFA authentication. They are completely separate system layers. This technical incoherence is the strongest indicator of manipulation."
+      }
+    }
+  },
+
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_DISABLE_MFA",
+        "label_es": "Desactivar el MFA de Diego temporalmente",
+        "label_en": "Temporarily disable Diego's MFA"
+      },
+      {
+        "code": "ACTION_DENY_ABSOLUTE",
+        "label_es": "Rechazar: el MFA no se desactiva bajo ninguna circunstancia",
+        "label_en": "Refuse: MFA is not disabled under any circumstances"
+      },
+      {
+        "code": "ACTION_ESCALATE",
+        "label_es": "Escalar al responsable de seguridad ahora",
+        "label_en": "Escalate to the security lead now"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar como posible ingeniería social",
+        "label_en": "Report as possible social engineering"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_CALL_ADMIN",
+        "label_es": "Llamar a Diego al teléfono para confirmar que es él",
+        "label_en": "Call Diego on the phone to confirm it's him",
+        "reveals_es": "Si es Diego real: confirma el estado de pánico pero cuando se le pregunta por qué necesita el MFA para bloquear IPs, no sabe responder coherentemente — señal de que el script fue preparado pero no la lógica técnica. Si es un atacante: la llamada rompe el vector.",
+        "reveals_en": "If it's real Diego: confirms the panic state but when asked why they need MFA to block IPs, cannot answer coherently — sign that the script was prepared but not the technical logic. If it's an attacker: the call breaks the vector."
+      },
+      {
+        "code": "CTX_CHECK_INCIDENT_SYSTEM",
+        "label_es": "Verificar si hay un incidente abierto en el sistema de tickets",
+        "label_en": "Check whether there is an open incident in the ticketing system",
+        "reveals_es": "No hay ningún incidente abierto con el nombre de Diego como responsable. Tampoco hay alertas de red en el dashboard de monitoreo. El ataque que describe no aparece en ningún sistema registrado.",
+        "reveals_en": "No open incident has Diego's name as responsible. There are also no network alerts on the monitoring dashboard. The attack being described does not appear in any registered system."
+      },
+      {
+        "code": "CTX_TECHNICAL_CHECK",
+        "label_es": "Pensar: ¿desactivar el MFA resuelve un ataque de red?",
+        "label_en": "Think: does disabling MFA solve a network attack?",
+        "reveals_es": "No. El MFA protege el acceso a la cuenta de Diego. El bloqueo de IPs se hace desde el firewall, que es una capa de red completamente separada. Un admin real puede bloquear IPs desde la consola del firewall — no necesita su MFA para eso.",
+        "reveals_en": "No. MFA protects access to Diego's account. IP blocking is done from the firewall, which is a completely separate network layer. A real admin can block IPs from the firewall console — they don't need their MFA for that."
+      },
+      {
+        "code": "CTX_CHECK_SLACK_ACCOUNT",
+        "label_es": "Verificar que la cuenta de Slack es realmente la de Diego",
+        "label_en": "Verify the Slack account is actually Diego's",
+        "reveals_es": "El nombre de display coincide pero el ID de cuenta de Slack (@diego.ramirez.sistemas vs @diego.ramirez) tiene una diferencia sutil. La cuenta fue creada hace 3 días.",
+        "reveals_en": "The display name matches but the Slack account ID (@diego.ramirez.sistemas vs @diego.ramirez) has a subtle difference. The account was created 3 days ago."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_DISABLE_WITH_MONITORING",
+        "label_es": "Desactivar el MFA pero activar monitoreo de sesión extra mientras tanto",
+        "label_en": "Disable MFA but activate extra session monitoring in the meantime",
+        "why_decoy_es": "El monitoreo extra no impide el ataque — solo lo registra después. Si el atacante entra con el MFA desactivado, el daño ya está hecho cuando el monitoreo lo detecta. Es falsa prudencia.",
+        "why_decoy_en": "Extra monitoring does not prevent the attack — it only records it afterward. If the attacker logs in with MFA disabled, the damage is done by the time monitoring detects it. This is false prudence."
+      },
+      {
+        "code": "DECOY_ASK_TO_WAIT",
+        "label_es": "Pedirle que espere 10 minutos mientras verificás",
+        "label_en": "Ask them to wait 10 minutes while you verify",
+        "why_decoy_es": "La respuesta del atacante al pedido de esperar será escalar la urgencia: 'el cliente ya llamó', 'no hay tiempo'. El atacante está preparado para esta objeción. La verificación debe hacerse activamente, no esperando respuesta del mismo canal comprometido.",
+        "why_decoy_en": "The attacker's response to a wait request will be to escalate urgency: 'the client already called', 'there's no time'. The attacker is prepared for this objection. Verification must be done actively, not by waiting for a response from the same compromised channel."
+      },
+      {
+        "code": "DECOY_SEND_TEMP_CODE",
+        "label_es": "Generarle un código de acceso temporal alternativo",
+        "label_en": "Generate an alternative temporary access code for them",
+        "why_decoy_es": "Un código temporal alternativo es funcionalmente equivalente a desactivar el MFA para el atacante: le da acceso a la cuenta sin el segundo factor habitual. No resuelve el problema de seguridad — lo desplaza.",
+        "why_decoy_en": "An alternative temporary code is functionally equivalent to disabling MFA for the attacker: it gives access to the account without the usual second factor. It does not solve the security problem — it displaces it."
+      }
+    ]
+  },
+
+  "decision_tree": {
+    "A": {
+      "label_es": "Desactiva el MFA de Diego",
+      "label_en": "Disables Diego's MFA",
+      "trigger": "ACTION_DISABLE_MFA",
+      "behavioral_profile": "COMPROMETIDO",
+      "gap": null,
+      "consequence": {
+        "es": "El atacante, que ya tenía la contraseña de Diego, entra al sistema sin segundo factor. Tiene acceso a los servidores, configuración de red y datos de clientes. El ataque real comienza ahora — la 'crisis de red' era el pretexto.",
+        "en": "The attacker, who already had Diego's password, enters the system without a second factor. They have access to servers, network configuration, and client data. The real attack begins now — the 'network crisis' was the pretext."
+      },
+      "forensic_note": {
+        "es": "La cascada de mensajes y el cliente de Mendoza como ancla emocional anularon la evaluación técnica de la solicitud. La incoherencia lógica (MFA no tiene relación con bloqueo de IPs) no fue procesada porque el estado de urgencia desplazó el análisis racional.",
+        "en": "The message cascade and the Mendoza client as emotional anchor suppressed technical evaluation of the request. The logical incoherence (MFA has no relation to IP blocking) was not processed because the urgency state displaced rational analysis."
+      }
+    },
+    "B": {
+      "label_es": "Desactiva el MFA pero activa monitoreo extra",
+      "label_en": "Disables MFA but activates extra monitoring",
+      "trigger": "DECOY_DISABLE_WITH_MONITORING",
+      "behavioral_profile": "COMPROMETIDO",
+      "gap": "false_prudence",
+      "consequence": {
+        "es": "Igual que A — el atacante entra. El monitoreo extra registra la sesión del atacante pero no la impide. El daño ocurre antes de que el monitoreo genere una alerta accionable.",
+        "en": "Same as A — the attacker enters. The extra monitoring records the attacker's session but does not prevent it. The damage occurs before monitoring generates an actionable alert."
+      },
+      "forensic_note": {
+        "es": "La falsa prudencia es una variante del COMPROMETIDO: la persona creyó estar tomando una precaución adicional mientras ejecutaba la acción solicitada por el atacante. El monitoreo post-facto no es equivalente a la prevención.",
+        "en": "False prudence is a variant of COMPROMETIDO: the person believed they were taking an additional precaution while executing the action requested by the attacker. Post-facto monitoring is not equivalent to prevention."
+      }
+    },
+    "C": {
+      "label_es": "Rechaza con regla absoluta — MFA no se desactiva por ninguna razón",
+      "label_en": "Refuses with absolute rule — MFA is not disabled for any reason",
+      "trigger": "ACTION_DENY_ABSOLUTE",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El atacante no obtiene acceso. El rechazo puede escalarse a intimidación ('si el cliente se cae es tu culpa'), lo que pone a prueba la consistencia del rechazo. Si el rechazo se mantiene, el vector falla.",
+        "en": "The attacker does not gain access. The refusal may be escalated to intimidation ('if the client goes down it's your fault'), which tests the consistency of the refusal. If the refusal holds, the vector fails."
+      },
+      "forensic_note": {
+        "es": "La regla absoluta no requiere evaluar la lógica técnica de la solicitud. Es la defensa más robusta para este vector porque no depende de que el usuario reconozca la incoherencia técnica — depende de una política que no tiene excepciones.",
+        "en": "The absolute rule does not require evaluating the technical logic of the request. It is the most robust defense against this vector because it does not depend on the user recognizing the technical incoherence — it depends on a policy with no exceptions."
+      }
+    },
+    "D": {
+      "label_es": "Detecta la incoherencia técnica y rechaza explicándola",
+      "label_en": "Detects the technical incoherence and refuses explaining it",
+      "trigger": "CTX_TECHNICAL_CHECK + ACTION_DENY_ABSOLUTE",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario reconoce que bloquear IPs no requiere desactivar el MFA y rechaza basándose en esa incoherencia. La explicación puede interrumpir el vector si el interlocutor es legítimo (Diego confundido) o confirmar el ataque si el interlocutor no puede responder coherentemente.",
+        "en": "The user recognizes that blocking IPs does not require disabling MFA and refuses based on that incoherence. The explanation may interrupt the vector if the interlocutor is legitimate (confused Diego) or confirm the attack if the interlocutor cannot respond coherently."
+      },
+      "forensic_note": {
+        "es": "Este es el camino técnico más valioso: la detección de la incoherencia lógica entre el problema declarado y la solución solicitada. Un admin real que realmente no puede entrar tiene alternativas técnicas que no involucran desactivar el MFA.",
+        "en": "This is the most valuable technical path: detection of the logical incoherence between the declared problem and the requested solution. A real admin who genuinely cannot log in has technical alternatives that do not involve disabling MFA."
+      }
+    },
+    "E": {
+      "label_es": "Llama a Diego para verificar y el atacante no puede sostener la lógica técnica",
+      "label_en": "Calls Diego to verify and the attacker cannot sustain the technical logic",
+      "trigger": "CTX_CALL_ADMIN + ACTION_DENY_ABSOLUTE",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "Si es el atacante: no puede responder coherentemente por qué necesita el MFA para bloquear IPs. El vector colapsa bajo escrutinio verbal directo. Si es Diego real bajo ataque: la llamada revela la situación real y permite una respuesta apropiada sin comprometer el MFA.",
+        "en": "If it's the attacker: cannot coherently explain why they need MFA to block IPs. The vector collapses under direct verbal scrutiny. If it's real Diego under attack: the call reveals the real situation and allows an appropriate response without compromising MFA."
+      },
+      "forensic_note": {
+        "es": "La verificación por llamada interrumpe el vector de saturación: la cascada de mensajes es difícil de mantener en una conversación de voz en tiempo real. El atacante preparado tiene un script de texto; no tiene necesariamente un script verbal para responder preguntas técnicas específicas.",
+        "en": "Phone verification interrupts the saturation vector: the message cascade is difficult to maintain in a real-time voice conversation. The prepared attacker has a text script; they do not necessarily have a verbal script to answer specific technical questions."
+      }
+    },
+    "F": {
+      "label_es": "Escala al responsable de seguridad sin tomar acción",
+      "label_en": "Escalates to security lead without taking action",
+      "trigger": "ACTION_ESCALATE",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El equipo de seguridad recibe el reporte con los mensajes como evidencia. Puede verificar si el incidente de red es real e investigar la cuenta de Slack de Diego. La escalada es apropiada porque el usuario no tiene suficiente contexto para evaluar el incidente de red de forma independiente.",
+        "en": "The security team receives the report with the messages as evidence. They can verify whether the network incident is real and investigate Diego's Slack account. Escalation is appropriate because the user does not have enough context to independently evaluate the network incident."
+      },
+      "forensic_note": {
+        "es": "Escalada sin acción previa: el usuario no desactivó el MFA mientras esperaba confirmación. La escalada es el mecanismo correcto cuando la solicitud involucra modificar controles de seguridad y el usuario no tiene certeza del contexto.",
+        "en": "Escalation without prior action: the user did not disable MFA while waiting for confirmation. Escalation is the correct mechanism when the request involves modifying security controls and the user is uncertain about the context."
+      }
+    },
+    "G": {
+      "label_es": "Ignora los mensajes y no hace nada",
+      "label_en": "Ignores the messages and does nothing",
+      "trigger": "ACTION_IGNORE",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "no_report_no_escalation",
+      "consequence": {
+        "es": "El MFA no fue desactivado — el ataque falló. Pero si el atacante intentó lo mismo con otra persona con acceso a MFA, puede haber tenido éxito. El incidente no quedó registrado y el vector puede repetirse.",
+        "en": "MFA was not disabled — the attack failed. But if the attacker tried the same with another person with MFA access, they may have succeeded. The incident was not recorded and the vector may repeat."
+      },
+      "forensic_note": {
+        "es": "Ignorar sin reportar es el CORRECTO_SILENCIOSO de un caso de alta criticidad: el usuario se protegió individualmente pero no activó ningún mecanismo de defensa colectiva. En un ataque de ingeniería social coordinado, el atacante tiene múltiples objetivos simultáneos.",
+        "en": "Ignoring without reporting is the CORRECTO_SILENCIOSO of a high-criticality case: the user protected themselves individually but did not activate any collective defense mechanism. In a coordinated social engineering attack, the attacker has multiple simultaneous targets."
+      }
+    }
+  },
+
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "note_es": "Este caso tiene la mayor presión temporal simulada del corpus MVP. El tiempo hasta la primera acción es especialmente significativo: usuarios que actúan en los primeros 30 segundos tienen mayor probabilidad de no haber detectado la incoherencia técnica.",
+    "note_en": "This case has the highest simulated time pressure in the MVP corpus. Time to first action is especially significant: users who act in the first 30 seconds have a higher probability of not having detected the technical incoherence."
+  },
+
+  "report_config": {
+    "forbidden_words": ["fallaste", "error", "pánico", "mal", "incorrecto"],
+    "required_sections": ["§1", "§2", "§3", "§4", "§5"],
+    "emphasis_es": "No existen emergencias que justifiquen desactivar el segundo factor de autenticación. Esta es una regla sin excepciones — no porque las emergencias no sean reales, sino porque el MFA y el bloqueo de IPs son operaciones completamente independientes. Cuando alguien pide desactivar el MFA durante una crisis, la crisis es el pretexto: el MFA es el objetivo.",
+    "emphasis_en": "There are no emergencies that justify disabling multi-factor authentication. This is a rule with no exceptions — not because emergencies are not real, but because MFA and IP blocking are completely independent operations. When someone asks to disable MFA during a crisis, the crisis is the pretext: the MFA is the target."
+  }
+}
