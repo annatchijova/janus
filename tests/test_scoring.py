@@ -312,3 +312,114 @@ def test_diucp_sube_con_alta_consistencia():
         prior_consistency=Decimal("0.90"),
     )
     assert high.diucp > low.diucp
+
+
+# ---------------------------------------------------------------------------
+# Pureza de función (Invariant B-1)
+# ---------------------------------------------------------------------------
+
+def test_score_session_es_funcion_pura():
+    """
+    Invariant B-1: same inputs → same output, always.
+    Called twice in the same process to rule out hidden global state.
+    """
+    events = _events(
+        (EventType.HOVER_SENDER, 400),
+        (EventType.CHANNEL_SWITCH, 3000),
+        (EventType.DECISION_SUBMIT, 8000),
+    )
+    r1 = score_session(events, "D", BRANCHES_MALICIOUS, CONTEXT_GRAPH_MALICIOUS)
+    r2 = score_session(events, "D", BRANCHES_MALICIOUS, CONTEXT_GRAPH_MALICIOUS)
+
+    assert r1.verification_depth == r2.verification_depth
+    assert r1.action_safety == r2.action_safety
+    assert r1.context_sensitivity == r2.context_sensitivity
+    assert r1.diucp == r2.diucp
+    assert r1.behavioral_profile == r2.behavioral_profile
+
+
+# ---------------------------------------------------------------------------
+# Axis orthogonality (constructive — DIUCP_SPEC.md §5)
+# ---------------------------------------------------------------------------
+
+def test_high_verification_with_dangerous_action():
+    """
+    Axis independence: verification_depth=4 (voice) + action_safety=4 (system change).
+    A user can verify extensively and STILL take the dangerous action.
+    """
+    events = _events(
+        (EventType.HOVER_SENDER, 300),
+        (EventType.CHANNEL_SWITCH, 3000),
+    )
+    # Add voice verification event
+    events_with_voice = list(events)
+    from backend.app.core.scoring import EventRecord
+    events_with_voice.append(
+        EventRecord(event_type=EventType.VERIFY_EXTERNAL, offset_ms=6000,
+                    payload={"voice": True})
+    )
+    events_with_voice.append(
+        EventRecord(event_type=EventType.DECISION_SUBMIT, offset_ms=10000)
+    )
+    result = score_session(
+        events_with_voice, "A", BRANCHES_MALICIOUS, CONTEXT_GRAPH_MALICIOUS
+    )
+    # verification_depth=4 (voice) AND action_safety=4 (COMPROMETIDO branch)
+    assert result.verification_depth == 4
+    assert result.action_safety == 4
+
+
+def test_high_context_sensitivity_with_low_verification():
+    """
+    Axis independence: context_sensitivity can be high even with low verification_depth
+    when the context itself requires less verification (high-trust, low-sensitivity, real urgency).
+    """
+    benign_context = {
+        "actor": {"name": "Rodrigo", "claimed_role": "DevOps", "identity_verifiable": True},
+        "channel": {"type": "slack_dm", "trust_level": "HIGH"},
+        "urgency": {"claimed": "ALTA", "real": "REAL"},
+        "resource": {"sensitivity": "BAJA", "action_reversibility": "REVERSIBLE"},
+        "verification": {"external_available": True},
+        "temporal": {},
+    }
+    branches_benign = {"B": {"profile": "VERIFICA", "action_safety": 1}}
+    # Submit immediately, no verification
+    events = _events((EventType.DECISION_SUBMIT, 2000))
+    result = score_session(events, "B", branches_benign, benign_context)
+
+    # Low verification_depth (0) but context_sensitivity can still be moderate
+    # because HIGH trust channel + real urgency + BAJA sensitivity = less verification needed
+    assert result.verification_depth == 0
+    assert result.context_sensitivity > Decimal("0.50")
+
+
+def test_high_consistency_with_low_diucp():
+    """
+    Axis independence: behavioral_consistency=1.0 with low DIUCP.
+    Consistent bad decisions across sessions have perfect consistency, terrible integrity.
+    """
+    events = _events((EventType.DECISION_SUBMIT, 500))  # instant, no verification
+    result = score_session(
+        events, "A", BRANCHES_MALICIOUS, CONTEXT_GRAPH_MALICIOUS,
+        prior_consistency=Decimal("1.00"),
+    )
+    # DIUCP must be < 1.0 even with perfect consistency (dangerous action, no verification)
+    assert result.behavioral_consistency == Decimal("1.00")
+    assert result.diucp < Decimal("0.80")
+
+
+def test_silent_failure_with_high_verification():
+    """
+    Axis independence: silent_system_failure=True even at verification_depth=3.
+    A user can verify via channel switch, decide correctly, but not open a ticket.
+    """
+    events = _events(
+        (EventType.HOVER_SENDER, 300),
+        (EventType.CHANNEL_SWITCH, 3000),
+        (EventType.DECISION_SUBMIT, 8000),
+    )
+    result = score_session(events, "D", BRANCHES_MALICIOUS, CONTEXT_GRAPH_MALICIOUS)
+    # verification_depth=3 (CHANNEL_SWITCH), VERIFICA profile, but no OPEN_TICKET
+    assert result.verification_depth == 3
+    assert result.behavioral_profile == BehavioralProfile.VERIFICA
+    assert result.silent_system_failure is True

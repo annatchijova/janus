@@ -1,34 +1,31 @@
 """
-DecisionTrace — the complete, hashable audit object for one simulation session.
+DecisionTrace — the immutable, versioned audit object for one simulation session.
 
-A DecisionTrace captures the full computation chain:
-    events[] → derived_states[] → axis_values → final_decision
+IMMUTABILITY INVARIANT:
+    A DecisionTrace is never modified after construction.
+    Replaying with a different engine version produces a NEW DecisionTrace
+    (with trace_version > 1 and parent_trace_id set), not a mutation.
 
-It is:
-  1. Reproducible: given the same events + context_graph, the trace is always identical.
-  2. Tamper-evident: trace_hash = SHA-256 over canonical (events + case_hash + decision).
-     Any modification to any event or the final decision breaks the hash.
-  3. Self-contained: explanation layer and report generator need only the trace.
-     No database queries, no LLM calls.
+    Enforced by:
+      - events stored as tuple[EventRecord, ...] (not list)
+      - derived_states stored as tuple[DerivedState, ...]
+      - trace_hash computed in __post_init__ covers all inputs
+      - build() is the only constructor (no direct __init__ calls)
 
-The derived_states list is an incremental snapshot — one entry per event.
-This lets the explanation layer say "at event #4 (CHANNEL_SWITCH), verification
-depth reached Level 3" rather than only reporting the final state.
+VERSION FIELD:
+    trace_version: int — starts at 1. Replay increments this.
+    engine_version: str — DIUCP spec version used for this trace.
+    parent_trace_id: uuid | None — set on replayed traces, None on original.
 
-Usage:
-    trace = DecisionTrace.build(
-        session_id=...,
-        case_id="JAN-005",
-        case_hash="2ed9cc5a...",
-        events=[EventRecord(...)],
-        decision_path="D",
-        case_branches={...},
-        context_graph=parsed_cg,
-        prior_consistency=None,
-    )
-    # trace.trace_hash is deterministic
-    # trace.axis_values is a DiucpResult
-    # trace.derived_states[i] shows state after event i
+AUDIT CHAIN:
+    trace_hash covers: events + case_hash + context_graph_version +
+                       final_decision + engine_version
+    Any modification to any of these breaks the hash.
+    parent_trace_id is NOT in the hash (it's metadata, not computed content).
+
+Captures the full computation chain:
+    raw_events (optional) → events[] → derived_states[] →
+    axis_values (DiucpResult) → final_decision → trace_hash
 """
 from __future__ import annotations
 
@@ -39,12 +36,11 @@ from dataclasses import dataclass, field, asdict
 from typing import Sequence
 
 from .context_graph import ContextGraph
+from .schema_version import DIUCP_SPEC_VERSION, DECISION_TRACE_VERSION
 from .scoring import (
     EventRecord,
     DiucpResult,
     score_session,
-    _compute_verification_depth,
-    _compute_hesitation_count,
     EventType,
 )
 
@@ -58,14 +54,14 @@ class DerivedState:
     """
     Snapshot of computed state after processing events[0..after_event_idx].
 
-    This captures how axes evolved during the session, not just the final value.
-    Each DerivedState corresponds to one event in the events list.
+    Incremental: one entry per event. Captures how axes evolved during the
+    session, not just the final value.
     """
     after_event_idx: int        # 0-based index into DecisionTrace.events
     event_type: str             # EventType.value string (for serialization)
     offset_ms: int
 
-    # Axis 1 — max verification level reached so far
+    # Axis 1 — max verification level reached so far (0–4)
     verification_depth: int
 
     # Derived telemetry accumulated so far
@@ -74,7 +70,7 @@ class DerivedState:
     hesitation_count: int
     decoy_interaction: bool
 
-    # Whether a verification event has occurred at all yet
+    # Whether any verification event has occurred at all
     any_verification: bool
 
     def to_dict(self) -> dict:
@@ -90,32 +86,61 @@ class DecisionTrace:
     """
     Immutable audit object for one simulation session.
 
-    Build via DecisionTrace.build() — never construct directly.
-    The trace_hash field is computed in __post_init__ and must not be set manually.
+    NEVER construct directly. Use DecisionTrace.build() or Replay.execute().
+
+    Immutability contract:
+      - events and derived_states are tuples (not lists)
+      - trace_hash is computed in __post_init__ and covers all input fields
+      - trace_version / parent_trace_id track the replay chain
+      - No field should be reassigned after construction
+
+    Note: @dataclass without frozen=True is used because DiucpResult contains
+    Decimal fields that are not hashable. The immutability contract is enforced
+    structurally (tuples + hash coverage + build() factory), not by frozen=True.
     """
+    # --- Identity ---
     session_id: uuid.UUID
     case_id: str
     case_hash: str
     context_graph_version: str
 
-    events: list[EventRecord]
-    derived_states: list[DerivedState]
+    # --- Event sequence (tuples — immutable) ---
+    events: tuple[EventRecord, ...]
+    derived_states: tuple[DerivedState, ...]
+
+    # --- Scoring output ---
     axis_values: DiucpResult
     final_decision: str   # DecisionPath.value
 
-    # SHA-256 over canonical (events + case_hash + context_graph_version + decision)
-    # Computed in __post_init__. Tamper-evident.
+    # --- Version chain ---
+    engine_version: str = field(default=DIUCP_SPEC_VERSION)
+    trace_schema_version: str = field(default=DECISION_TRACE_VERSION)
+    trace_version: int = field(default=1)
+    parent_trace_id: uuid.UUID | None = field(default=None)
+
+    # --- Tamper-evident hash (computed, not provided) ---
     trace_hash: str = field(init=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "trace_hash", self._compute_hash())
 
     def _compute_hash(self) -> str:
+        """
+        SHA-256 over the canonical representation.
+
+        Covers: case_id, case_hash, context_graph_version, final_decision,
+                engine_version, and the full event sequence (type + offset + payload).
+
+        NOT covered: session_id, trace_version, parent_trace_id —
+        these are metadata, not computed content. Two replays of the same
+        events with the same engine produce the same hash.
+        """
         canonical = {
             "case_id": self.case_id,
             "case_hash": self.case_hash,
             "context_graph_version": self.context_graph_version,
             "final_decision": self.final_decision,
+            "engine_version": self.engine_version,
             "events": [
                 {
                     "type": e.event_type.value,
@@ -130,7 +155,7 @@ class DecisionTrace:
         ).hexdigest()
 
     # ------------------------------------------------------------------
-    # Builder
+    # Builder (primary constructor)
     # ------------------------------------------------------------------
 
     @classmethod
@@ -145,33 +170,28 @@ class DecisionTrace:
         case_branches: dict,
         context_graph: ContextGraph,
         prior_consistency=None,
+        engine_version: str = DIUCP_SPEC_VERSION,
+        trace_version: int = 1,
+        parent_trace_id: uuid.UUID | None = None,
     ) -> "DecisionTrace":
         """
-        Build a DecisionTrace from raw session inputs.
+        Build a DecisionTrace from canonical events.
 
-        This is the only constructor. It:
-          1. Computes derived_states incrementally over the event sequence.
-          2. Calls score_session() to get the final DiucpResult.
-          3. Computes the trace_hash for tamper evidence.
+        Steps:
+          1. Compute derived_states incrementally over the event sequence.
+          2. Call score_session() to get the final DiucpResult.
+          3. Store everything as tuples.
+          4. Compute trace_hash in __post_init__.
 
-        Args:
-            session_id: UUID of the simulation session.
-            case_id: e.g. "JAN-005"
-            case_hash: SHA-256 from the case JSON (chain of custody).
-            events: Ordered event sequence. Must be sorted by offset_ms.
-            decision_path: Final branch chosen ("A"..."G" or "NONE").
-            case_branches: decision_tree dict from the case JSON.
-            context_graph: Validated ContextGraph object.
-            prior_consistency: Decimal | None — behavioral consistency from prior sessions.
-
-        Returns:
-            DecisionTrace with all fields populated and trace_hash computed.
+        For replay with new engine: pass engine_version, trace_version > 1,
+        and parent_trace_id. The new trace will have a different hash if
+        engine_version changed (even with identical events).
         """
-        events_list = list(events)
-        derived_states = _build_derived_states(events_list)
+        events_tuple = tuple(events)
+        derived_states_tuple = tuple(_build_derived_states(list(events_tuple)))
 
         axis_values = score_session(
-            events=events_list,
+            events=list(events_tuple),
             decision_path=decision_path,
             case_branches=case_branches,
             context_graph=context_graph.model_dump(),
@@ -183,10 +203,13 @@ class DecisionTrace:
             case_id=case_id,
             case_hash=case_hash,
             context_graph_version=context_graph.version,
-            events=events_list,
-            derived_states=derived_states,
+            events=events_tuple,
+            derived_states=derived_states_tuple,
             axis_values=axis_values,
             final_decision=decision_path,
+            engine_version=engine_version,
+            trace_version=trace_version,
+            parent_trace_id=parent_trace_id,
         )
 
     # ------------------------------------------------------------------
@@ -208,18 +231,22 @@ class DecisionTrace:
 
     def verification_first_reached_at(self, depth: int) -> DerivedState | None:
         """
-        Returns the DerivedState where verification_depth first reached `depth`.
-        Useful for explanations: "You reached verification level 3 at event #4."
+        DerivedState where verification_depth first reached `depth`.
+        Example use: "At event #4 (CHANNEL_SWITCH), verification reached Level 3."
         """
         for ds in self.derived_states:
             if ds.verification_depth >= depth:
                 return ds
         return None
 
+    @property
+    def is_replay(self) -> bool:
+        return self.trace_version > 1
+
     def to_audit_dict(self) -> dict:
         """
-        Serializable representation of the trace for audit log / sealed bundle.
-        All Decimal values converted to string to preserve precision.
+        Serializable representation for audit log / sealed bundle.
+        All Decimal values are strings to preserve precision. No floats.
         """
         av = self.axis_values
         return {
@@ -229,6 +256,12 @@ class DecisionTrace:
             "context_graph_version": self.context_graph_version,
             "final_decision": self.final_decision,
             "trace_hash": self.trace_hash,
+            "engine_version": self.engine_version,
+            "trace_schema_version": self.trace_schema_version,
+            "trace_version": self.trace_version,
+            "parent_trace_id": (
+                str(self.parent_trace_id) if self.parent_trace_id else None
+            ),
             "axis_values": {
                 "verification_depth": av.verification_depth,
                 "action_safety": av.action_safety,
@@ -284,9 +317,7 @@ _ANY_VERIFICATION_TYPES: frozenset[EventType] = frozenset({
 
 def _build_derived_states(events: list[EventRecord]) -> list[DerivedState]:
     """
-    Compute a DerivedState snapshot after each event, incrementally.
-
-    This is O(n) over the event sequence. No re-scanning.
+    Compute a DerivedState snapshot after each event. O(n), no re-scanning.
     """
     states: list[DerivedState] = []
 
@@ -301,7 +332,6 @@ def _build_derived_states(events: list[EventRecord]) -> list[DerivedState]:
     for idx, event in enumerate(events):
         et = event.event_type
 
-        # Update verification depth
         if et == EventType.VERIFY_EXTERNAL and event.payload.get("voice"):
             verification_depth = max(verification_depth, 4)
         elif et in _VERIFICATION_EVENTS_LEVELS:
@@ -312,19 +342,15 @@ def _build_derived_states(events: list[EventRecord]) -> list[DerivedState]:
         if et in _ANY_VERIFICATION_TYPES:
             any_verification = True
 
-        # Update channel switches
         if et == EventType.CHANNEL_SWITCH:
             channel_switch_count += 1
 
-        # Update context retrievals
         if et == EventType.CONTEXT_RETRIEVAL:
             context_retrievals += 1
 
-        # Update decoy
         if et == EventType.DECOY_INTERACTION:
             decoy_interaction = True
 
-        # Update hesitation count
         target = event.payload.get("target", "")
         if target and et in (
             EventType.HOVER_LINK, EventType.HOVER_SENDER, EventType.HOVER_ATTACHMENT

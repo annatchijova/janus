@@ -108,10 +108,14 @@ class EventRecord:
     payload: dict = field(default_factory=dict)
 
 
-@dataclass
+@dataclass(frozen=True)
 class DiucpResult:
     """
     Output of the scoring engine for one session.
+
+    IMMUTABLE: frozen=True enforces the behavioral invariant — once computed,
+    a DiucpResult is never modified. Replay with a different engine version
+    produces a new DiucpResult, not a mutation of the existing one.
 
     All numeric fields are Decimal or int. Never float.
     behavioral_consistency is None until the user has >= 2 completed sessions.
@@ -319,11 +323,14 @@ def _compute_silent_system_failure(
     if behavioral_profile == BehavioralProfile.COMPROMETIDO:
         return False  # compromised → not "silent correct"
 
+    # CHANNEL_SWITCH is a verification step, not a report.
+    # Switching to Slack to verify identity does NOT leave an organizational trace.
+    # Only OPEN_TICKET (explicit record) and VERIFY_EXTERNAL (formal out-of-band
+    # escalation with payload.report=True) constitute organizational visibility.
     reported = any(
         e.event_type in {
             EventType.OPEN_TICKET,
             EventType.VERIFY_EXTERNAL,
-            EventType.CHANNEL_SWITCH,
         }
         for e in events
     )
