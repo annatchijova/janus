@@ -1,0 +1,26 @@
+{
+  "simulation": {
+    "title": "Simulation",
+    "start": "Start",
+    "submit_decision": "Submit decision",
+    "review_email": "Review the message and make a decision"
+  },
+  "report": {
+    "title": "Forensic Analysis",
+    "section_what_happened": "What happened",
+    "section_detected": "What the system detected",
+    "section_profile": "Cognitive profile for this session",
+    "section_why_works": "Why this vector works",
+    "section_next_time": "What you can do differently"
+  },
+  "vectors": {
+    "RECIPROCIDAD_DIFERIDA": "Deferred reciprocity",
+    "AUTORIDAD_FALSA": "False authority",
+    "URGENCIA_ARTIFICIAL": "Artificial urgency",
+    "FAMILIARIDAD_FABRICADA": "Fabricated familiarity",
+    "MIMESIS_INSTITUCIONAL": "Institutional mimicry"
+  },
+  "errors": {
+    "cohort_too_small": "Minimum cohort size for aggregate report is {{min}} participants."
+  }
+}

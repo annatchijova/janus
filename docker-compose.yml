@@ -1,0 +1,54 @@
+services:
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: janus
+      POSTGRES_USER: janus
+      POSTGRES_PASSWORD: janus_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U janus"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  posthog:
+    image: posthog/posthog:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://janus:janus_dev@db:5432/janus
+      SECRET_KEY: posthog_dev_secret_not_for_production
+      DISABLE_SECURE_SSL_REDIRECT: "true"
+      IS_BEHIND_PROXY: "false"
+    ports:
+      - "8001:8000"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      JANUS_DATABASE_URL: postgresql+asyncpg://janus:janus_dev@db:5432/janus
+      JANUS_LLM_BACKEND: ollama
+      JANUS_OLLAMA_MODEL: hermes3:8b
+      JANUS_POSTHOG_KEY: dev_placeholder
+      JANUS_POSTHOG_HOST: http://posthog:8000
+      JANUS_ENV: development
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./cases:/cases:ro
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  postgres_data:

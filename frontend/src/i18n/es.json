@@ -1,0 +1,26 @@
+{
+  "simulation": {
+    "title": "Simulación",
+    "start": "Comenzar",
+    "submit_decision": "Enviar decisión",
+    "review_email": "Revisá el mensaje y tomá una decisión"
+  },
+  "report": {
+    "title": "Análisis Forense",
+    "section_what_happened": "Qué pasó",
+    "section_detected": "Qué detectó el sistema",
+    "section_profile": "Perfil cognitivo de esta sesión",
+    "section_why_works": "Por qué funciona este vector",
+    "section_next_time": "Qué podés hacer diferente"
+  },
+  "vectors": {
+    "RECIPROCIDAD_DIFERIDA": "Reciprocidad diferida",
+    "AUTORIDAD_FALSA": "Autoridad falsa",
+    "URGENCIA_ARTIFICIAL": "Urgencia artificial",
+    "FAMILIARIDAD_FABRICADA": "Familiaridad fabricada",
+    "MIMESIS_INSTITUCIONAL": "Mimesis institucional"
+  },
+  "errors": {
+    "cohort_too_small": "La cohorte mínima para reporte agregado es de {{min}} participantes."
+  }
+}
