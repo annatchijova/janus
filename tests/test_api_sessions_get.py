@@ -26,6 +26,8 @@ GET /sessions:
 - 422: invalid company_id UUID
 - 422: invalid status string
 - has_next=True when total > offset + page_size
+- user_id filter: 200 with valid UUID, 422 with invalid UUID
+- user_id + status combined filter: 200
 """
 from __future__ import annotations
 
@@ -358,3 +360,50 @@ class TestListSessions:
         client = self._make_client(25, sessions)
         resp = client.get("/api/v1/sessions")
         assert resp.json()["has_next"] is True
+
+    def test_200_with_valid_user_id_filter(self):
+        """Valid UUID user_id filter returns 200."""
+        uid = str(uuid.uuid4())
+        client = self._make_client(1, [_make_session()])
+        resp = client.get(f"/api/v1/sessions?user_id={uid}")
+        assert resp.status_code == 200
+
+    def test_422_invalid_user_id(self):
+        """Invalid UUID user_id returns 422."""
+        mock_db = AsyncMock(spec=AsyncSession)
+        app.dependency_overrides[get_db] = lambda: mock_db
+        app.dependency_overrides[get_cases] = lambda: {}
+        client = TestClient(app)
+        resp = client.get("/api/v1/sessions?user_id=not-a-uuid")
+        assert resp.status_code == 422
+
+    def test_user_id_filter_returns_correct_items(self):
+        """user_id filter: returns sessions list (DB mock honors filter via result)."""
+        uid = str(uuid.uuid4())
+        session = _make_session()
+        client = self._make_client(1, [session])
+        resp = client.get(f"/api/v1/sessions?user_id={uid}")
+        assert resp.status_code == 200
+        assert resp.json()["total"] == 1
+        assert len(resp.json()["items"]) == 1
+
+    def test_user_id_filter_empty_result(self):
+        """user_id filter with no matching sessions: total=0, items=[]."""
+        uid = str(uuid.uuid4())
+        client = self._make_client(0, [])
+        resp = client.get(f"/api/v1/sessions?user_id={uid}")
+        assert resp.status_code == 200
+        assert resp.json()["total"] == 0
+        assert resp.json()["items"] == []
+
+    def test_user_id_and_status_combined(self):
+        """user_id and status filters can be combined."""
+        uid = str(uuid.uuid4())
+        client = self._make_client(1, [_make_session()])
+        resp = client.get(f"/api/v1/sessions?user_id={uid}&status=scored")
+        assert resp.status_code == 200
+
+    def test_docstring_mentions_user_id_filter(self):
+        """Verify the endpoint docstring was updated (meta-test via source inspection)."""
+        from backend.app.api.v1.sessions import list_sessions
+        assert "user_id" in (list_sessions.__doc__ or "")

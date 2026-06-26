@@ -45,6 +45,7 @@ class CaseSimulation(BaseModel):
 
 class CaseBranch(BaseModel):
     """One branch in the decision tree — scored outcomes."""
+    trigger: str          # button code that routes to this branch
     behavioral_profile: str
     action_safety: int
     gap: str | None
@@ -107,18 +108,21 @@ class SessionCreateRequest(BaseModel):
     """
     Input to POST /api/v1/sessions.
 
-    Determinism contract: same (case_id, decision_path, events, prior_consistency)
-    always produces the same trace_hash. The session_id changes per request but
-    the scoring output does not.
+    Determinism contract: same (case_id, decision_path, events) + same DB history
+    always produces the same trace_hash and DIUCP score. The session_id changes
+    per request but the trace_hash over inputs does not.
+
+    behavioral_consistency is NOT accepted from the client — it is derived from
+    the user's prior scored sessions in the DB (Fase 4-A.3). Clients that
+    previously supplied prior_consistency must remove that field.
 
     decision_path: the branch key the participant submitted (e.g. "A", "B", "NONE").
     Validated against the case's decision_tree at request time.
     """
-    case_id: str
-    user_id: str
-    decision_path: str
+    case_id: str = Field(min_length=1, max_length=64, pattern=r'^[A-Za-z0-9._-]+$')
+    user_id: str = Field(pattern=r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+    decision_path: str = Field(min_length=1, max_length=8)
     events: list[RawEventIn] = Field(default_factory=list)
-    prior_consistency: str | None = None   # Decimal as string; None = first session
 
 
 class DiucpAxes(BaseModel):
@@ -273,6 +277,25 @@ class HashVerification(BaseModel):
     matches: bool         # True = determinism confirmed
 
 
+class ConfigVerification(BaseModel):
+    """
+    Config parameter verification during replay.
+
+    Compares the config_hash stored at session creation time against the
+    config_hash that would be produced by the current engine settings.
+
+    matches=True: same weights, thresholds, and noise params were in effect.
+    matches=False: parameters changed since the original session. The score
+        from replay may differ from the original even with the same events,
+        because the weight_set was different.
+    stored_config_hash=None: session was created before Fase 4-A.2 (pre-migration).
+        Verification cannot be performed. This is a known limitation, not an error.
+    """
+    stored_config_hash: str | None   # config_hash from original session (None = legacy)
+    current_config_hash: str         # config_hash of the currently running engine
+    matches: bool | None             # None when stored_config_hash is None (unverifiable)
+
+
 class ReplayResponse(BaseModel):
     """
     Output of POST /api/v1/sessions/{id}/replay.
@@ -285,10 +308,14 @@ class ReplayResponse(BaseModel):
     trace: to_audit_dict() output (full DecisionTrace serialization).
     explanation_trace: structured ExplanationTrace (axis breakdown, event attribution,
                        counterfactuals). No LLM. Deterministic.
+    config_verification: compares stored config_hash vs current engine config_hash.
+        A mismatch means parameters changed — the score may legitimately differ
+        from the original. See ConfigVerification docstring.
     """
     session_id: str
     original_trace_hash: str
     hash_verification: HashVerification
+    config_verification: ConfigVerification
     is_deterministic: bool
     replay_engine_version: str
     trace: dict[str, Any]            # DecisionTrace.to_audit_dict()
@@ -343,3 +370,137 @@ class ReportResponse(BaseModel):
     behavioral_profile: str
     diucp_summary: DiucpSummary
     system_notes: SystemNotes
+
+
+# ---------------------------------------------------------------------------
+# GET /api/v1/users/{user_id}/profile
+# ---------------------------------------------------------------------------
+
+class DiucpTrendEntry(BaseModel):
+    """One data point in the user's DIUCP history."""
+    session_id: str
+    case_id: str
+    diucp: str          # Decimal as string
+    risk_tier: str      # RiskTier value
+    started_at: str     # ISO 8601
+
+
+class UserProfileResponse(BaseModel):
+    """
+    Output of GET /api/v1/users/{user_id}/profile.
+
+    Individual-level behavioral analytics — the per-user counterpart to
+    GET /companies/{id}/insights.
+
+    behavioral_consistency: current value derived from the last
+    N_SESSIONS_WINDOW scored sessions. None if fewer than 2 sessions.
+    This is the same value that is stored in session.behavioral_consistency
+    when a NEW session is scored — i.e., consistency as it stands NOW,
+    not as it was at the time of any specific session.
+
+    diucp_trend: ordered chronologically (oldest → newest), capped at
+    N_SESSIONS_WINDOW entries. Use for sparkline / progress charts.
+
+    All Decimal values serialized as strings. No floats.
+    """
+    user_id: str
+    total_sessions: int                       # total scored sessions ever
+    avg_diucp: str                            # Decimal string, or "N/A" if 0 sessions
+    behavioral_consistency: str | None        # Decimal string, or None (< 2 sessions)
+    risk_tier_distribution: dict[str, int]    # tier_value → count
+    behavioral_profile_distribution: dict[str, int]  # profile_value → count
+    diucp_trend: list[DiucpTrendEntry]        # chronological, last N sessions
+    silent_system_failure_rate: str           # Decimal string
+
+
+# ---------------------------------------------------------------------------
+# GET /api/v1/config
+# ---------------------------------------------------------------------------
+
+class ConfigResponse(BaseModel):
+    """
+    Output of GET /api/v1/config.
+
+    The active engine configuration — scoring parameters currently in effect.
+    config_hash is the SHA-256 fingerprint of all parameters below.
+    It must equal the config_hash stored in sessions scored with this engine.
+
+    All Decimal values serialized as strings. No floats.
+    """
+    engine_version: str             # DIUCP_SPEC_VERSION (e.g. "1.0.0")
+    config_version: str             # DiucpConfigV1 schema version (e.g. "1.0.0")
+    config_hash: str                # SHA-256 of canonical parameter JSON (64 hex chars)
+    weights: dict[str, Any]           # w_verification, w_action_safety, w_context, w_consistency, calibration_id
+    risk_tier_thresholds: dict[str, Any]  # resilient, observant, uncertain (Decimal strings)
+    noise_model: dict[str, Any]       # min_events_high_confidence, invalid_rate_high_threshold
+    consistency_model: dict[str, Any] # reference_std (Decimal string)
+
+
+# ---------------------------------------------------------------------------
+# GET /api/v1/sessions/{id}/bundle
+# ---------------------------------------------------------------------------
+
+class BundleEventRecord(BaseModel):
+    """One canonical event in the sealed bundle."""
+    event_type: str
+    offset_ms: int
+    payload: dict[str, Any]
+
+
+class BundleSessionInfo(BaseModel):
+    """
+    Session identity and audit chain fields included in the bundle.
+
+    This is the chain-of-custody anchor — every field here is reproduced
+    verbatim from the session record and covered by bundle_hash.
+    """
+    session_id: str
+    case_id: str
+    case_hash: str          # SHA-256 of case JSON at scoring time
+    status: str
+    decision_path: str
+    started_at: str         # ISO 8601
+    completed_at: str | None
+    engine_version: str | None
+    trace_hash: str | None  # SHA-256 of events + case + engine (from DecisionTrace)
+    config_hash: str | None # SHA-256 of DiucpConfigV1 params at scoring time
+
+
+class BundleResponse(BaseModel):
+    """
+    Output of GET /api/v1/sessions/{id}/bundle.
+
+    A sealed, self-contained reproducibility package for one session.
+    Designed to be exported to disk and verified offline — no live system
+    access required after export.
+
+    bundle_hash: SHA-256 of the canonical bundle content (session identity,
+        events, scoring output). Covers everything an auditor needs to verify
+        the score is deterministic. Does NOT cover the explanation (derived)
+        or bundle metadata (bundle_id, bundle_created_at).
+
+    Verification protocol:
+      1. Check bundle_hash against the content fields.
+      2. Check session.trace_hash matches DecisionTrace.build() with the stored events.
+      3. Check session.config_hash matches the engine's current DiucpConfigV1.
+      4. Check scoring.axis_values.diucp matches the formula.
+
+    scoring: full DecisionTrace.to_audit_dict() — includes axis_values, telemetry,
+        derived_states, and the trace_hash.
+    explanation: ExplanationTrace.to_dict() — deterministic breakdown of how each
+        event contributed to each axis. No LLM.
+    config_audit: DiucpConfigV1.to_audit_dict() for the currently running engine.
+        Compare config_audit.config_hash against session.config_hash to verify
+        parameter stability.
+    """
+    bundle_id: str          # UUID of this export (new per request — not part of hash)
+    bundle_version: str     # Bundle schema version: "1.0.0"
+    bundle_created_at: str  # ISO 8601 of when this bundle was generated
+
+    bundle_hash: str        # SHA-256 of canonical content (see docstring)
+
+    session: BundleSessionInfo
+    events: list[BundleEventRecord]
+    scoring: dict[str, Any]       # DecisionTrace.to_audit_dict()
+    explanation: dict[str, Any]   # ExplanationTrace.to_dict()
+    config_audit: dict[str, Any]  # DiucpConfigV1.to_audit_dict() (current engine)

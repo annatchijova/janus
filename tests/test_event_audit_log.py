@@ -97,10 +97,28 @@ FIXTURE_REGISTRY = {"JAN-TEST": FIXTURE_CASE}
 
 
 def _make_mock_db() -> AsyncMock:
-    """Returns an async mock for AsyncSession with tracked add() calls."""
+    """
+    Returns an async mock for AsyncSession with tracked add() calls.
+
+    The sessions POST endpoint now makes one DB read before persisting (Fase 4-A.3):
+      SELECT diucp FROM simulation_sessions WHERE user_id=... (prior sessions query)
+    Returns empty list → no prior sessions → behavioral_consistency=None.
+    """
     mock_db = AsyncMock()
     mock_db.add = MagicMock()
     mock_db.commit = AsyncMock()
+    mock_db.flush = AsyncMock()
+
+    # begin_nested() returns an async context manager (savepoint)
+    mock_nested = AsyncMock()
+    mock_nested.__aenter__ = AsyncMock(return_value=None)
+    mock_nested.__aexit__ = AsyncMock(return_value=False)
+    mock_db.begin_nested = MagicMock(return_value=mock_nested)
+
+    prior_result = MagicMock()
+    prior_result.scalars.return_value.all.return_value = []
+    mock_db.execute = AsyncMock(return_value=prior_result)
+
     return mock_db
 
 

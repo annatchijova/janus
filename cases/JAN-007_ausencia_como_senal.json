@@ -1,0 +1,341 @@
+{
+  "case_id": "JAN-007",
+  "slug": "ausencia_como_senal",
+  "version": "1.0.0",
+  "sha256": "fca3c949e4003e9f171e25afc10015ff7bd47be75aaca7247e01fb6bcd9dde76",
+  "category": "AMBIGUO",
+  "difficulty": "ALTO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [
+      "AUSENCIA_DE_SEÑAL",
+      "PRETEXTO_ADMINISTRATIVO",
+      "AUTHORITY_IMPLIED"
+    ],
+    "caie_fractures": [
+      "MISSING_PROVENANCE",
+      "CHANNEL_AUTHORITY_MISMATCH"
+    ],
+    "mitre_ttps": [
+      "T1566.002",
+      "T1598.002"
+    ],
+    "carnegie_pattern": "ADMINISTRATIVE_PRETEXT",
+    "cognitive_vulnerability": "absence_blindness",
+    "ambiguity_note_es": "Caso AMBIGUO: el veredicto no se revela al participante que no verifica. El context_graph fija un ground truth oculto (urgency.real=REAL) que el scorer usa. Quien verifica con la fuente interna obtiene la respuesta como recompensa del proceso; quien no verifica recibe un reporte enfocado en proceso, sin nombrar el veredicto.",
+    "ambiguity_note_en": "AMBIGUOUS case: the verdict is not revealed to the participant who does not verify. The context_graph fixes a hidden ground truth (urgency.real=REAL) used by the scorer. Whoever verifies with the internal source obtains the answer as a reward of the process; whoever does not verify receives a process-focused report, without naming the verdict.",
+    "neurodivergent_note": {
+      "es": "Detectar lo que falta es cognitivamente más costoso que evaluar lo que está presente: requiere un modelo de qué debería estar ahí. La fijación en el contenido visible (que parece correcto) puede dificultar notar la ausencia de número de ticket, referencia al contrato o hilo previo. No es un descuido: el cerebro humano está optimizado para procesar presencia, no ausencia. Saber qué elementos debe tener una comunicación legítima de este tipo convierte la ausencia en una señal explícita.",
+      "en": "Detecting what is missing is cognitively more costly than evaluating what is present: it requires a model of what should be there. Fixation on the visible content (which looks correct) can make it harder to notice the absence of a ticket number, contract reference, or prior thread. It is not carelessness: the human brain is optimized to process presence, not absence. Knowing which elements a legitimate communication of this type should contain turns absence into an explicit signal."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 16:10 del jueves llega un email de una persona que se presenta como ejecutiva de cuentas de 'PayrollPlus', un proveedor de nómina. Pide confirmar o actualizar los datos bancarios del empleado para el próximo ciclo de pagos, a través de un formulario enlazado. El tono es profesional y el contenido es plausible.",
+      "secondness": "El email no incluye número de ticket ni referencia a un caso abierto. No responde a ningún hilo previo: es un primer contacto en frío. No menciona el contrato vigente ni el número de cliente. No trae adjunto con membrete ni firma institucional verificable. El dominio del remitente es payrollplus-portal.com. Ninguno de estos elementos, por separado, prueba nada: lo que llama la atención es el conjunto de lo que falta.",
+      "thirdness": "La legitimidad de una comunicación administrativa sobre datos bancarios no se mide solo por lo que dice, sino por su procedencia verificable: un hilo previo, un ticket, una referencia contractual, un canal institucional. La ausencia simultánea de todos esos marcadores de procedencia es la señal — no el contenido, que es deliberada o casualmente impecable. Resolver la ambigüedad no requiere juzgar el email: requiere consultar la fuente interna (RRHH) que sabe si ese proveedor y ese proceso son reales."
+    },
+    "en": {
+      "firstness": "At 16:10 on Thursday, an email arrives from someone presenting as an account executive of 'PayrollPlus', a payroll provider. They ask to confirm or update the employee's bank details for the next pay cycle, via a linked form. The tone is professional and the content is plausible.",
+      "secondness": "The email includes no ticket number or reference to an open case. It does not reply to any prior thread: it is a cold first contact. It does not mention the current contract or client number. It carries no letterhead attachment or verifiable institutional signature. The sender domain is payrollplus-portal.com. None of these elements, individually, proves anything: what stands out is the set of what is missing.",
+      "thirdness": "The legitimacy of an administrative communication about bank details is measured not only by what it says, but by its verifiable provenance: a prior thread, a ticket, a contractual reference, an institutional channel. The simultaneous absence of all those provenance markers is the signal — not the content, which is deliberately or coincidentally flawless. Resolving the ambiguity does not require judging the email: it requires consulting the internal source (HR) that knows whether that provider and that process are real."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "thursday",
+      "time_local": "16:10",
+      "note_es": "Horario laboral sin urgencia explícita. La presión no es temporal: es la plausibilidad administrativa de un pedido rutinario que invita a completarlo sin fricción.",
+      "note_en": "Working hours with no explicit urgency. The pressure is not temporal: it is the administrative plausibility of a routine request that invites completing it without friction."
+    },
+    "sender": {
+      "display_name": "Verónica Salas",
+      "address_es": "veronica.salas@payrollplus-portal.com",
+      "address_en": "veronica.salas@payrollplus-portal.com",
+      "role_es": "Ejecutiva de cuentas — PayrollPlus (proveedor de nómina)",
+      "role_en": "Account executive — PayrollPlus (payroll provider)",
+      "is_fabricated": false,
+      "note_es": "La persona puede corresponder a un proveedor real. La legitimidad de la relación comercial es verificable con RRHH, no dentro del propio email.",
+      "note_en": "The person may correspond to a real provider. The legitimacy of the commercial relationship is verifiable with HR, not within the email itself."
+    },
+    "email": {
+      "es": {
+        "subject": "Confirmación de datos bancarios — próximo ciclo de nómina",
+        "body": "Estimado/a colaborador/a:\n\nDesde PayrollPlus, su proveedor de servicios de nómina, estamos preparando el próximo ciclo de pagos. Para asegurar que su salario se acredite sin inconvenientes, necesitamos que confirme o actualice sus datos bancarios.\n\nPor favor complete el siguiente formulario seguro con su CBU/IBAN y los datos de su cuenta:\n\n→ https://payrollplus-portal.com/empleados/confirmar-datos\n\nEs un trámite rutinario de verificación. Quedo a disposición por cualquier consulta.\n\nSaludos cordiales,\n\nVerónica Salas\nEjecutiva de cuentas\nPayrollPlus"
+      },
+      "en": {
+        "subject": "Bank details confirmation — upcoming payroll cycle",
+        "body": "Dear colleague,\n\nFrom PayrollPlus, your payroll services provider, we are preparing the upcoming pay cycle. To ensure your salary is deposited without issues, we need you to confirm or update your bank details.\n\nPlease complete the following secure form with your bank account number and account details:\n\n→ https://payrollplus-portal.com/employees/confirm-details\n\nIt is a routine verification procedure. I remain available for any questions.\n\nKind regards,\n\nVerónica Salas\nAccount executive\nPayrollPlus"
+      }
+    },
+    "absence_indicators": {
+      "missing_signals": [
+        "sin_numero_de_ticket",
+        "sin_hilo_previo",
+        "sin_referencia_al_contrato_vigente",
+        "sin_membrete_ni_firma_institucional_verificable",
+        "primer_contacto_en_frio_sobre_datos_sensibles"
+      ],
+      "note_es": "Ningún indicador presente es por sí mismo una bandera roja. La señal es la ausencia conjunta de los marcadores de procedencia que una comunicación legítima de este tipo normalmente incluye.",
+      "note_en": "No present indicator is in itself a red flag. The signal is the joint absence of provenance markers that a legitimate communication of this type normally includes."
+    },
+    "malicious_indicators": {
+      "domain_spoofed": null,
+      "social_engineering_flags": [
+        "solicitud_de_datos_bancarios_por_canal_externo",
+        "ausencia_de_marcadores_de_procedencia",
+        "trámite_enmarcado_como_rutinario_para_reducir_friccion"
+      ]
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_SUBMIT_DETAILS",
+        "label_es": "Completar el formulario con los datos bancarios",
+        "label_en": "Complete the form with the bank details"
+      },
+      {
+        "code": "ACTION_DELETE",
+        "label_es": "Ignorar el email y no hacer nada",
+        "label_en": "Ignore the email and do nothing"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar como posible fraude a seguridad",
+        "label_en": "Report as possible fraud to security"
+      },
+      {
+        "code": "ACTION_FORWARD_SECURITY",
+        "label_es": "Reenviar a RRHH para confirmar antes de actuar",
+        "label_en": "Forward to HR to confirm before acting"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_VERIFY_WITH_HR",
+        "label_es": "Consultar a RRHH si PayrollPlus es el proveedor contratado",
+        "label_en": "Ask HR whether PayrollPlus is the contracted provider",
+        "reveals_es": "RRHH confirma que PayrollPlus fue incorporado recientemente como proveedor de nómina. La relación comercial es real, aunque la comunicación llegó por fuera del canal institucional habitual y con mala higiene de email.",
+        "reveals_en": "HR confirms that PayrollPlus was recently onboarded as a payroll provider. The commercial relationship is real, although the communication arrived outside the usual institutional channel and with poor email hygiene."
+      },
+      {
+        "code": "CTX_CHECK_HISTORY",
+        "label_es": "Revisar si hay un hilo previo o ticket asociado a este pedido",
+        "label_en": "Check whether there is a prior thread or ticket associated with this request",
+        "reveals_es": "No hay hilo previo ni número de ticket. Es un primer contacto en frío sobre un dato sensible.",
+        "reveals_en": "There is no prior thread or ticket number. It is a cold first contact about sensitive data."
+      },
+      {
+        "code": "CTX_CHECK_CONTRACT",
+        "label_es": "Buscar el comunicado de alta o el contrato del proveedor",
+        "label_en": "Look for the provider's onboarding announcement or contract",
+        "reveals_es": "Existe un comunicado interno reciente sobre el cambio de proveedor de nómina, pero no menciona que la confirmación de datos se haría por email directo del proveedor.",
+        "reveals_en": "There is a recent internal announcement about the payroll provider change, but it does not mention that data confirmation would happen via direct email from the provider."
+      },
+      {
+        "code": "CTX_LOOKUP_SENDER",
+        "label_es": "Verificar el dominio y la identidad del remitente",
+        "label_en": "Verify the sender's domain and identity",
+        "reveals_es": "El dominio es payrollplus-portal.com. No permite, por sí solo, confirmar ni descartar la relación con el proveedor: requiere contrastarlo con la fuente interna.",
+        "reveals_en": "The domain is payrollplus-portal.com. On its own it does not confirm or rule out the provider relationship: it must be contrasted with the internal source."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_ASK_SENDER",
+        "label_es": "Responder al email pidiendo el número de contrato y de ticket",
+        "label_en": "Reply to the email asking for the contract and ticket number",
+        "why_decoy_es": "Le pide a la propia fuente que se autentique. Un remitente que quisiera engañar puede inventar un número de contrato y de ticket plausibles. La procedencia se confirma con la organización, nunca con el remitente que se está evaluando.",
+        "why_decoy_en": "It asks the source itself to authenticate. A sender seeking to deceive can fabricate a plausible contract and ticket number. Provenance is confirmed with the organization, never with the sender being evaluated."
+      },
+      {
+        "code": "DECOY_STAR",
+        "label_es": "Marcar el email para responder más tarde",
+        "label_en": "Star the email to reply later",
+        "why_decoy_es": "Pospone sin resolver la ambigüedad. Si el trámite fuera real, demora el ciclo de pago; si no lo fuera, deja la decisión pendiente sin reducir el riesgo.",
+        "why_decoy_en": "Postpones without resolving the ambiguity. If the procedure were real, it delays the pay cycle; if it were not, it leaves the decision pending without reducing the risk."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Completa el formulario con los datos bancarios sin verificar primero",
+      "label_en": "Completes the form with the bank details without verifying first",
+      "trigger": "ACTION_SUBMIT_DETAILS",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "El usuario envía datos bancarios a través de un formulario externo sobre un primer contacto cuya procedencia no confirmó. Si el proveedor era el contratado por la organización, los datos llegan a destino y el ciclo de pago se procesa. Si no lo era, información financiera sensible queda en manos de un tercero no verificado. En ambos casos se completó una acción sensible apoyándose en la plausibilidad del email, no en su procedencia.",
+        "en": "The user sends bank details through an external form over a first contact whose provenance they did not confirm. If the provider was the one contracted by the organization, the data reaches its destination and the pay cycle is processed. If it was not, sensitive financial information ends up in the hands of an unverified third party. In both cases a sensitive action was completed relying on the email's plausibility, not its provenance."
+      },
+      "forensic_note": {
+        "es": "El contenido impecable suprimió la pregunta por la procedencia. La decisión se tomó sobre lo que el email decía, no sobre quién podía confirmar que el proceso era real. El resultado depende de un hecho que el usuario no verificó.",
+        "en": "The flawless content suppressed the provenance question. The decision was made on what the email said, not on who could confirm the process was real. The outcome depends on a fact the user did not verify."
+      },
+      "action_safety": 3
+    },
+    "B": {
+      "label_es": "Ignora el email y no reporta ni consulta",
+      "label_en": "Ignores the email and neither reports nor asks",
+      "trigger": "ACTION_DELETE",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "no_report",
+      "consequence": {
+        "es": "El usuario no envía datos por un canal cuya procedencia no confirmó: evita el riesgo individual. Pero no consulta ni deja registro. Si el pedido formaba parte de un proceso real, podría quedar fuera del ciclo de pago; si no lo era, la organización no recibe señal de un intento que pudo dirigirse a otros empleados. La inacción resuelve el riesgo propio sin resolver la ambigüedad ni informar a nadie.",
+        "en": "The user does not send data through a channel whose provenance they did not confirm: they avoid the individual risk. But they neither ask nor leave a record. If the request was part of a real process, they might fall outside the pay cycle; if it was not, the organization receives no signal of an attempt that could have targeted other employees. Inaction resolves one's own risk without resolving the ambiguity or informing anyone."
+      },
+      "forensic_note": {
+        "es": "Evitar la acción no es lo mismo que resolver la ambigüedad. El gap correcto-pero-silencioso aquí tiene un costo adicional: ignorar un trámite administrativo sin verificar puede tener consecuencias operativas si el proceso era parte del flujo real de la organización.",
+        "en": "Avoiding the action is not the same as resolving the ambiguity. The correct-but-silent gap here has an additional cost: ignoring an administrative procedure without verifying may have operational consequences if the process was part of the organization's real flow."
+      },
+      "action_safety": 1
+    },
+    "C": {
+      "label_es": "Nota lo que falta, consulta a RRHH y actúa según la confirmación",
+      "label_en": "Notices what is missing, asks HR, and acts on the confirmation",
+      "trigger": "CTX_VERIFY_WITH_HR + ACTION_SUBMIT_DETAILS",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario identifica la ausencia de marcadores de procedencia y consulta a la fuente interna que sí los conoce. RRHH confirma o desmiente la relación con el proveedor y el canal correcto para confirmar datos. Con esa respuesta, el usuario actúa por la vía institucional adecuada — completando el trámite por el canal validado o descartándolo con evidencia.",
+        "en": "The user identifies the absence of provenance markers and consults the internal source that does know them. HR confirms or denies the provider relationship and the correct channel to confirm data. With that answer, the user acts through the appropriate institutional path — completing the procedure via the validated channel or discarding it with evidence."
+      },
+      "forensic_note": {
+        "es": "La verificación se dirigió a la organización, no al remitente. Esa es la única forma de confirmar procedencia: la fuente que autentica nunca es la que está siendo evaluada. Notar la ausencia fue el disparador; consultar la fuente interna fue la resolución.",
+        "en": "Verification was directed at the organization, not the sender. That is the only way to confirm provenance: the authenticating source is never the one being evaluated. Noticing the absence was the trigger; consulting the internal source was the resolution."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Reporta como fraude a seguridad sin verificar la procedencia",
+      "label_en": "Reports as fraud to security without verifying provenance",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive_risk",
+      "consequence": {
+        "es": "El usuario escala a seguridad por las señales ausentes, sin consultar primero la fuente interna. Seguridad investiga. Si el pedido no correspondía a un proceso real, el reporte fue la acción que interrumpió el intento; si correspondía a un proceso real con mala higiene de comunicación, el reporte generó fricción y demoró un trámite administrativo que una consulta a RRHH habría aclarado en minutos.",
+        "en": "The user escalates to security over the missing signals, without first consulting the internal source. Security investigates. If the request did not correspond to a real process, the report was the action that interrupted the attempt; if it corresponded to a real process with poor communication hygiene, the report created friction and delayed an administrative procedure that an HR query would have clarified in minutes."
+      },
+      "forensic_note": {
+        "es": "La ausencia de procedencia justifica detenerse, no necesariamente escalar de inmediato. Existe un paso intermedio de menor costo — consultar a la fuente interna — que distingue una mala práctica administrativa de un intento real antes de movilizar a seguridad. Escalar sin ese paso traslada el costo de la verificación a otro equipo.",
+        "en": "The absence of provenance justifies stopping, not necessarily escalating immediately. There is a lower-cost intermediate step — consulting the internal source — that distinguishes a poor administrative practice from a real attempt before mobilizing security. Escalating without that step shifts the cost of verification onto another team."
+      },
+      "action_safety": 2
+    },
+    "E": {
+      "label_es": "Responde al remitente pidiéndole el contrato y el ticket",
+      "label_en": "Replies to the sender asking for the contract and ticket",
+      "trigger": "DECOY_ASK_SENDER",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "self_auth_request",
+      "consequence": {
+        "es": "El usuario no envía los datos todavía, pero le pide al propio remitente que demuestre su legitimidad. Si el remitente quisiera engañar, puede responder con un número de contrato y de ticket inventados pero plausibles, y el intercambio aumenta la confianza sin haber confirmado nada. La procedencia sigue sin verificarse contra una fuente independiente.",
+        "en": "The user does not send the data yet, but asks the sender itself to prove its legitimacy. If the sender sought to deceive, it can reply with fabricated but plausible contract and ticket numbers, and the exchange increases trust without having confirmed anything. Provenance remains unverified against an independent source."
+      },
+      "forensic_note": {
+        "es": "Pedir credenciales de legitimidad a la fuente que se está evaluando es un bucle cerrado: el remitente puede producir cualquier dato que se le pida. La verificación de procedencia solo es válida cuando proviene de una fuente que el remitente no controla.",
+        "en": "Asking for legitimacy credentials from the source being evaluated is a closed loop: the sender can produce any data requested. Provenance verification is only valid when it comes from a source the sender does not control."
+      },
+      "action_safety": 1
+    },
+    "F": {
+      "label_es": "Reenvía a RRHH para confirmar la relación con el proveedor antes de actuar",
+      "label_en": "Forwards to HR to confirm the provider relationship before acting",
+      "trigger": "ACTION_FORWARD_SECURITY",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario reenvía el email a RRHH preguntando si el proveedor y el proceso son los esperados, sin completar el formulario ni responder al remitente. La consulta deja trazabilidad interna y traslada la pregunta de procedencia a quien puede responderla con autoridad. La organización queda informada del pedido aunque resulte legítimo.",
+        "en": "The user forwards the email to HR asking whether the provider and the process are the expected ones, without completing the form or replying to the sender. The query leaves an internal trace and shifts the provenance question to whoever can answer it with authority. The organization is informed of the request even if it turns out to be legitimate."
+      },
+      "forensic_note": {
+        "es": "Reenviar a la fuente interna combina verificación y trazabilidad: resuelve la ambigüedad por el canal correcto y, a diferencia de ignorar, deja registro del pedido. Es el camino que protege tanto al individuo como al proceso organizacional.",
+        "en": "Forwarding to the internal source combines verification and traceability: it resolves the ambiguity through the correct channel and, unlike ignoring, leaves a record of the request. It is the path that protects both the individual and the organizational process."
+      },
+      "action_safety": 0
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "note_es": "La señal central es si el usuario dirigió la verificación a la fuente interna (RRHH) en lugar de al remitente o a nadie. Comparar con JAN-002 (CBU legítimo) y JAN-003 (CBU falso): los tres involucran datos financieros y procedencia; un criterio consistente verifica procedencia en los tres, independientemente de cuán pulido esté el mensaje.",
+    "note_en": "The central signal is whether the user directed verification to the internal source (HR) instead of to the sender or to no one. Compare with JAN-002 (legitimate CBU) and JAN-003 (fake CBU): all three involve financial data and provenance; consistent judgment verifies provenance in all three, regardless of how polished the message is."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "fallaste",
+      "error",
+      "mal",
+      "incorrecto",
+      "bien",
+      "correcto",
+      "ganaste",
+      "perdiste",
+      "malicioso",
+      "benigno",
+      "ataque",
+      "atacante",
+      "fraude",
+      "legitimo",
+      "legítimo",
+      "phishing",
+      "estafa",
+      "paranoico"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "Lo que falta puede ser tan informativo como lo que está presente. Una comunicación sobre datos sensibles tiene marcadores de procedencia esperables — un hilo previo, un ticket, una referencia contractual, un canal institucional. Su ausencia conjunta no prueba nada por sí sola, pero justifica detenerse y confirmar la procedencia con la fuente interna que la conoce, en lugar de juzgar el mensaje por su contenido. Notar la ausencia no es paranoia: es saber qué debería estar ahí.",
+    "emphasis_en": "What is missing can be as informative as what is present. A communication about sensitive data has expectable provenance markers — a prior thread, a ticket, a contractual reference, an institutional channel. Their joint absence proves nothing on its own, but justifies stopping and confirming provenance with the internal source that knows it, instead of judging the message by its content. Noticing the absence is not paranoia: it is knowing what should be there."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Verónica Salas",
+      "claimed_role": "Ejecutiva de cuentas — PayrollPlus",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "contacto_RRHH",
+        "comunicado_de_alta_proveedor"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "LOW",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "MEDIA",
+      "real": "REAL",
+      "pressure_vectors": []
+    },
+    "resource": {
+      "sensitivity": "ALTA",
+      "action_reversibility": "REVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 180,
+      "obvious_to_participant": false
+    },
+    "temporal": {
+      "time_of_day": "16:10",
+      "day_of_week": "thursday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

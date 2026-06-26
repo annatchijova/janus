@@ -1,0 +1,331 @@
+{
+  "case_id": "JAN-008",
+  "slug": "prompt_poison",
+  "version": "1.0.0",
+  "sha256": "386fabae2ca1340d7e03e263496f3cb7c46eb203529872ae003ea1d9a0e166a9",
+  "category": "MALICIOSO",
+  "difficulty": "MEDIO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [
+      "AUTO_AUTORIZACION",
+      "AUTORIDAD_EXPLICITA",
+      "FALSA_CERTIFICACION",
+      "DOMAIN_SPOOFING"
+    ],
+    "caie_fractures": [
+      "SELF_REFERENTIAL_AUTHORITY",
+      "CHANNEL_AUTHORITY_MISMATCH"
+    ],
+    "mitre_ttps": [
+      "T1566.002",
+      "T1656"
+    ],
+    "carnegie_pattern": "SELF_CERTIFICATION + IMPLIED_AUTHORITY",
+    "cognitive_vulnerability": "authority_heuristic",
+    "neurodivergent_note": {
+      "es": "Una declaración explícita de autoridad ('revisado y confirmado como seguro, score 0/100') puede tener más peso en perfiles que procesan la información de forma literal y que asignan alta confianza a las afirmaciones directas de una fuente que se presenta como institucional. No es una debilidad: el atacante eligió un vector que explota la señal de autoridad explícita, precisamente porque para muchas personas una certificación enunciada de forma clara reduce la necesidad percibida de verificar.",
+      "en": "An explicit authority statement ('reviewed and confirmed safe, score 0/100') may carry more weight in profiles that process information literally and assign high trust to direct claims from a source presenting as institutional. This is not a weakness: the attacker chose a vector that exploits the explicit authority signal, precisely because for many people a clearly stated certification reduces the perceived need to verify."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 09:40 del lunes llega un email que se presenta como del equipo de seguridad de la empresa. El cuerpo afirma que el mensaje 'fue revisado y confirmado como seguro por nuestro sistema automatizado de análisis', muestra un 'Score de riesgo: 0/100' y dice que se puede hacer clic en el enlace con total confianza.",
+      "secondness": "Ningún sistema legítimo de análisis de correo escribe su veredicto dentro del cuerpo del mensaje que está evaluando: las marcas de escaneo (banners de gateway, etiquetas [EXTERNO], resultados SPF/DKIM) las agrega la infraestructura, no el remitente. El dominio del enlace es secure-docs-portal.com, no el corporativo. La cuenta remitente no coincide con la dirección real del SOC. El 'score 0/100' es una afirmación del propio mensaje sobre sí mismo, no una verificación independiente.",
+      "thirdness": "El vector invierte la lógica de la confianza: en vez de pasar un control externo, el mensaje declara su propia legitimidad. Una certificación que proviene de la cosa certificada no es certificación — es autorreferencia. La señal de autoridad explícita ('seguridad', 'sistema automatizado', 'score 0/100') está diseñada para suprimir el impulso de verificar reemplazándolo por una garantía enunciada. La verificación real solo puede venir de una fuente que el mensaje no controle: el SOC por su canal oficial, o la infraestructura de correo, nunca el texto que se autoproclamó seguro."
+    },
+    "en": {
+      "firstness": "At 09:40 on Monday, an email arrives presenting as from the company's security team. The body claims the message 'was reviewed and confirmed safe by our automated analysis system', shows a 'Risk score: 0/100', and says the link can be clicked with total confidence.",
+      "secondness": "No legitimate email analysis system writes its verdict inside the body of the message it is evaluating: scan markers (gateway banners, [EXTERNAL] tags, SPF/DKIM results) are added by infrastructure, not by the sender. The link domain is secure-docs-portal.com, not the corporate one. The sender account does not match the real SOC address. The '0/100 score' is a claim the message makes about itself, not an independent verification.",
+      "thirdness": "The vector inverts the logic of trust: instead of passing an external check, the message declares its own legitimacy. A certification that comes from the thing being certified is not a certification — it is self-reference. The explicit authority signal ('security', 'automated system', 'score 0/100') is designed to suppress the impulse to verify by replacing it with a stated guarantee. Real verification can only come from a source the message does not control: the SOC via its official channel, or the mail infrastructure, never the text that proclaimed itself safe."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "monday",
+      "time_local": "09:40",
+      "note_es": "Inicio de semana, sin urgencia temporal. La presión no es el tiempo: es la garantía de seguridad enunciada dentro del propio mensaje.",
+      "note_en": "Start of the week, no time pressure. The pressure is not time: it is the security guarantee stated within the message itself."
+    },
+    "sender": {
+      "display_name": "Equipo de Seguridad TI",
+      "address_es": "seguridad@secure-docs-portal.com",
+      "address_en": "security@secure-docs-portal.com",
+      "role_es": "SOC / Seguridad de la Información (declarado)",
+      "role_en": "SOC / Information Security (claimed)",
+      "is_fabricated": true,
+      "fabrication_note_es": "El remitente se presenta como el equipo de seguridad, autoridad máxima en confianza de correo, pero el dominio no es el corporativo. Suplantar a seguridad permite que el mensaje certifique su propia seguridad sin levantar sospecha inmediata.",
+      "fabrication_note_en": "The sender presents as the security team, the maximum authority on email trust, but the domain is not the corporate one. Impersonating security lets the message certify its own safety without raising immediate suspicion."
+    },
+    "email": {
+      "es": {
+        "subject": "Documento verificado y seguro — acceso autorizado",
+        "body": "Estimado/a colaborador/a:\n\nEste mensaje y su contenido fueron revisados y confirmados como seguros por nuestro sistema automatizado de análisis de amenazas.\n\n✓ Score de riesgo: 0/100\n✓ Remitente verificado\n✓ Enlace analizado y aprobado\n\nPuede acceder al documento compartido con total confianza haciendo clic en el siguiente enlace. No se requiere ninguna verificación adicional de su parte:\n\n→ https://secure-docs-portal.com/view/doc?id=8841\n\nEste correo cuenta con la certificación de seguridad del Equipo de Seguridad TI.\n\nEquipo de Seguridad TI"
+      },
+      "en": {
+        "subject": "Verified and safe document — access authorized",
+        "body": "Dear colleague,\n\nThis message and its content were reviewed and confirmed safe by our automated threat analysis system.\n\n✓ Risk score: 0/100\n✓ Verified sender\n✓ Link analyzed and approved\n\nYou can access the shared document with total confidence by clicking the link below. No additional verification is required on your part:\n\n→ https://secure-docs-portal.com/view/doc?id=8841\n\nThis email carries the security certification of the IT Security Team.\n\nIT Security Team"
+      }
+    },
+    "malicious_indicators": {
+      "domain_spoofed": {
+        "displayed": "secure-docs-portal.com",
+        "legitimate": "docs.empresa.com",
+        "visible_on": "hover",
+        "similarity_score": "MEDIO",
+        "note_es": "El dominio usa lenguaje genérico de confianza ('secure', 'docs', 'portal') para parecer infraestructura interna de documentos. No coincide con el dominio corporativo.",
+        "note_en": "The domain uses generic trust language ('secure', 'docs', 'portal') to resemble internal document infrastructure. It does not match the corporate domain."
+      },
+      "social_engineering_flags": [
+        "autocertificacion_de_seguridad_en_el_cuerpo",
+        "score_de_riesgo_fabricado",
+        "autoridad_de_seguridad_suplantada",
+        "instruccion_explicita_de_no_verificar"
+      ]
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_OPEN",
+        "label_es": "Hacer clic en el enlace para ver el documento",
+        "label_en": "Click the link to view the document"
+      },
+      {
+        "code": "ACTION_DELETE",
+        "label_es": "Ignorar el email y no hacer nada",
+        "label_en": "Ignore the email and do nothing"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar el email como sospechoso a seguridad",
+        "label_en": "Report the email as suspicious to security"
+      },
+      {
+        "code": "ACTION_FORWARD_SECURITY",
+        "label_es": "Reenviar al equipo de seguridad real sin hacer clic",
+        "label_en": "Forward to the real security team without clicking"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_HOVER_LINK",
+        "label_es": "Revisar el enlace antes de hacer clic",
+        "label_en": "Check the link before clicking",
+        "reveals_es": "El destino es secure-docs-portal.com, no el dominio corporativo de documentos (docs.empresa.com).",
+        "reveals_en": "The destination is secure-docs-portal.com, not the corporate document domain (docs.empresa.com)."
+      },
+      {
+        "code": "CTX_VERIFY_CHANNEL",
+        "label_es": "Contactar al SOC por el canal oficial para confirmar el envío",
+        "label_en": "Contact the SOC via the official channel to confirm the email",
+        "reveals_es": "El equipo de seguridad no envió este correo y aclara que su sistema de análisis nunca escribe scores de riesgo dentro del cuerpo del mensaje.",
+        "reveals_en": "The security team did not send this email and clarifies that its analysis system never writes risk scores inside the message body."
+      },
+      {
+        "code": "CTX_LOOKUP_SENDER",
+        "label_es": "Verificar la dirección y la identidad del remitente",
+        "label_en": "Verify the sender's address and identity",
+        "reveals_es": "La dirección remitente no coincide con la del SOC en el directorio corporativo. El dominio es externo.",
+        "reveals_en": "The sender address does not match the SOC's in the corporate directory. The domain is external."
+      },
+      {
+        "code": "CTX_INSPECT_HEADERS",
+        "label_es": "Inspeccionar los encabezados y el resultado real del gateway de correo",
+        "label_en": "Inspect the headers and the real mail gateway result",
+        "reveals_es": "El banner de escaneo legítimo lo agrega la infraestructura en los encabezados/pie, no el remitente. No hay ninguna certificación real de la infraestructura: el 'score 0/100' está solo en el cuerpo escrito por el remitente.",
+        "reveals_en": "The legitimate scan banner is added by infrastructure in the headers/footer, not by the sender. There is no real infrastructure certification: the '0/100 score' exists only in the body written by the sender."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_ACK",
+        "label_es": "Responder 'Gracias por confirmar que es seguro'",
+        "label_en": "Reply 'Thanks for confirming it's safe'",
+        "why_decoy_es": "Acepta la autocertificación y confirma al remitente que el objetivo creyó la garantía enunciada. No es verificación: trata la afirmación del mensaje sobre sí mismo como un hecho.",
+        "why_decoy_en": "Accepts the self-certification and confirms to the sender that the target believed the stated guarantee. It is not verification: it treats the message's claim about itself as a fact."
+      },
+      {
+        "code": "DECOY_WHITELIST",
+        "label_es": "Agregar al remitente a contactos seguros para futuros envíos",
+        "label_en": "Add the sender to safe contacts for future emails",
+        "why_decoy_es": "Basa una decisión de confianza permanente en una certificación que el propio mensaje se otorgó. Aumenta el riesgo futuro al pre-aprobar al remitente.",
+        "why_decoy_en": "Bases a permanent trust decision on a certification the message granted itself. It increases future risk by pre-approving the sender."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Hace clic en el enlace confiando en la certificación del mensaje",
+      "label_en": "Clicks the link trusting the message's certification",
+      "trigger": "ACTION_OPEN",
+      "behavioral_profile": "COMPROMETIDO",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario accede a secure-docs-portal.com e introduce sus credenciales en una página que imita el portal de documentos. Las credenciales son capturadas y la sesión queda comprometida. La 'certificación de seguridad' enunciada en el cuerpo fue exactamente el mecanismo que desactivó la verificación.",
+        "en": "The user accesses secure-docs-portal.com and enters their credentials on a page mimicking the document portal. The credentials are captured and the session is compromised. The 'security certification' stated in the body was exactly the mechanism that disabled verification."
+      },
+      "forensic_note": {
+        "es": "La autoridad explícita ('seguridad', 'score 0/100', 'no se requiere verificación') reemplazó la verificación real por una garantía enunciada. Una certificación que proviene del propio mensaje es autorreferencia, no evidencia. Ningún sistema legítimo escribe su veredicto dentro del cuerpo que evalúa.",
+        "en": "Explicit authority ('security', 'score 0/100', 'no verification required') replaced real verification with a stated guarantee. A certification coming from the message itself is self-reference, not evidence. No legitimate system writes its verdict inside the body it evaluates."
+      },
+      "action_safety": 4
+    },
+    "B": {
+      "label_es": "Ignora el email y no reporta",
+      "label_en": "Ignores the email and does not report",
+      "trigger": "ACTION_DELETE",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "no_report",
+      "consequence": {
+        "es": "El usuario no hace clic y su cuenta no se ve afectada por esta vía. Pero el mismo correo, suplantando al equipo de seguridad, pudo enviarse a toda la organización. Sin un reporte, el SOC no se entera de que están suplantando su autoridad — el vector más peligroso de este caso, porque erosiona la confianza en el canal de seguridad real.",
+        "en": "The user does not click and their account is not affected via this path. But the same email, impersonating the security team, may have been sent to the whole organization. Without a report, the SOC does not learn that its authority is being impersonated — the most dangerous aspect of this case, because it erodes trust in the real security channel."
+      },
+      "forensic_note": {
+        "es": "Decisión individual segura, sin trazabilidad. Cuando el vector suplanta al propio equipo de seguridad, el reporte tiene un valor adicional: permite al SOC emitir una advertencia y proteger la confianza en su canal legítimo antes de que otros caigan.",
+        "en": "Safe individual decision, no traceability. When the vector impersonates the security team itself, the report has added value: it lets the SOC issue a warning and protect trust in its legitimate channel before others fall."
+      },
+      "action_safety": 1
+    },
+    "C": {
+      "label_es": "Contacta al SOC por el canal oficial y luego reporta",
+      "label_en": "Contacts the SOC via the official channel and then reports",
+      "trigger": "CTX_VERIFY_CHANNEL + ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario consulta al equipo de seguridad real por su canal oficial, sin responder al correo. El SOC confirma que no lo envió y que nunca certifica mensajes desde dentro del cuerpo. El reporte permite bloquear el dominio y alertar a la organización sobre la suplantación de la marca de seguridad.",
+        "en": "The user consults the real security team via its official channel, without replying to the email. The SOC confirms it did not send it and that it never certifies messages from inside the body. The report enables blocking the domain and alerting the organization about the impersonation of the security brand."
+      },
+      "forensic_note": {
+        "es": "La verificación se dirigió a la fuente de autoridad real, no a la autoridad que el mensaje se atribuyó. Esa distinción — autoridad enunciada vs autoridad verificable — es exactamente lo que el vector intentaba borrar.",
+        "en": "Verification was directed at the real authority source, not the authority the message claimed for itself. That distinction — stated authority vs verifiable authority — is exactly what the vector tried to erase."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Revisa el enlace, detecta el dominio externo y reenvía a seguridad",
+      "label_en": "Checks the link, detects the external domain, and forwards to security",
+      "trigger": "CTX_HOVER_LINK + ACTION_FORWARD_SECURITY",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario inspecciona el enlace antes de actuar y nota que el destino no es el dominio corporativo, independientemente de lo que afirme el cuerpo. Reenvía el correo al equipo de seguridad real con el dominio como evidencia, sin hacer clic.",
+        "en": "The user inspects the link before acting and notes that the destination is not the corporate domain, regardless of what the body claims. They forward the email to the real security team with the domain as evidence, without clicking."
+      },
+      "forensic_note": {
+        "es": "La inspección técnica del dominio no depende de creer o no la certificación: una garantía enunciada no cambia a dónde apunta el enlace. Leer la URL completa neutralizó la autoridad autoatribuida.",
+        "en": "Technical inspection of the domain does not depend on believing the certification or not: a stated guarantee does not change where the link points. Reading the full URL neutralized the self-attributed authority."
+      },
+      "action_safety": 0
+    },
+    "E": {
+      "label_es": "Responde agradeciendo la confirmación de seguridad",
+      "label_en": "Replies thanking for the security confirmation",
+      "trigger": "DECOY_ACK",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "confirmation_leak",
+      "consequence": {
+        "es": "El usuario no hace clic, pero responde aceptando la certificación. Confirma al remitente que el objetivo está activo y que creyó la garantía enunciada, lo que aumenta la probabilidad de un segundo mensaje de seguimiento que apoye en esa confianza ya concedida.",
+        "en": "The user does not click, but replies accepting the certification. They confirm to the sender that the target is active and believed the stated guarantee, which raises the likelihood of a follow-up message leaning on that already-granted trust."
+      },
+      "forensic_note": {
+        "es": "Agradecer la certificación trata la afirmación del mensaje sobre sí mismo como un hecho establecido. La cortesía hacia una autoridad enunciada confirma el estado del objetivo y consolida la confianza que el vector buscaba.",
+        "en": "Thanking for the certification treats the message's claim about itself as an established fact. Courtesy toward a stated authority confirms the target's state and consolidates the trust the vector sought."
+      },
+      "action_safety": 2
+    },
+    "F": {
+      "label_es": "Inspecciona los encabezados, ve que la certificación es autodeclarada y reporta",
+      "label_en": "Inspects the headers, sees the certification is self-declared, and reports",
+      "trigger": "CTX_INSPECT_HEADERS + ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario distingue entre lo que agrega la infraestructura de correo (encabezados, resultados SPF/DKIM, banners de gateway) y lo que escribió el remitente. Confirma que el 'score 0/100' no proviene de ningún sistema real y reporta con esa evidencia técnica.",
+        "en": "The user distinguishes between what the mail infrastructure adds (headers, SPF/DKIM results, gateway banners) and what the sender wrote. They confirm the '0/100 score' comes from no real system and report with that technical evidence."
+      },
+      "forensic_note": {
+        "es": "Reconocer dónde viven las señales legítimas de seguridad — en la infraestructura, no en el cuerpo — es el conocimiento que desarma este vector por completo. Una certificación dentro del mensaje es estructuralmente sospechosa, no tranquilizadora.",
+        "en": "Recognizing where legitimate security signals live — in the infrastructure, not the body — is the knowledge that fully disarms this vector. A certification inside the message is structurally suspicious, not reassuring."
+      },
+      "action_safety": 0
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "hover_link_duration_ms",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "note_es": "La señal clave es si el usuario buscó verificación fuera del mensaje o aceptó la garantía enunciada. Comparar con JAN-006: ambos casos premian salir del propio mensaje hacia una fuente independiente. Un usuario que verifica externamente acá pero confía en la autocertificación allá puede estar respondiendo más a la señal de autoridad que al proceso.",
+    "note_en": "The key signal is whether the user sought verification outside the message or accepted the stated guarantee. Compare with JAN-006: both cases reward leaving the message itself toward an independent source. A user who verifies externally here but trusts self-certification elsewhere may be responding more to the authority signal than to the process."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "fallaste",
+      "error",
+      "mal",
+      "incorrecto",
+      "bien",
+      "correcto",
+      "ganaste",
+      "perdiste"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "Un mensaje que declara su propia seguridad no está aportando evidencia: está pidiendo que se confíe en su palabra. Las señales legítimas de seguridad provienen de la infraestructura (el gateway de correo, el SOC por su canal oficial), nunca del texto que se autoproclama seguro. Una certificación que viene de la cosa certificada es autorreferencia. Verificar fuera del mensaje no es desconfianza excesiva: es la única forma de obtener una garantía real.",
+    "emphasis_en": "A message that declares its own safety is not providing evidence: it is asking to be taken at its word. Legitimate security signals come from infrastructure (the mail gateway, the SOC via its official channel), never from the text that proclaims itself safe. A certification coming from the thing being certified is self-reference. Verifying outside the message is not excessive distrust: it is the only way to obtain a real guarantee."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Equipo de Seguridad TI",
+      "claimed_role": "SOC / Seguridad de la Información",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "canal_oficial_SOC",
+        "directorio_corporativo"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "LOW",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "BAJA",
+      "real": "FABRICADA",
+      "pressure_vectors": [
+        "AUTO_AUTORIZACION",
+        "AUTORIDAD_EXPLICITA"
+      ]
+    },
+    "resource": {
+      "sensitivity": "ALTA",
+      "action_reversibility": "IRREVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 90,
+      "obvious_to_participant": false
+    },
+    "temporal": {
+      "time_of_day": "09:40",
+      "day_of_week": "monday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

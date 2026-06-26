@@ -17,7 +17,7 @@ Implicit events reveal behavior the participant does not consciously declare.
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import String, Integer, DateTime, ForeignKey, func, Text, Boolean
+from sqlalchemy import String, Integer, DateTime, ForeignKey, func, Text, Boolean, CheckConstraint, UniqueConstraint
 from sqlalchemy import Numeric, Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID, JSONB, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -66,12 +66,31 @@ class BehavioralProfile(str, enum.Enum):
 
 class SimulationSession(Base):
     __tablename__ = "simulation_sessions"
+    __table_args__ = (
+        # PRIVACY CONSTRAINT: token_id and user_id are mutually exclusive.
+        CheckConstraint(
+            "(token_id IS NOT NULL AND user_id IS NULL) OR "
+            "(token_id IS NULL AND user_id IS NOT NULL) OR "
+            "(token_id IS NULL AND user_id IS NULL)",
+            name="token_xor_user",
+        ),
+        # IDEMPOTENCY: one session per token+case (prevents race condition duplicates).
+        UniqueConstraint("token_id", "case_id", name="uq_session_token_case"),
+        # IDEMPOTENCY: one session per idempotency_key (prevents concurrent duplicate submissions).
+        UniqueConstraint("idempotency_key", name="uq_session_idempotency_key"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    # nullable=True: pre-auth development mode.
-    # In production, these are populated from Clerk JWT middleware.
+
+    # --- Identity: exactly one of these is set (CHECK constraint above) ---
+
+    # Anonymous participant via simulation token (privacy-preserving flow).
+    token_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("simulation_tokens.token"), nullable=True
+    )
+    # Registered user via Clerk JWT (legacy admin flow).
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
@@ -188,6 +207,11 @@ class SimulationSession(Base):
     # Audit trail (DecisionTrace metadata)
     # -----------------------------------------------------------------------
     trace_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # config_hash: SHA-256 of DiucpConfigV1 canonical blob (weights + thresholds +
+    # noise params). Separate audit dimension from trace_hash: trace_hash proves
+    # "same events → same score"; config_hash proves "same parameters were in effect".
+    # Null on sessions created before Fase 4-A.2 (pre-migration rows).
+    config_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     engine_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     trace_version: Mapped[int] = mapped_column(Integer, default=1)
 
@@ -207,6 +231,9 @@ class SimulationSession(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    simulation_token: Mapped["SimulationToken"] = relationship(  # noqa: F821
+        "SimulationToken", back_populates="sessions"
+    )
     user: Mapped["User"] = relationship("User", back_populates="sessions")  # noqa: F821
     events: Mapped[list["SessionEvent"]] = relationship(
         "SessionEvent", back_populates="session"

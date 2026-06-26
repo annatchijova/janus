@@ -110,12 +110,13 @@ SESSION_ID_STR = str(SESSION_UUID)
 # Session mock builder
 # ---------------------------------------------------------------------------
 
-def _make_session(trace_hash: str = "a" * 64) -> MagicMock:
+def _make_session(trace_hash: str = "a" * 64, config_hash: str | None = None) -> MagicMock:
     s = MagicMock()
     s.id = SESSION_UUID
     s.case_id = "JAN-TEST"
     s.case_hash = "abc123def456789"
     s.trace_hash = trace_hash
+    s.config_hash = config_hash
     s.verification_depth = 0
     s.action_safety = 4
     s.context_sensitivity = Decimal("0.5000")

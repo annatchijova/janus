@@ -1,5 +1,5 @@
 """
-GET /api/v1/sessions/{id}/report
+POST /api/v1/sessions/{id}/report
 
 Separation contract:
   Layer 4 (scoring, deterministic) → stored in SimulationSession
@@ -83,8 +83,8 @@ def _generate_narrative(
 # Route
 # ---------------------------------------------------------------------------
 
-@router.get("/{session_id}/report", response_model=ReportResponse)
-async def get_session_report(
+@router.post("/{session_id}/report", response_model=ReportResponse)
+async def generate_session_report(
     session_id: str,
     cases: dict[str, JanusCase] = Depends(get_cases),
     db: AsyncSession = Depends(get_db),
@@ -247,21 +247,47 @@ async def get_session_report(
         ),
     }
 
-    # Sections 2–4: from explanation findings (up to 3)
+    # Sections 2–4: from explanation findings, mapped by DIUCP axis.
+    # Each section corresponds to a specific set of axes.
+    # This preserves the stable 5-section contract (section_1 through section_5).
+    # Axis → section slot mapping. explanation.py produces findings for exactly
+    # 3 axes: verification_depth, action_safety, context_sensitivity.
+    # behavioral_consistency comes from history (no findings), and
+    # silent_system_failure is handled in section_1 (summary).
+    # Unmapped axes (future additions) go to slot 2 with a logged warning.
+    _AXIS_TO_SLOT: dict[str, int] = {
+        "verification_depth": 0,
+        "action_safety": 1,
+        "context_sensitivity": 1,
+    }
+    section_slots: list[list[tuple[str, str]]] = [[], [], []]
+    for axis, _, body_es, body_en in findings_text:
+        slot = _AXIS_TO_SLOT.get(axis)
+        if slot is None:
+            import logging
+            logging.getLogger(__name__).warning(
+                "report %s: finding axis %r not in _AXIS_TO_SLOT, "
+                "defaulting to slot 2 (process gaps)", session_id, axis,
+            )
+            slot = 2
+        section_slots[slot].append((body_es, body_en))
+
     section_titles = [
         ("Comportamiento de verificación", "Verification behavior"),
         ("Calidad de decisión", "Decision quality"),
         ("Gaps de proceso", "Process gaps"),
     ]
     for idx, (title_es, title_en) in enumerate(section_titles):
-        if idx < len(findings_text):
-            _, _, body_es, body_en = findings_text[idx]
+        slot_findings = section_slots[idx]
+        if slot_findings:
+            body_es = "\n\n".join(m[0] for m in slot_findings)
+            body_en = "\n\n".join(m[1] for m in slot_findings)
         else:
             body_es = "Sin hallazgos adicionales en este eje."
             body_en = "No additional findings on this axis."
         sections[f"section_{idx + 2}"] = _finding_to_section(title_es, title_en, body_es, body_en)
 
-    # Section 5: Development direction
+    # Section 5: Development direction (always section_5, stable key)
     process_gaps_es = "; ".join(
         g.available_action_es for g in explanation.process_gaps
     ) if explanation.process_gaps else "Ningún gap de proceso identificado."

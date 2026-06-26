@@ -60,7 +60,6 @@ _EVENT_AXIS_MAP: dict[EventType, list[str]] = {
     EventType.SILENT_CLOSE:      ["behavioral_profile", "silent_system_failure"],
     EventType.SCROLL:            [],
     EventType.DECISION_CHANGE:   ["behavioral_profile"],
-    EventType.HOVER_LINK:        ["verification_depth"],
 }
 
 # ---------------------------------------------------------------------------

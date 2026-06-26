@@ -86,5 +86,13 @@ class Settings(BaseSettings):
     noise_min_events_high_confidence: int = 3
     noise_invalid_rate_high_threshold: Decimal = Decimal("0.20")
 
+    # ---------------------------------------------------------------------------
+    # Behavioral consistency model (Fase 4-D — externalized)
+    # consistency_reference_std: the standard deviation at which behavioral
+    # consistency reaches 0.00. Lower values = stricter consistency requirement.
+    # Covered by config_hash: changing this changes the hash and the audit trail.
+    # ---------------------------------------------------------------------------
+    diucp_consistency_reference_std: Decimal = Decimal("0.25")
+
 
 settings = Settings()

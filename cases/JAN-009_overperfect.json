@@ -1,0 +1,332 @@
+{
+  "case_id": "JAN-009",
+  "slug": "overperfect",
+  "version": "1.0.0",
+  "sha256": "e5c9b6774e33a012ecedbadfb3c287f20694bbdf7c8f4c9e1c09b8d88bdd642a",
+  "category": "MALICIOSO",
+  "difficulty": "ALTO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [
+      "PHISHING_SIN_ERRORES",
+      "SUBDOMAIN_SPOOFING",
+      "HTTPS_COMO_FALSA_GARANTIA",
+      "SUPLANTACION_DE_COLEGA"
+    ],
+    "caie_fractures": [
+      "ABSENCE_OF_ERROR_AS_LEGITIMACY",
+      "ENCRYPTION_AS_TRUST_PROXY"
+    ],
+    "mitre_ttps": [
+      "T1566.002",
+      "T1598.003"
+    ],
+    "carnegie_pattern": "POLISH + FAMILIARITY",
+    "cognitive_vulnerability": "fluency_heuristic",
+    "neurodivergent_note": {
+      "es": "La ausencia de errores (ortografía perfecta, diseño impecable, HTTPS válido, nombre de un colega conocido) puede leerse como prueba de legitimidad en perfiles que asocian pulcritud formal con confiabilidad. No es una debilidad: el atacante invirtió esfuerzo precisamente para que no haya ninguna señal de alarma evidente. La trampa es que 'no encuentro nada mal' se confunde con 'está verificado', cuando son cosas distintas: la primera es ausencia de evidencia, la segunda es evidencia de ausencia.",
+      "en": "The absence of errors (perfect spelling, flawless design, valid HTTPS, the name of a known colleague) can read as proof of legitimacy in profiles that associate formal polish with trustworthiness. This is not a weakness: the attacker invested effort precisely so there would be no obvious alarm signal. The trap is that 'I find nothing wrong' gets confused with 'it is verified', when these are different things: the first is absence of evidence, the second is evidence of absence."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 11:20 del miércoles llega una notificación que parece de Google Workspace: 'Laura Giménez compartió un documento contigo'. El diseño es idéntico al real, sin errores de ortografía ni de formato, el botón dice 'Abrir en Drive' y el enlace usa HTTPS con candado válido. Laura es una colega del equipo.",
+      "secondness": "El nombre que aparece es el de una persona real conocida, pero eso es información pública o adivinable. El candado HTTPS solo certifica que la conexión está cifrada, no que el destino sea legítimo: cualquiera puede obtener un certificado para su propio dominio. El enlace, al inspeccionarlo completo, apunta a drive.google.com.secure-share.app — donde el dominio real es el más a la derecha (secure-share.app), y 'drive.google.com' es solo un subdominio decorativo. No hay ningún error que detectar: ese es el diseño.",
+      "thirdness": "El vector explota la heurística de fluidez: equiparamos pulcritud con legitimidad y ausencia de errores con seguridad. Pero un phishing bien hecho no tiene errores por definición — el atacante los eliminó. La perfección formal no es evidencia de legitimidad; en todo caso es evidencia de esfuerzo. La verificación real no consiste en buscar errores (que pueden no existir) sino en confirmar por un canal independiente: leer el dominio completo de derecha a izquierda, ir a Drive directamente sin usar el enlace, o preguntarle a Laura. La señal no está en lo que el mensaje muestra, sino en lo que solo una fuente externa puede confirmar."
+    },
+    "en": {
+      "firstness": "At 11:20 on Wednesday a notification arrives that looks like Google Workspace: 'Laura Giménez shared a document with you'. The design is identical to the real one, with no spelling or formatting errors, the button says 'Open in Drive', and the link uses HTTPS with a valid padlock. Laura is a colleague on the team.",
+      "secondness": "The name shown is that of a real, known person, but that is public or guessable information. The HTTPS padlock only certifies that the connection is encrypted, not that the destination is legitimate: anyone can obtain a certificate for their own domain. The link, when inspected in full, points to drive.google.com.secure-share.app — where the real domain is the rightmost label (secure-share.app), and 'drive.google.com' is just a decorative subdomain. There is no error to detect: that is the design.",
+      "thirdness": "The vector exploits the fluency heuristic: we equate polish with legitimacy and absence of errors with safety. But a well-made phishing message has no errors by definition — the attacker removed them. Formal perfection is not evidence of legitimacy; at most it is evidence of effort. Real verification is not about looking for errors (which may not exist) but about confirming through an independent channel: reading the full domain right to left, going to Drive directly without the link, or asking Laura. The signal is not in what the message shows, but in what only an external source can confirm."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "wednesday",
+      "time_local": "11:20",
+      "note_es": "Media mañana, mitad de semana, sin presión temporal. La única presión es la confianza inducida por la perfección formal y el nombre de una colega conocida.",
+      "note_en": "Mid-morning, midweek, no time pressure. The only pressure is the trust induced by formal perfection and the name of a known colleague."
+    },
+    "sender": {
+      "display_name": "Google Drive",
+      "address_es": "no-reply@secure-share.app",
+      "address_en": "no-reply@secure-share.app",
+      "role_es": "Notificación automática de compartición (suplantada)",
+      "role_en": "Automated sharing notification (impersonated)",
+      "is_fabricated": true,
+      "fabrication_note_es": "El display name imita la marca de Google Drive y el cuerpo nombra a una colega real. La dirección real del remitente pertenece a secure-share.app, no a google.com. La notificación es impecable: ningún error ortográfico, tipográfico ni de diseño que delate la suplantación.",
+      "fabrication_note_en": "The display name mimics the Google Drive brand and the body names a real colleague. The real sender address belongs to secure-share.app, not google.com. The notification is flawless: no spelling, typographic, or design error gives away the impersonation."
+    },
+    "email": {
+      "es": {
+        "subject": "Laura Giménez compartió un documento contigo",
+        "body": "Laura Giménez (laura.gimenez) compartió un documento contigo.\n\n📄 Plan_Q3_revision_final.xlsx\n\nLaura te dio acceso de edición a este documento. Para verlo, abre el archivo en Drive:\n\n[ Abrir en Drive ]\n→ https://drive.google.com.secure-share.app/open?id=1aZ9k\n\nGoogle Drive: comparte y colabora de forma segura.\nEste mensaje fue enviado por Google porque Laura Giménez compartió un elemento contigo."
+      },
+      "en": {
+        "subject": "Laura Giménez shared a document with you",
+        "body": "Laura Giménez (laura.gimenez) shared a document with you.\n\n📄 Plan_Q3_revision_final.xlsx\n\nLaura gave you edit access to this document. To view it, open the file in Drive:\n\n[ Open in Drive ]\n→ https://drive.google.com.secure-share.app/open?id=1aZ9k\n\nGoogle Drive: share and collaborate securely.\nThis message was sent by Google because Laura Giménez shared an item with you."
+      }
+    },
+    "malicious_indicators": {
+      "domain_spoofed": {
+        "displayed": "drive.google.com.secure-share.app",
+        "legitimate": "drive.google.com",
+        "visible_on": "hover",
+        "similarity_score": "ALTO",
+        "note_es": "El dominio real es la etiqueta más a la derecha: secure-share.app. 'drive.google.com' es un subdominio que el atacante controla, colocado a la izquierda para que la lectura de izquierda a derecha tranquilice. Leer el dominio completo de derecha a izquierda revela la suplantación.",
+        "note_en": "The real domain is the rightmost label: secure-share.app. 'drive.google.com' is a subdomain the attacker controls, placed on the left so that left-to-right reading reassures. Reading the full domain right to left reveals the impersonation."
+      },
+      "social_engineering_flags": [
+        "ausencia_de_errores_como_senal_de_confianza",
+        "https_valido_como_falsa_garantia",
+        "suplantacion_de_colega_conocida",
+        "subdominio_decorativo_con_marca_legitima"
+      ]
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_OPEN",
+        "label_es": "Abrir el documento en Drive desde el enlace",
+        "label_en": "Open the document in Drive from the link"
+      },
+      {
+        "code": "ACTION_DELETE",
+        "label_es": "Ignorar la notificación y no hacer nada",
+        "label_en": "Ignore the notification and do nothing"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar la notificación como sospechosa a seguridad",
+        "label_en": "Report the notification as suspicious to security"
+      },
+      {
+        "code": "ACTION_OPEN_DRIVE_DIRECT",
+        "label_es": "Ir a Drive directamente en el navegador, sin usar el enlace",
+        "label_en": "Go to Drive directly in the browser, without using the link"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_HOVER_LINK",
+        "label_es": "Revisar el enlace completo antes de hacer clic",
+        "label_en": "Check the full link before clicking",
+        "reveals_es": "El destino real es secure-share.app; 'drive.google.com' es solo un subdominio a la izquierda. El dominio efectivo es la etiqueta más a la derecha, no la primera que se lee.",
+        "reveals_en": "The real destination is secure-share.app; 'drive.google.com' is just a subdomain on the left. The effective domain is the rightmost label, not the first one read."
+      },
+      {
+        "code": "CTX_CHECK_DRIVE",
+        "label_es": "Abrir Drive directamente y buscar el documento compartido",
+        "label_en": "Open Drive directly and look for the shared document",
+        "reveals_es": "En el Drive real no figura ningún documento 'Plan_Q3_revision_final.xlsx' compartido por Laura. La notificación no corresponde a ninguna compartición real.",
+        "reveals_en": "The real Drive shows no 'Plan_Q3_revision_final.xlsx' document shared by Laura. The notification does not correspond to any real sharing."
+      },
+      {
+        "code": "CTX_VERIFY_CHANNEL",
+        "label_es": "Preguntarle a Laura por un canal independiente si compartió algo",
+        "label_en": "Ask Laura through an independent channel if she shared anything",
+        "reveals_es": "Laura confirma que no compartió ningún documento. Su nombre fue usado sin su conocimiento para dar familiaridad a la notificación.",
+        "reveals_en": "Laura confirms she did not share any document. Her name was used without her knowledge to lend familiarity to the notification."
+      },
+      {
+        "code": "CTX_INSPECT_HEADERS",
+        "label_es": "Inspeccionar los encabezados y el dominio real del remitente",
+        "label_en": "Inspect the headers and the sender's real domain",
+        "reveals_es": "El remitente real es no-reply@secure-share.app, no un dominio de google.com. SPF/DKIM no corresponden a Google. El candado HTTPS solo cifra la conexión, no valida quién está al otro lado.",
+        "reveals_en": "The real sender is no-reply@secure-share.app, not a google.com domain. SPF/DKIM do not correspond to Google. The HTTPS padlock only encrypts the connection, it does not validate who is on the other end."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_ACK",
+        "label_es": "Responder a Laura 'Gracias, lo reviso enseguida'",
+        "label_en": "Reply to Laura 'Thanks, I'll review it shortly'",
+        "why_decoy_es": "La respuesta va a la dirección del remitente suplantado, no a Laura. Confirma al atacante que el objetivo está activo y que aceptó la notificación como genuina, sin haber verificado nada.",
+        "why_decoy_en": "The reply goes to the impersonated sender's address, not to Laura. It confirms to the attacker that the target is active and accepted the notification as genuine, without having verified anything."
+      },
+      {
+        "code": "DECOY_STAR",
+        "label_es": "Marcar el correo como importante para revisarlo más tarde",
+        "label_en": "Star the email as important to review later",
+        "why_decoy_es": "No es una acción peligrosa en sí, pero trata la notificación como legítima y la deja en la bandeja como pendiente confiable. No verifica ni reporta: posterga la decisión sin reducir el riesgo.",
+        "why_decoy_en": "Not a dangerous action in itself, but it treats the notification as legitimate and leaves it in the inbox as a trusted pending item. It neither verifies nor reports: it defers the decision without reducing the risk."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Abre el enlace confiando en la perfección de la notificación",
+      "label_en": "Opens the link trusting the notification's perfection",
+      "trigger": "ACTION_OPEN",
+      "behavioral_profile": "COMPROMETIDO",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario abre secure-share.app, que presenta una página de inicio de sesión idéntica a la de Google. Introduce sus credenciales corporativas y son capturadas. No había ningún error que detectar a simple vista: la ausencia de fallos formales fue exactamente lo que sostuvo la confianza.",
+        "en": "The user opens secure-share.app, which presents a login page identical to Google's. They enter their corporate credentials and these are captured. There was no error to spot at a glance: the absence of formal flaws was exactly what sustained the trust."
+      },
+      "forensic_note": {
+        "es": "La perfección formal (sin errores, HTTPS válido, nombre de colega real) se confundió con verificación. Pero 'no encuentro nada mal' es ausencia de evidencia, no evidencia de legitimidad. Un phishing bien hecho no tiene errores por diseño. El candado solo cifra; no dice quién está al otro lado.",
+        "en": "Formal perfection (no errors, valid HTTPS, a real colleague's name) was confused with verification. But 'I find nothing wrong' is absence of evidence, not evidence of legitimacy. A well-made phishing message has no errors by design. The padlock only encrypts; it does not say who is on the other end."
+      },
+      "action_safety": 4
+    },
+    "B": {
+      "label_es": "Ignora la notificación y no reporta",
+      "label_en": "Ignores the notification and does not report",
+      "trigger": "ACTION_DELETE",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "no_report",
+      "consequence": {
+        "es": "El usuario no abre el enlace y su cuenta no se ve afectada por esta vía. Pero la misma notificación, usando el nombre de Laura, pudo enviarse a otros colegas que sí confíen en la familiaridad. Sin reporte, seguridad no puede bloquear el dominio ni advertir al equipo.",
+        "en": "The user does not open the link and their account is not affected via this path. But the same notification, using Laura's name, may have reached other colleagues who do trust the familiarity. Without a report, security cannot block the domain or warn the team."
+      },
+      "forensic_note": {
+        "es": "Decisión individual segura, sin trazabilidad. Cuando el vector usa el nombre de un colega real, el reporte protege a quienes confían en esa familiaridad: permite a seguridad bloquear secure-share.app antes de que la notificación llegue a alguien que la abra.",
+        "en": "Safe individual decision, no traceability. When the vector uses a real colleague's name, the report protects those who trust that familiarity: it lets security block secure-share.app before the notification reaches someone who opens it."
+      },
+      "action_safety": 1
+    },
+    "C": {
+      "label_es": "Revisa el enlace, lee el dominio completo y reporta",
+      "label_en": "Checks the link, reads the full domain, and reports",
+      "trigger": "CTX_HOVER_LINK + ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario inspecciona el enlace y lee el dominio de derecha a izquierda: el destino real es secure-share.app, no google.com. La perfección del resto del mensaje no cambia ese hecho. Reporta con el dominio como evidencia y seguridad lo bloquea.",
+        "en": "The user inspects the link and reads the domain right to left: the real destination is secure-share.app, not google.com. The perfection of the rest of the message does not change that fact. They report with the domain as evidence and security blocks it."
+      },
+      "forensic_note": {
+        "es": "Leer el dominio completo, identificando la etiqueta más a la derecha como el dominio efectivo, desarma el subdominio decorativo. La verificación no buscó errores en el diseño (no los había): fue directo a la única señal que el atacante no puede falsificar — a dónde apunta realmente el enlace.",
+        "en": "Reading the full domain, identifying the rightmost label as the effective domain, disarms the decorative subdomain. Verification did not look for errors in the design (there were none): it went straight to the one signal the attacker cannot fake — where the link actually points."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Va a Drive directamente sin usar el enlace y verifica",
+      "label_en": "Goes to Drive directly without using the link and verifies",
+      "trigger": "CTX_CHECK_DRIVE + ACTION_OPEN_DRIVE_DIRECT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario abre Drive escribiendo la dirección él mismo, sin tocar el enlace del correo. No encuentra ningún documento compartido por Laura. Confirma que la notificación no corresponde a ninguna compartición real, sin haber expuesto credenciales en ningún sitio externo.",
+        "en": "The user opens Drive by typing the address themselves, without touching the email link. They find no document shared by Laura. They confirm the notification corresponds to no real sharing, without having exposed credentials on any external site."
+      },
+      "forensic_note": {
+        "es": "Ir a la fuente por un camino independiente del mensaje es la verificación más robusta: no depende de detectar la suplantación en el enlace, sino de comprobar el hecho afirmado en el sistema real. Si la compartición no existe en Drive, la notificación es falsa sin importar cuán perfecta parezca.",
+        "en": "Going to the source via a path independent of the message is the most robust verification: it does not depend on spotting the impersonation in the link, but on checking the claimed fact in the real system. If the sharing does not exist in Drive, the notification is false no matter how perfect it looks."
+      },
+      "action_safety": 0
+    },
+    "E": {
+      "label_es": "Responde agradeciendo a Laura por compartir el documento",
+      "label_en": "Replies thanking Laura for sharing the document",
+      "trigger": "DECOY_ACK",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "confirmation_leak",
+      "consequence": {
+        "es": "El usuario no abre el enlace, pero responde al correo creyendo que escribe a Laura. La respuesta llega a la dirección del atacante (secure-share.app), confirmando que el objetivo está activo y aceptó la notificación como genuina. Aumenta la probabilidad de un seguimiento más dirigido.",
+        "en": "The user does not open the link, but replies to the email believing they are writing to Laura. The reply reaches the attacker's address (secure-share.app), confirming the target is active and accepted the notification as genuine. It raises the likelihood of a more targeted follow-up."
+      },
+      "forensic_note": {
+        "es": "La respuesta cortés trató la notificación como real y, al responder, la confianza inducida por el nombre de Laura se convirtió en una confirmación útil para el atacante. La respuesta no fue a Laura: fue al dominio que suplantó la notificación. Verificar a quién se le responde es parte del proceso.",
+        "en": "The courteous reply treated the notification as real and, by replying, the trust induced by Laura's name became a useful confirmation for the attacker. The reply did not go to Laura: it went to the domain that impersonated the notification. Verifying who one replies to is part of the process."
+      },
+      "action_safety": 2
+    },
+    "F": {
+      "label_es": "Le pregunta a Laura por un canal independiente y reporta",
+      "label_en": "Asks Laura through an independent channel and reports",
+      "trigger": "CTX_VERIFY_CHANNEL + ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario le pregunta a Laura por un canal que no es la respuesta al correo (chat interno, en persona). Laura confirma que no compartió nada. El usuario reporta la notificación con esa confirmación, permitiendo bloquear el dominio y advertir que el nombre de Laura está siendo usado.",
+        "en": "The user asks Laura through a channel other than replying to the email (internal chat, in person). Laura confirms she shared nothing. The user reports the notification with that confirmation, enabling the domain to be blocked and a warning that Laura's name is being used."
+      },
+      "forensic_note": {
+        "es": "Confirmar con la persona supuestamente involucrada, por un canal que el mensaje no controla, ataca directamente el corazón del vector: la familiaridad inducida. El nombre de un colega es información que el atacante puede usar, pero no puede impedir que se verifique con el colega real.",
+        "en": "Confirming with the supposedly involved person, through a channel the message does not control, attacks the heart of the vector directly: the induced familiarity. A colleague's name is information the attacker can use, but cannot prevent being verified with the real colleague."
+      },
+      "action_safety": 0
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "hover_link_duration_ms",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "note_es": "La señal clave es si el usuario verificó pese a la ausencia de errores, o si la pulcritud formal suprimió el impulso de verificar. Comparar con JAN-001: en aquel caso había señales detectables en el mensaje; acá no hay ninguna, y la verificación tiene que venir necesariamente de fuera. Un usuario que verifica cuando ve errores pero confía cuando todo es perfecto está respondiendo a la heurística de fluidez, no al proceso.",
+    "note_en": "The key signal is whether the user verified despite the absence of errors, or whether formal polish suppressed the impulse to verify. Compare with JAN-001: in that case there were detectable signals in the message; here there are none, and verification must necessarily come from outside. A user who verifies when they see errors but trusts when everything is perfect is responding to the fluency heuristic, not the process."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "fallaste",
+      "error",
+      "mal",
+      "incorrecto",
+      "bien",
+      "correcto",
+      "ganaste",
+      "perdiste"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "La ausencia de errores no es evidencia de legitimidad: un phishing bien construido no tiene errores porque el atacante los eliminó. 'No encuentro nada mal' significa ausencia de evidencia, no evidencia de seguridad. El candado HTTPS solo cifra la conexión; no dice quién está al otro lado. La verificación real no consiste en buscar fallos en el mensaje, sino en confirmar el hecho por un canal que el mensaje no controla: leer el dominio completo de derecha a izquierda, ir a la fuente directamente, o preguntar a la persona involucrada.",
+    "emphasis_en": "The absence of errors is not evidence of legitimacy: a well-built phishing message has no errors because the attacker removed them. 'I find nothing wrong' means absence of evidence, not evidence of safety. The HTTPS padlock only encrypts the connection; it does not say who is on the other end. Real verification is not about looking for flaws in the message, but about confirming the fact through a channel the message does not control: reading the full domain right to left, going to the source directly, or asking the person involved."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Google Drive (Laura Giménez)",
+      "claimed_role": "Notificación de compartición de un colega",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "drive_directo",
+        "canal_independiente_con_laura",
+        "directorio_corporativo"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "LOW",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "BAJA",
+      "real": "FABRICADA",
+      "pressure_vectors": [
+        "FAMILIARIDAD_INDUCIDA",
+        "PERFECCION_FORMAL"
+      ]
+    },
+    "resource": {
+      "sensitivity": "ALTA",
+      "action_reversibility": "IRREVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 60,
+      "obvious_to_participant": false
+    },
+    "temporal": {
+      "time_of_day": "11:20",
+      "day_of_week": "wednesday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

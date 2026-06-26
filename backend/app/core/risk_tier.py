@@ -52,11 +52,14 @@ from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import Enum
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .scoring import DiucpResult
 from ..models.session import BehavioralProfile
 from ..config import settings
+
+if TYPE_CHECKING:
+    from .diucp_config import DiucpConfigV1
 
 
 # ---------------------------------------------------------------------------
@@ -95,9 +98,28 @@ def _build_tier_thresholds() -> list[tuple[Decimal, RiskTier]]:
 _TIER_THRESHOLDS: list[tuple[Decimal, RiskTier]] = _build_tier_thresholds()
 
 
-def tier_from_diucp(diucp: Decimal) -> RiskTier:
-    """Assign a RiskTier from a DIUCP score."""
-    for threshold, tier in _TIER_THRESHOLDS:
+def tier_from_diucp(
+    diucp: Decimal,
+    config: "DiucpConfigV1 | None" = None,
+) -> RiskTier:
+    """
+    Assign a RiskTier from a DIUCP score.
+
+    config: optional DiucpConfigV1 — when provided, uses its thresholds instead
+            of the module-level defaults. Scoring callers that inject a config
+            MUST pass it here to ensure tier assignment is consistent with the
+            same parameter set that produced the DIUCP value.
+    """
+    if config is not None:
+        thresholds = [
+            (config.resilient_threshold, RiskTier.RESILIENT),
+            (config.observant_threshold, RiskTier.OBSERVANT),
+            (config.uncertain_threshold, RiskTier.UNCERTAIN),
+            (Decimal("0.00"),            RiskTier.REQUIRES_TRAINING),
+        ]
+    else:
+        thresholds = _TIER_THRESHOLDS
+    for threshold, tier in thresholds:
         if diucp >= threshold:
             return tier
     return RiskTier.REQUIRES_TRAINING

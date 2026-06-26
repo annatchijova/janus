@@ -31,17 +31,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pathlib import Path
+
 from ...core.case_adapter import JanusCase, load_cases_dir
 from ...core.context_graph import parse_context_graph, ContextGraphSchemaError, ContextGraphVersionError
 from ...core.decision_trace import DecisionTrace
+from ...core.diucp_config import DEFAULT_CONFIG
 from ...core.explanation_trace import build_explanation_trace
 from ...core.scoring import EventRecord
 from ...core.state_machine import require_status
 from ...db import get_db
 from ...models.session import SessionStatus, SimulationSession, SessionEvent, BehavioralProfile
 from ...config import settings
-from pathlib import Path
-from .schemas import HashVerification, ReplayResponse
+from .schemas import ConfigVerification, HashVerification, ReplayResponse
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -162,7 +164,21 @@ async def replay_session(
     computed_hash = replay_trace.trace_hash
     matches = stored_hash == computed_hash
 
-    # 8. Build structured explanation trace
+    # 8. Config verification (separate audit dimension from trace_hash)
+    stored_config_hash: str | None = getattr(session, "config_hash", None)
+    current_config_hash = DEFAULT_CONFIG.config_hash
+    if stored_config_hash is None:
+        config_matches = None   # legacy session — no config_hash stored
+    else:
+        config_matches = stored_config_hash == current_config_hash
+
+    config_verification = ConfigVerification(
+        stored_config_hash=stored_config_hash,
+        current_config_hash=current_config_hash,
+        matches=config_matches,
+    )
+
+    # 9. Build structured explanation trace
     explanation_trace = build_explanation_trace(replay_trace, context_graph)
 
     hash_verification = HashVerification(
@@ -175,6 +191,7 @@ async def replay_session(
         session_id=session_id,
         original_trace_hash=stored_hash,
         hash_verification=hash_verification,
+        config_verification=config_verification,
         is_deterministic=matches,
         replay_engine_version=replay_trace.engine_version,
         trace=replay_trace.to_audit_dict(),

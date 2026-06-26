@@ -36,6 +36,7 @@ from dataclasses import dataclass, field, asdict
 from typing import Sequence
 
 from .context_graph import ContextGraph
+from .diucp_config import DiucpConfigV1
 from .schema_version import DIUCP_SPEC_VERSION, DECISION_TRACE_VERSION
 from .scoring import (
     EventRecord,
@@ -118,6 +119,12 @@ class DecisionTrace:
     trace_version: int = field(default=1)
     parent_trace_id: uuid.UUID | None = field(default=None)
 
+    # --- Config fingerprint (separate audit dimension from trace_hash) ---
+    # Covers: weights, risk thresholds, noise model, config_version.
+    # NOT included in trace_hash — weight changes don't invalidate historical traces.
+    # A config_hash mismatch during replay means parameters changed between runs.
+    config_hash: str | None = field(default=None)
+
     # --- Tamper-evident hash (computed, not provided) ---
     trace_hash: str = field(init=False)
 
@@ -173,6 +180,7 @@ class DecisionTrace:
         engine_version: str = DIUCP_SPEC_VERSION,
         trace_version: int = 1,
         parent_trace_id: uuid.UUID | None = None,
+        config: DiucpConfigV1 | None = None,
     ) -> "DecisionTrace":
         """
         Build a DecisionTrace from canonical events.
@@ -182,6 +190,11 @@ class DecisionTrace:
           2. Call score_session() to get the final DiucpResult.
           3. Store everything as tuples.
           4. Compute trace_hash in __post_init__.
+
+        config: optional DiucpConfigV1 — when provided, scoring uses its weights
+            instead of module-level defaults, and config.config_hash is stored on
+            the trace. This is the preferred call pattern for new sessions.
+            Replay callers typically omit config (historical traces have no config_hash).
 
         For replay with new engine: pass engine_version, trace_version > 1,
         and parent_trace_id. The new trace will have a different hash if
@@ -196,6 +209,7 @@ class DecisionTrace:
             case_branches=case_branches,
             context_graph=context_graph.model_dump(),
             prior_consistency=prior_consistency,
+            weight_set=config.weights if config is not None else None,
         )
 
         return cls(
@@ -210,6 +224,7 @@ class DecisionTrace:
             engine_version=engine_version,
             trace_version=trace_version,
             parent_trace_id=parent_trace_id,
+            config_hash=config.config_hash if config is not None else None,
         )
 
     # ------------------------------------------------------------------
@@ -256,6 +271,7 @@ class DecisionTrace:
             "context_graph_version": self.context_graph_version,
             "final_decision": self.final_decision,
             "trace_hash": self.trace_hash,
+            "config_hash": self.config_hash,
             "engine_version": self.engine_version,
             "trace_schema_version": self.trace_schema_version,
             "trace_version": self.trace_version,

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from decimal import Decimal
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -147,6 +148,7 @@ def get_case(
     # 6. Decision tree
     decision_tree = {
         key: CaseBranch(
+            trigger=branch.trigger,
             behavioral_profile=branch.behavioral_profile,
             action_safety=branch.action_safety,
             gap=branch.gap,
@@ -176,8 +178,13 @@ def get_case(
 
     # Compute context_graph_hash: SHA-256 of deterministic JSON encoding.
     # sort_keys=True ensures the same dict always produces the same hash.
+    def _json_default(o: object) -> str:
+        if isinstance(o, Decimal):
+            return str(o)
+        raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+
     context_graph_hash = hashlib.sha256(
-        json.dumps(case.context_graph_raw, sort_keys=True, ensure_ascii=False).encode()
+        json.dumps(case.context_graph_raw, sort_keys=True, ensure_ascii=False, default=_json_default).encode()
     ).hexdigest()
 
     return CaseResponse(

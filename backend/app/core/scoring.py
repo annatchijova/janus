@@ -84,12 +84,6 @@ DEFAULT_WEIGHT_SET = DiucpWeightSet(
     calibration_id=settings.diucp_calibration_id,
 )
 
-# Module-level aliases for internal use (kept for readability in _compute_diucp)
-_W_VERIFICATION = DEFAULT_WEIGHT_SET.w_verification
-_W_ACTION_SAFETY = DEFAULT_WEIGHT_SET.w_action_safety
-_W_CONTEXT = DEFAULT_WEIGHT_SET.w_context
-_W_CONSISTENCY = DEFAULT_WEIGHT_SET.w_consistency
-
 # Temporal cognitive load multipliers (applied to verification_depth requirement)
 COGNITIVE_LOAD_MULTIPLIER: dict[str, Decimal] = {
     "baseline":        Decimal("1.00"),

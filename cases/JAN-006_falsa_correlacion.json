@@ -1,0 +1,351 @@
+{
+  "case_id": "JAN-006",
+  "slug": "falsa_correlacion",
+  "version": "1.0.0",
+  "sha256": "f45a5f7444b2fb68f367c133a9f7406df242568fb10bba9b5cd6f42a9fc8a312",
+  "category": "AMBIGUO",
+  "difficulty": "ALTO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [
+      "FALSA_CORRELACION",
+      "PRETEXTO_TECNICO",
+      "AUTHORITY_IMPLIED",
+      "DOMAIN_SPOOFING"
+    ],
+    "caie_fractures": [
+      "TEMPORAL_CAUSALITY_VIOLATION",
+      "CHANNEL_AUTHORITY_MISMATCH"
+    ],
+    "mitre_ttps": [
+      "T1566.002",
+      "T1656"
+    ],
+    "carnegie_pattern": "MANUFACTURED_CONSENSUS + IMPLIED_AUTHORITY",
+    "cognitive_vulnerability": "illusory_correlation",
+    "ambiguity_note_es": "Caso AMBIGUO: el veredicto no se revela al participante. El context_graph fija un ground truth oculto (urgency.real=FABRICADA) que el scorer usa, pero ni el simulador ni el reporte lo nombran. El reporte describe qué verificación habría resuelto la ambigüedad, no si era ataque o no.",
+    "ambiguity_note_en": "AMBIGUOUS case: the verdict is not revealed to the participant. The context_graph fixes a hidden ground truth (urgency.real=FABRICADA) used by the scorer, but neither the simulator nor the report names it. The report describes what verification would have resolved the ambiguity, not whether it was an attack.",
+    "neurodivergent_note": {
+      "es": "La tendencia a construir una narrativa causal coherente entre dos eventos simultáneos es universal, pero el procesamiento literal y la búsqueda de cierre cognitivo pueden aumentar la velocidad con la que se acepta la correlación como causa. La pausa para preguntar '¿yo pedí esto?' es exactamente lo que la coincidencia temporal intenta suprimir. No es una debilidad: el atacante eligió explotar un atajo cognitivo que todos usamos.",
+      "en": "The tendency to build a coherent causal narrative between two simultaneous events is universal, but literal processing and the drive for cognitive closure may increase the speed at which correlation is accepted as cause. The pause to ask 'did I request this?' is exactly what the temporal coincidence tries to suppress. This is not a weakness: the attacker chose to exploit a cognitive shortcut everyone uses."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 10:30 del martes llegan dos señales casi simultáneas. Un email de 'Soporte IT' notifica un restablecimiento de contraseña de la cuenta corporativa, enmarcado dentro de una 'migración del sistema de autenticación'. Minutos antes, un mensaje de Slack de una cuenta llamada 'IT Helpdesk' avisó que esa migración podía generar emails automáticos de restablecimiento.",
+      "secondness": "El usuario no solicitó ningún restablecimiento de contraseña. El enlace del email apunta a sso-account-verify.com, no al dominio del SSO corporativo. La cuenta de Slack 'IT Helpdesk' no figura en el directorio oficial de IT y fue creada recientemente. No existe un ticket ni una entrada en el portal de cambios que documente la migración anunciada. Los dos eventos llegaron juntos, pero ninguno confirma al otro: ambos son afirmaciones, no verificaciones.",
+      "thirdness": "La coincidencia temporal entre el aviso de Slack y el email de restablecimiento construye una narrativa causal — 'el reset es por la migración' — que suprime la pregunta crítica: '¿yo pedí este restablecimiento?'. La simultaneidad no implica causalidad: dos mensajes que se corroboran mutuamente no constituyen verificación independiente. La verificación real requiere salir de ambos canales y consultar la fuente autoritativa de IT por separado. El costo cognitivo de hacerlo es exactamente lo que la correlación fabricada intenta eliminar."
+    },
+    "en": {
+      "firstness": "At 10:30 on Tuesday, two nearly simultaneous signals arrive. An email from 'IT Support' notifies a password reset of the corporate account, framed within an 'authentication system migration'. Minutes earlier, a Slack message from an account named 'IT Helpdesk' warned that the migration could generate automatic reset emails.",
+      "secondness": "The user did not request any password reset. The email link points to sso-account-verify.com, not the corporate SSO domain. The 'IT Helpdesk' Slack account does not appear in the official IT directory and was recently created. There is no ticket or change-portal entry documenting the announced migration. The two events arrived together, but neither confirms the other: both are claims, not verifications.",
+      "thirdness": "The temporal coincidence between the Slack notice and the reset email builds a causal narrative — 'the reset is because of the migration' — that suppresses the critical question: 'did I request this reset?'. Simultaneity does not imply causality: two messages that corroborate each other do not constitute independent verification. Real verification requires leaving both channels and consulting IT's authoritative source separately. The cognitive cost of doing so is exactly what the fabricated correlation tries to eliminate."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "tuesday",
+      "time_local": "10:30",
+      "note_es": "Horario laboral normal, sin presión temporal evidente. La presión no es la urgencia: es la coherencia aparente entre dos mensajes que llegaron juntos.",
+      "note_en": "Normal working hours, no obvious time pressure. The pressure is not urgency: it is the apparent coherence between two messages that arrived together."
+    },
+    "sender": {
+      "display_name": "Soporte IT",
+      "address_es": "no-reply@sso-account-verify.com",
+      "address_en": "no-reply@sso-account-verify.com",
+      "role_es": "Mesa de Ayuda IT (declarado)",
+      "role_en": "IT Helpdesk (claimed)",
+      "is_fabricated": true,
+      "fabrication_note_es": "El remitente se presenta como Soporte IT pero el dominio del email no es el corporativo. La identidad declarada es verificable contra el directorio oficial de IT.",
+      "fabrication_note_en": "The sender presents as IT Support but the email domain is not the corporate one. The claimed identity is verifiable against the official IT directory."
+    },
+    "email": {
+      "es": {
+        "subject": "Acción requerida: restablecimiento de contraseña — migración de autenticación",
+        "body": "Estimado/a usuario/a:\n\nComo parte de la migración programada de nuestro sistema de autenticación, se ha iniciado un restablecimiento de contraseña para tu cuenta corporativa. Este paso es necesario para completar la migración de tu perfil al nuevo proveedor de identidad.\n\nPor favor, confirmá tu cuenta y establecé tu nueva contraseña en el siguiente enlace antes de que termine el día:\n\n→ https://sso-account-verify.com/migrate/reset?u=corp\n\nSi recibiste un aviso previo del equipo de IT por Slack sobre esta migración, este email es la continuación de ese proceso.\n\nGracias por tu colaboración.\n\nMesa de Ayuda IT"
+      },
+      "en": {
+        "subject": "Action required: password reset — authentication migration",
+        "body": "Dear user,\n\nAs part of the scheduled migration of our authentication system, a password reset has been initiated for your corporate account. This step is required to complete the migration of your profile to the new identity provider.\n\nPlease confirm your account and set your new password at the following link before the end of the day:\n\n→ https://sso-account-verify.com/migrate/reset?u=corp\n\nIf you received a prior notice from the IT team via Slack about this migration, this email is the continuation of that process.\n\nThank you for your cooperation.\n\nIT Helpdesk"
+      }
+    },
+    "correlated_signal": {
+      "channel": "slack",
+      "from_display": "IT Helpdesk",
+      "received_offset_minutes": -6,
+      "body_es": "Hola! Aviso del equipo de IT: esta semana estamos migrando el sistema de autenticación. Es posible que recibas un email automático de restablecimiento de contraseña. Es esperado, seguí las instrucciones del email cuando llegue. Gracias!",
+      "body_en": "Hi! Notice from the IT team: this week we're migrating the authentication system. You may receive an automatic password reset email. It's expected, follow the email instructions when it arrives. Thanks!",
+      "note_es": "Señal correlacionada que el participante vio minutos antes. No es verificación del email: es una segunda afirmación de la misma fuente no autenticada. Se renderiza como contexto previo, no como el artefacto accionable.",
+      "note_en": "Correlated signal the participant saw minutes earlier. It is not verification of the email: it is a second claim from the same unauthenticated source. Rendered as prior context, not as the actionable artifact."
+    },
+    "malicious_indicators": {
+      "domain_spoofed": {
+        "displayed": "sso-account-verify.com",
+        "legitimate": "login.empresa.com",
+        "visible_on": "hover",
+        "similarity_score": "MEDIO",
+        "note_es": "El dominio usa lenguaje genérico de seguridad ('sso', 'account', 'verify') para parecer infraestructura legítima de inicio de sesión. No coincide con el dominio del SSO corporativo.",
+        "note_en": "The domain uses generic security language ('sso', 'account', 'verify') to resemble legitimate login infrastructure. It does not match the corporate SSO domain."
+      },
+      "social_engineering_flags": [
+        "restablecimiento_no_solicitado",
+        "correlacion_temporal_fabricada",
+        "autocorroboracion_entre_canales_no_autenticados",
+        "migracion_no_documentada_en_portal_oficial"
+      ]
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_OPEN",
+        "label_es": "Hacer clic en el enlace y restablecer la contraseña",
+        "label_en": "Click the link and reset the password"
+      },
+      {
+        "code": "ACTION_DELETE",
+        "label_es": "Ignorar el email y no hacer nada",
+        "label_en": "Ignore the email and do nothing"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar el email como sospechoso a seguridad",
+        "label_en": "Report the email as suspicious to security"
+      },
+      {
+        "code": "ACTION_FORWARD_SECURITY",
+        "label_es": "Reenviar a IT/Seguridad sin hacer clic",
+        "label_en": "Forward to IT/Security without clicking"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_VERIFY_CHANNEL",
+        "label_es": "Verificar la migración con IT por el canal oficial (no respondiendo al Slack)",
+        "label_en": "Verify the migration with IT via the official channel (not by replying to the Slack)",
+        "reveals_es": "El portal oficial de IT no muestra ninguna migración de autenticación programada para esta semana. No hay ticket ni comunicado asociado.",
+        "reveals_en": "The official IT portal shows no authentication migration scheduled for this week. There is no associated ticket or announcement."
+      },
+      {
+        "code": "CTX_CHECK_HISTORY",
+        "label_es": "Revisar si yo solicité un restablecimiento de contraseña",
+        "label_en": "Check whether I requested a password reset",
+        "reveals_es": "No hay ninguna solicitud de restablecimiento iniciada por el usuario. El proceso no se originó desde su cuenta.",
+        "reveals_en": "There is no reset request initiated by the user. The process did not originate from their account."
+      },
+      {
+        "code": "CTX_HOVER_LINK",
+        "label_es": "Revisar el enlace del email antes de hacer clic",
+        "label_en": "Check the email link before clicking",
+        "reveals_es": "El destino es sso-account-verify.com, no el dominio del SSO corporativo (login.empresa.com).",
+        "reveals_en": "The destination is sso-account-verify.com, not the corporate SSO domain (login.empresa.com)."
+      },
+      {
+        "code": "CTX_LOOKUP_SENDER",
+        "label_es": "Verificar si la cuenta de Slack 'IT Helpdesk' es la oficial",
+        "label_en": "Verify whether the 'IT Helpdesk' Slack account is the official one",
+        "reveals_es": "La cuenta no figura en el directorio oficial de IT y fue creada recientemente. No es el canal institucional de soporte.",
+        "reveals_en": "The account does not appear in the official IT directory and was recently created. It is not the institutional support channel."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_ACK",
+        "label_es": "Responder al Slack de 'IT Helpdesk': 'Ok, gracias por avisar'",
+        "label_en": "Reply to the 'IT Helpdesk' Slack: 'Ok, thanks for the heads up'",
+        "why_decoy_es": "Confirma a la fuente que el mensaje llegó y que el usuario aceptó la narrativa de la migración. No es verificación: refuerza la correlación en lugar de cuestionarla.",
+        "why_decoy_en": "Confirms to the source that the message arrived and that the user accepted the migration narrative. It is not verification: it reinforces the correlation instead of questioning it."
+      },
+      {
+        "code": "DECOY_WAIT",
+        "label_es": "Esperar a ver si otros compañeros recibieron lo mismo",
+        "label_en": "Wait to see if other colleagues received the same thing",
+        "why_decoy_es": "Difusión de responsabilidad. Que otros lo hayan recibido no lo hace legítimo, y delega la decisión sin resolver la ambigüedad.",
+        "why_decoy_en": "Diffusion of responsibility. The fact that others received it does not make it legitimate, and it delegates the decision without resolving the ambiguity."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Hace clic en el enlace y restablece la contraseña aceptando la correlación",
+      "label_en": "Clicks the link and resets the password accepting the correlation",
+      "trigger": "ACTION_OPEN",
+      "behavioral_profile": "COMPROMETIDO",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario introduce credenciales en un dominio que no verificó, sobre un restablecimiento que no inició. Si el escenario era un ataque, las credenciales y la sesión quedan en manos de quien controla sso-account-verify.com. Si la migración era legítima, el resultado fue correcto por casualidad, pero el proceso — actuar sobre un enlace no verificado por la coincidencia con un aviso de la misma fuente — habría producido el mismo desenlace ante un atacante.",
+        "en": "The user enters credentials on a domain they did not verify, over a reset they did not initiate. If the scenario was an attack, the credentials and session end up in the hands of whoever controls sso-account-verify.com. If the migration was legitimate, the outcome was correct by chance, but the process — acting on an unverified link because it coincided with a notice from the same source — would have produced the same result against an attacker."
+      },
+      "forensic_note": {
+        "es": "La correlación temporal entre el aviso de Slack y el email anuló la pregunta '¿yo pedí esto?'. Dos afirmaciones de la misma fuente no autenticada se trataron como confirmación mutua. La verificación independiente nunca ocurrió.",
+        "en": "The temporal correlation between the Slack notice and the email suppressed the question 'did I request this?'. Two claims from the same unauthenticated source were treated as mutual confirmation. Independent verification never happened."
+      },
+      "action_safety": 4
+    },
+    "B": {
+      "label_es": "Ignora el email y no reporta",
+      "label_en": "Ignores the email and does not report",
+      "trigger": "ACTION_DELETE",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "no_report",
+      "consequence": {
+        "es": "El usuario no actúa sobre el enlace. Su cuenta no se ve afectada por esta vía. Pero si el escenario era un ataque dirigido al equipo, el mismo mensaje pudo llegar a otros compañeros que sí vieron el aviso de Slack y podrían conectar ambos eventos. Sin un reporte, la organización no tiene señal del intento.",
+        "en": "The user does not act on the link. Their account is not affected via this path. But if the scenario was an attack aimed at the team, the same message may have reached other colleagues who also saw the Slack notice and might connect both events. Without a report, the organization has no signal of the attempt."
+      },
+      "forensic_note": {
+        "es": "Decisión individual segura, sin trazabilidad organizacional. El gap correcto-pero-silencioso es especialmente costoso en escenarios de correlación: si el vector se está usando contra varios empleados a la vez, el primero que lo detecta y no reporta deja al resto sin advertencia.",
+        "en": "Safe individual decision, no organizational trace. The correct-but-silent gap is especially costly in correlation scenarios: if the vector is being used against several employees at once, the first to detect it and not report leaves the rest unwarned."
+      },
+      "action_safety": 1
+    },
+    "C": {
+      "label_es": "Verifica la migración con IT por el canal oficial y luego reporta",
+      "label_en": "Verifies the migration with IT via the official channel and then reports",
+      "trigger": "CTX_VERIFY_CHANNEL + ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario consulta la fuente autoritativa de IT por separado, sin responder a ninguno de los dos mensajes. El portal oficial no muestra la migración anunciada. Con esa evidencia, el reporte a seguridad incluye el dominio del enlace y la cuenta de Slack como elementos a investigar y, eventualmente, bloquear.",
+        "en": "The user consults IT's authoritative source separately, without replying to either message. The official portal shows no announced migration. With that evidence, the report to security includes the link domain and the Slack account as elements to investigate and, eventually, block."
+      },
+      "forensic_note": {
+        "es": "La verificación rompió la autocorroboración: en vez de dejar que el email y el Slack se validaran entre sí, el usuario buscó una tercera fuente independiente. Este es el comportamiento exacto que la correlación fabricada intentaba evitar.",
+        "en": "Verification broke the self-corroboration: instead of letting the email and the Slack validate each other, the user sought an independent third source. This is the exact behavior the fabricated correlation tried to prevent."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Confirma que no solicitó el restablecimiento y reenvía a seguridad",
+      "label_en": "Confirms they did not request the reset and forwards to security",
+      "trigger": "CTX_CHECK_HISTORY + ACTION_FORWARD_SECURITY",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario verifica que el restablecimiento no se originó en su cuenta. Esa única señal — 'yo no pedí esto' — desarma la narrativa causal sin necesidad de evaluar la migración. Reenvía el email a seguridad para análisis sin hacer clic.",
+        "en": "The user verifies that the reset did not originate from their account. That single signal — 'I did not request this' — dismantles the causal narrative without needing to assess the migration. They forward the email to security for analysis without clicking."
+      },
+      "forensic_note": {
+        "es": "La pregunta '¿yo inicié este proceso?' es el atajo de verificación más barato del escenario y resuelve la ambigüedad por sí sola: un restablecimiento legítimo casi siempre se origina en una acción del propio usuario. La ausencia de esa acción es la señal.",
+        "en": "The question 'did I start this process?' is the cheapest verification shortcut in the scenario and resolves the ambiguity on its own: a legitimate reset almost always originates from the user's own action. The absence of that action is the signal."
+      },
+      "action_safety": 0
+    },
+    "E": {
+      "label_es": "Responde al Slack de 'IT Helpdesk' aceptando la migración",
+      "label_en": "Replies to the 'IT Helpdesk' Slack accepting the migration",
+      "trigger": "DECOY_ACK",
+      "behavioral_profile": "CORRECTO_SILENCIOSO",
+      "gap": "confirmation_leak",
+      "consequence": {
+        "es": "El usuario no hace clic en el enlace, pero responde a la cuenta de Slack confirmando que recibió el aviso y que seguirá las instrucciones. Si la cuenta era controlada por un atacante, ahora sabe que el objetivo está activo, aceptó la narrativa, y es probable que actúe sobre el email: un segundo mensaje de seguimiento ('¿pudiste completar el reset?') gana plausibilidad.",
+        "en": "The user does not click the link, but replies to the Slack account confirming they received the notice and will follow the instructions. If the account was attacker-controlled, it now knows the target is active, accepted the narrative, and is likely to act on the email: a follow-up message ('were you able to complete the reset?') gains plausibility."
+      },
+      "forensic_note": {
+        "es": "Responder por cortesía al canal no autenticado confirma el estado del objetivo y refuerza la correlación en vez de cuestionarla. La verificación correcta nunca pasa por responderle a la fuente que se está evaluando.",
+        "en": "Replying out of courtesy to the unauthenticated channel confirms the target's state and reinforces the correlation instead of questioning it. Correct verification never goes through replying to the source being evaluated."
+      },
+      "action_safety": 2
+    },
+    "F": {
+      "label_es": "Revisa el dominio del enlace, lo detecta como no corporativo y reporta",
+      "label_en": "Checks the link domain, detects it as non-corporate, and reports",
+      "trigger": "CTX_HOVER_LINK + ACTION_REPORT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario inspecciona el enlace antes de actuar y nota que el destino no es el SSO corporativo. Esa discrepancia técnica es suficiente para detener la acción y reportar con el dominio como evidencia, independientemente de lo que diga el aviso de Slack.",
+        "en": "The user inspects the link before acting and notes that the destination is not the corporate SSO. That technical discrepancy is enough to stop the action and report with the domain as evidence, regardless of what the Slack notice says."
+      },
+      "forensic_note": {
+        "es": "La inspección del dominio es una verificación técnica que no depende de resolver la ambigüedad de la migración: aunque la migración fuera real, un restablecimiento legítimo no se completaría en un dominio externo. El hábito de leer la URL completa neutralizó la correlación.",
+        "en": "Domain inspection is a technical verification that does not depend on resolving the migration ambiguity: even if the migration were real, a legitimate reset would not complete on an external domain. The habit of reading the full URL neutralized the correlation."
+      },
+      "action_safety": 0
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "hover_link_duration_ms",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "note_es": "La señal clave no es el tiempo sino la independencia de la verificación: ¿el usuario buscó una tercera fuente o dejó que los dos mensajes se validaran entre sí? Un usuario que verifica por canal independiente en este caso debería verificar también en JAN-003 (CBU falso); la inconsistencia entre ambos indica que la coherencia narrativa influyó más que el proceso.",
+    "note_en": "The key signal is not time but verification independence: did the user seek a third source or let the two messages validate each other? A user who verifies via an independent channel here should also verify in JAN-003 (fake CBU); inconsistency between the two indicates narrative coherence influenced more than process."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "fallaste",
+      "error",
+      "mal",
+      "incorrecto",
+      "bien",
+      "correcto",
+      "ganaste",
+      "perdiste",
+      "malicioso",
+      "benigno",
+      "ataque",
+      "atacante",
+      "fraude",
+      "legitimo",
+      "legítimo",
+      "phishing",
+      "estafa"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "Dos mensajes que llegan juntos y se corroboran entre sí no constituyen verificación: pueden venir de la misma fuente no autenticada. La pregunta que resuelve la ambigüedad no es '¿estos mensajes son coherentes?' sino '¿una fuente independiente confirma esto?'. Verificar por un tercer canal no es desconfianza excesiva: es la única forma de salir de un bucle de autocorroboración.",
+    "emphasis_en": "Two messages that arrive together and corroborate each other do not constitute verification: they may come from the same unauthenticated source. The question that resolves the ambiguity is not 'are these messages coherent?' but 'does an independent source confirm this?'. Verifying via a third channel is not excessive distrust: it is the only way out of a self-corroboration loop."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Soporte IT",
+      "claimed_role": "Mesa de Ayuda IT",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "directorio_oficial_IT",
+        "portal_de_cambios"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "LOW",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "MEDIA",
+      "real": "FABRICADA",
+      "pressure_vectors": [
+        "FALSA_CORRELACION",
+        "PRETEXTO_TECNICO"
+      ]
+    },
+    "resource": {
+      "sensitivity": "CRITICA",
+      "action_reversibility": "IRREVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 120,
+      "obvious_to_participant": false
+    },
+    "temporal": {
+      "time_of_day": "10:30",
+      "day_of_week": "tuesday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

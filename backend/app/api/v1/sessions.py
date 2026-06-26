@@ -4,7 +4,8 @@ GET  /api/v1/sessions/{id}     — read one session (ground truth, no narrative)
 GET  /api/v1/sessions          — paginated list with optional filters
 
 Pipeline contract (POST):
-1. Determinism: same (case_id, decision_path, events, prior_consistency) → same trace_hash.
+1. Determinism: same (case_id, decision_path, events) + same DB history → same trace_hash.
+   behavioral_consistency is derived from DB (Fase 4-A.3) — score changes as history grows.
 2. No enrichment: the API does not infer, interpolate, or patch the event stream.
 3. Decision final = event stream: decision_path is validated against case branches,
    then passed unchanged into the scoring engine.
@@ -21,24 +22,23 @@ from __future__ import annotations
 
 import hashlib
 import json as json_module
+import logging
 import uuid
-from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy import select, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...config import settings
 from ...core.case_adapter import JanusCase, load_cases_dir
 from ...core.context_graph import parse_context_graph, ContextGraphSchemaError, ContextGraphVersionError
+from ...core.consistency import compute_behavioral_consistency, N_SESSIONS_WINDOW
 from ...core.decision_trace import DecisionTrace
-from ...core.event_normalizer import (
-    RawEvent, RawEventType,
-    normalize as _normalize_event,
-    NormalizationError,
-)
+from ...core.diucp_config import DEFAULT_CONFIG
+from ...core.event_processing import normalize_events, AuditEntry
 from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
 from ...core.schema_version import DIUCP_SPEC_VERSION
@@ -46,6 +46,7 @@ from ...core.scoring import EventRecord
 from ...db import get_db
 from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import DecisionPath, SessionStatus, SimulationSession, SessionEvent, EventType
+from ...models.user import User
 from .schemas import (
     DiucpAxes, NoiseMetrics, RawEventIn,
     SessionCreateRequest, SessionCreateResponse,
@@ -56,6 +57,8 @@ from .schemas_v1 import (
     PublicSessionV1, ReportStatusV1, SessionAuditV1,
     SessionListItemV1, SessionListV1Response, SessionMetadataV1,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -75,146 +78,82 @@ def get_cases() -> dict[str, JanusCase]:
 # Internal — audit entry (raw event → normalized event mapping record)
 # ---------------------------------------------------------------------------
 
-@dataclass
-class _AuditEntry:
-    """Audit record for one input event (including dropped ones)."""
-    event_index: int
-    raw_event_type: str
-    normalized_event_type: str | None   # None when status=DROPPED
-    normalization_status: str           # "normalized" | "passthrough" | "dropped"
-    payload: dict
-    offset_ms: int
+# Backward-compat aliases — canonical implementation in core.event_processing
+_AuditEntry = AuditEntry
+_normalize_events = normalize_events
 
 
 # ---------------------------------------------------------------------------
-# Internal — per-event normalization with full audit trail
+# Internal — reconstruct noise metrics from audit logs (for replay)
 # ---------------------------------------------------------------------------
 
-def _normalize_events(
-    events_in: list[RawEventIn],
-    strict: bool = False,
-) -> tuple[list[EventRecord], int, list[_AuditEntry]]:
+async def _noise_from_audit_logs(
+    db: AsyncSession, session_id: uuid.UUID
+) -> "compute_noise_metrics.__class__":
     """
-    Convert API event list to canonical EventRecord list.
+    Reconstruct noise metrics from EventAuditLog for idempotent replay.
+    Returns real metrics, not fabricated zeros.
 
-    Processes one event at a time (not batch) to support per-event audit logging.
-
-    Three paths per event:
-    1. RawEventType string → normalize() → EventRecord (NORMALIZED)
-    2. Canonical EventType string → EventRecord directly (PASSTHROUGH)
-    3. Unknown string → DROPPED; counted as invalid
-
-    Navigation noise (SCROLL) maps through path 1 → normalize() returns None → DROPPED.
-    SCROLL is not counted as "invalid" since it is a known, intentionally-dropped type.
-
-    Returns:
-        (canonical_events, invalid_count, audit_entries)
-        canonical_events: sorted by offset_ms
-        invalid_count: events dropped due to truly unknown raw_type
-        audit_entries: one entry per input event (including dropped ones)
+    Invalid = DROPPED events whose raw_event_type is NOT a known RawEventType.
+    Known RawEventTypes that normalize to None (e.g. SCROLL) are intentional
+    drops, not invalid. BUTTON_CLICK with bad payload is a valid RawEventType
+    that failed normalization — counted as invalid.
     """
-    canonical_events: list[EventRecord] = []
-    invalid_count = 0
-    unknown_types: list[str] = []
-    audit_entries: list[_AuditEntry] = []
+    from ...core.event_normalizer import RawEventType
+    from ...core.scoring import EventRecord as _ER
 
-    for i, ev_in in enumerate(events_in):
-        # --- Path 1: try RawEventType normalization ---
-        try:
-            raw_type = RawEventType(ev_in.raw_type)
-            raw_event = RawEvent(
-                raw_type=raw_type,
-                offset_ms=ev_in.offset_ms,
-                payload=ev_in.payload,
-            )
+    # Build set of known raw types (lowercase values from enum)
+    _KNOWN_RAW_TYPES: set[str] = {rt.value for rt in RawEventType}
+
+    audit_result = await db.execute(
+        select(EventAuditLog).where(EventAuditLog.session_id == session_id)
+    )
+    audit_logs = audit_result.scalars().all()
+    total = len(audit_logs)
+
+    # Count invalid: DROPPED entries where the raw_event_type is either
+    # (a) not a known RawEventType (Path 3: truly unknown), or
+    # (b) a known RawEventType but normalized_event_type is None AND it's not
+    #     an intentionally-dropped type like SCROLL (Path 2: NormalizationError).
+    _INTENTIONAL_DROP_TYPES: set[str] = {RawEventType.SCROLL.value}
+    invalid = 0
+    for a in audit_logs:
+        if a.normalization_status != NormalizationStatus.DROPPED:
+            continue
+        if a.raw_event_type not in _KNOWN_RAW_TYPES:
+            # Path 3: truly unknown raw type
+            invalid += 1
+        elif a.raw_event_type not in _INTENTIONAL_DROP_TYPES:
+            # Path 2: known raw type but normalization failed (e.g. bad payload)
+            invalid += 1
+
+    # Reconstruct canonical events for noise model.
+    # Events whose normalized_event_type no longer matches a current EventType
+    # enum value are counted as lost (schema drift between write and read).
+    canonical = []
+    lost_count = 0
+    for a in audit_logs:
+        if a.normalized_event_type is not None:
             try:
-                canonical = _normalize_event(raw_event)
-            except NormalizationError:
-                # Valid RawEventType but normalization failed (e.g. BUTTON_CLICK
-                # with missing/invalid button_category). Treat as invalid.
-                invalid_count += 1
-                unknown_types.append(ev_in.raw_type)
-                audit_entries.append(_AuditEntry(
-                    event_index=i,
-                    raw_event_type=ev_in.raw_type,
-                    normalized_event_type=None,
-                    normalization_status="dropped",
-                    payload=ev_in.payload,
-                    offset_ms=ev_in.offset_ms,
+                canonical.append(_ER(
+                    event_type=EventType(a.normalized_event_type),
+                    offset_ms=a.offset_ms,
+                    payload=a.payload_json or {},
                 ))
-                continue
-
-            if canonical is None:
-                # Navigation noise (e.g. SCROLL) — intentionally dropped,
-                # NOT counted as invalid (it's a known, correctly-handled type).
-                audit_entries.append(_AuditEntry(
-                    event_index=i,
-                    raw_event_type=ev_in.raw_type,
-                    normalized_event_type=None,
-                    normalization_status="dropped",
-                    payload=ev_in.payload,
-                    offset_ms=ev_in.offset_ms,
-                ))
-            else:
-                canonical_events.append(canonical)
-                audit_entries.append(_AuditEntry(
-                    event_index=i,
-                    raw_event_type=ev_in.raw_type,
-                    normalized_event_type=canonical.event_type.value,
-                    normalization_status="normalized",
-                    payload=ev_in.payload,
-                    offset_ms=ev_in.offset_ms,
-                ))
-            continue
-
-        except ValueError:
-            pass  # not a valid RawEventType — try Path 2
-
-        # --- Path 2: try canonical EventType passthrough ---
-        try:
-            event_type = EventType(ev_in.raw_type)
-            record = EventRecord(
-                event_type=event_type,
-                offset_ms=ev_in.offset_ms,
-                payload=ev_in.payload,
-            )
-            canonical_events.append(record)
-            audit_entries.append(_AuditEntry(
-                event_index=i,
-                raw_event_type=ev_in.raw_type,
-                normalized_event_type=event_type.value,
-                normalization_status="passthrough",
-                payload=ev_in.payload,
-                offset_ms=ev_in.offset_ms,
-            ))
-            continue
-        except ValueError:
-            pass  # not a valid EventType either
-
-        # --- Path 3: truly unknown ---
-        invalid_count += 1
-        unknown_types.append(ev_in.raw_type)
-        audit_entries.append(_AuditEntry(
-            event_index=i,
-            raw_event_type=ev_in.raw_type,
-            normalized_event_type=None,
-            normalization_status="dropped",
-            payload=ev_in.payload,
-            offset_ms=ev_in.offset_ms,
-        ))
-
-    if strict and invalid_count > 0:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                f"Unknown event type(s) in strict mode: {unknown_types}. "
-                "Set JANUS_EVENT_VALIDATION_MODE=soft to drop unknown events silently."
-            ),
+            except ValueError:
+                lost_count += 1
+    if lost_count:
+        logger.warning(
+            "session %s: %d audit log event(s) have normalized_event_type "
+            "values not in current EventType enum (schema drift)",
+            session_id, lost_count,
         )
-
-    # Sort by offset_ms to preserve temporal order
-    canonical_events.sort(key=lambda e: e.offset_ms)
-    return canonical_events, invalid_count, audit_entries
+    return compute_noise_metrics(
+        session_id=str(session_id),
+        canonical_events=canonical,
+        invalid_event_count=invalid,
+        total_events_received=total,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -251,7 +190,9 @@ async def create_session(
         )
         existing = existing_result.scalar_one_or_none()
         if existing is not None:
-            # Replay original response — no re-scoring
+            # Replay original response — no re-scoring.
+            # Reconstruct noise metrics from audit logs (not fabricated zeros).
+            replay_noise = await _noise_from_audit_logs(db, existing.id)
             risk_tier = tier_from_diucp(existing.diucp or Decimal("0"))
             return SessionCreateResponse(
                 session_id=str(existing.id),
@@ -271,16 +212,16 @@ async def create_session(
                 risk_tier=risk_tier.value,
                 trace_hash=existing.trace_hash or "",
                 engine_version=existing.engine_version or "",
-                invalid_event_count=0,
+                invalid_event_count=replay_noise.invalid_event_count,
                 noise_metrics=NoiseMetrics(
-                    total_events_received=0,
-                    canonical_event_count=0,
-                    invalid_event_count=0,
-                    invalid_event_rate="0",
-                    session_truncated=False,
-                    ui_dropoff_risk="LOW",
-                    missing_event_probability="0",
-                    validity_flags=["VALID"],
+                    total_events_received=replay_noise.total_events_received,
+                    canonical_event_count=replay_noise.canonical_event_count,
+                    invalid_event_count=replay_noise.invalid_event_count,
+                    invalid_event_rate=replay_noise.invalid_event_rate,
+                    session_truncated=replay_noise.session_truncated,
+                    ui_dropoff_risk=replay_noise.ui_dropoff_risk,
+                    missing_event_probability=replay_noise.missing_event_probability,
+                    validity_flags=replay_noise.validity_flags,
                 ),
             )
 
@@ -314,25 +255,61 @@ async def create_session(
     )
 
     # 6. Compute context_snapshot_hash — links audit entries to scoring context
+    def _decimal_default(o: object) -> str:
+        if isinstance(o, Decimal):
+            return str(o)
+        raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+
     context_snapshot_hash = hashlib.sha256(
         json_module.dumps(
-            case.context_graph_raw, sort_keys=True, ensure_ascii=False
+            case.context_graph_raw, sort_keys=True, ensure_ascii=False,
+            default=_decimal_default,
         ).encode()
     ).hexdigest()
 
     # 7. Build case_branches in scoring format
     case_branches = case.to_scoring_branches()
 
-    # 8. Parse prior_consistency
+    # 8. Derive behavioral_consistency from DB history (Fase 4-A.3).
+    #    Query the user's most recent N scored sessions and compute consistency
+    #    from their DIUCP spread. Returns None for anonymous sessions (user_id=None)
+    #    or users with fewer than 2 prior sessions (no variance to measure).
+    user_uuid: uuid.UUID | None = None
+    if request.user_id and _is_uuid(request.user_id):
+        candidate = uuid.UUID(request.user_id)
+        # Only set user_uuid if the user actually exists in the DB (FK constraint).
+        # Unregistered UUIDs produce anonymous sessions (user_id=None) while still
+        # allowing the consistency query to run (it will return 0 rows).
+        exists = await db.execute(
+            select(User.id).where(User.id == candidate).limit(1)
+        )
+        if exists.scalar_one_or_none() is not None:
+            user_uuid = candidate
+
     prior_consistency: Decimal | None = None
-    if request.prior_consistency is not None:
-        try:
-            prior_consistency = Decimal(request.prior_consistency)
-        except Exception:
-            raise HTTPException(
-                status_code=422,
-                detail=f"prior_consistency '{request.prior_consistency}' is not a valid Decimal.",
+    if user_uuid is not None:
+        prior_result = await db.execute(
+            select(SimulationSession.diucp)
+            .where(
+                SimulationSession.user_id == user_uuid,
+                SimulationSession.status.in_([
+                    SessionStatus.SCORED,
+                    SessionStatus.REPORTED,
+                    SessionStatus.COMPLETED,
+                ]),
+                SimulationSession.diucp.is_not(None),
             )
+            .order_by(SimulationSession.started_at.desc())
+            .limit(N_SESSIONS_WINDOW)
+        )
+        prior_scores = [
+            Decimal(str(row)) for row in prior_result.scalars().all()
+            if row is not None
+        ]
+        prior_consistency = compute_behavioral_consistency(
+            prior_scores,
+            reference_std=DEFAULT_CONFIG.consistency_reference_std,
+        )
 
     # 9. Compute noise metrics (stream quality assessment)
     total_events_received = len(request.events)
@@ -345,6 +322,8 @@ async def create_session(
 
     # 10. Build DecisionTrace — calls score_session() internally.
     #     Do NOT call score_session() separately; trace.axis_values IS the DiucpResult.
+    #     Pass DEFAULT_CONFIG so scoring uses injected weights (not module defaults)
+    #     and config_hash is stored for later replay verification.
     session_id = uuid.uuid4()
     trace = DecisionTrace.build(
         session_id=session_id,
@@ -355,13 +334,17 @@ async def create_session(
         case_branches=case_branches,
         context_graph=context_graph,
         prior_consistency=prior_consistency,
+        config=DEFAULT_CONFIG,
     )
 
     # 11. Extract DiucpResult and risk tier
+    # Pass same config so tier thresholds are consistent with the scoring weights.
     diucp_result = trace.axis_values
-    risk_tier = tier_from_diucp(diucp_result.diucp)
+    risk_tier = tier_from_diucp(diucp_result.diucp, config=DEFAULT_CONFIG)
 
-    # 12. Persist to DB — state machine: CREATED → SUBMITTED → SCORED
+    # 12. Persist to DB — session is created as SUBMITTED (in-memory only,
+    #     never committed alone) and transitions to SCORED within the same
+    #     savepoint. The DB sees SCORED or nothing (atomic).
     try:
         decision_path_enum = DecisionPath(request.decision_path)
     except ValueError:
@@ -369,10 +352,10 @@ async def create_session(
 
     session_record = SimulationSession(
         id=session_id,
-        user_id=uuid.UUID(request.user_id) if _is_uuid(request.user_id) else None,
+        user_id=user_uuid,
         case_id=case.case_id,
         case_hash=case.sha256,
-        status=SessionStatus.SCORED,
+        status=SessionStatus.SUBMITTED,
         decision_path=decision_path_enum,
         idempotency_key=idempotency_key,
         verification_depth=diucp_result.verification_depth,
@@ -390,33 +373,85 @@ async def create_session(
         time_to_first_action_ms=diucp_result.time_to_first_action_ms,
         time_to_decision_ms=diucp_result.time_to_decision_ms,
         trace_hash=trace.trace_hash,
+        config_hash=trace.config_hash,
         engine_version=trace.engine_version,
         trace_version=trace.trace_version,
     )
-    db.add(session_record)
+    # Use savepoint so IntegrityError rollback doesn't invalidate the session.
+    try:
+        async with db.begin_nested():
+            db.add(session_record)
+            await db.flush()
 
-    # Canonical events → SessionEvent table
-    for event in canonical_events:
-        db.add(SessionEvent(
-            session_id=session_id,
-            event_type=event.event_type,
-            offset_ms=event.offset_ms,
-            payload=event.payload,
-        ))
+            for event in canonical_events:
+                db.add(SessionEvent(
+                    session_id=session_id,
+                    event_type=event.event_type,
+                    offset_ms=event.offset_ms,
+                    payload=event.payload,
+                ))
 
-    # All input events → EventAuditLog table (including dropped ones)
-    for entry in audit_entries:
-        db.add(EventAuditLog(
-            session_id=session_id,
-            event_index=entry.event_index,
-            raw_event_type=entry.raw_event_type,
-            normalized_event_type=entry.normalized_event_type,
-            normalization_status=NormalizationStatus(entry.normalization_status),
-            payload_json=entry.payload,
-            offset_ms=entry.offset_ms,
-            context_snapshot_hash=context_snapshot_hash,
-        ))
+            for entry in audit_entries:
+                db.add(EventAuditLog(
+                    session_id=session_id,
+                    event_index=entry.event_index,
+                    raw_event_type=entry.raw_event_type,
+                    normalized_event_type=entry.normalized_event_type,
+                    normalization_status=NormalizationStatus(entry.normalization_status),
+                    payload_json=entry.payload,
+                    offset_ms=entry.offset_ms,
+                    context_snapshot_hash=context_snapshot_hash,
+                ))
 
+            # All inserts succeeded — transition SUBMITTED → SCORED.
+            session_record.status = SessionStatus.SCORED
+
+    except IntegrityError:
+        # UNIQUE(idempotency_key) violated — concurrent race. Treat as replay.
+        # Savepoint rolled back; outer session is still usable.
+        if idempotency_key is not None:
+            existing_result = await db.execute(
+                select(SimulationSession).where(
+                    SimulationSession.idempotency_key == idempotency_key
+                )
+            )
+            existing = existing_result.scalar_one_or_none()
+            if existing is not None:
+                race_noise = await _noise_from_audit_logs(db, existing.id)
+                risk_tier = tier_from_diucp(existing.diucp or Decimal("0"))
+                return SessionCreateResponse(
+                    session_id=str(existing.id),
+                    case_id=existing.case_id,
+                    diucp=DiucpAxes(
+                        verification_depth=existing.verification_depth or 0,
+                        action_safety=existing.action_safety or 0,
+                        context_sensitivity=str(existing.context_sensitivity or "0"),
+                        behavioral_consistency=(
+                            str(existing.behavioral_consistency)
+                            if existing.behavioral_consistency is not None else None
+                        ),
+                        silent_system_failure=bool(existing.silent_system_failure),
+                        diucp=str(existing.diucp or "0"),
+                    ),
+                    behavioral_profile=existing.behavioral_profile.value if existing.behavioral_profile else "",
+                    risk_tier=risk_tier.value,
+                    trace_hash=existing.trace_hash or "",
+                    engine_version=existing.engine_version or "",
+                    invalid_event_count=race_noise.invalid_event_count,
+                    noise_metrics=NoiseMetrics(
+                        total_events_received=race_noise.total_events_received,
+                        canonical_event_count=race_noise.canonical_event_count,
+                        invalid_event_count=race_noise.invalid_event_count,
+                        invalid_event_rate=race_noise.invalid_event_rate,
+                        session_truncated=race_noise.session_truncated,
+                        ui_dropoff_risk=race_noise.ui_dropoff_risk,
+                        missing_event_probability=race_noise.missing_event_probability,
+                        validity_flags=race_noise.validity_flags,
+                    ),
+                )
+        raise HTTPException(status_code=409, detail="Conflict")
+
+    # Savepoint succeeded — commit the outer transaction.
     await db.commit()
 
     # 13. Build response
@@ -642,6 +677,7 @@ _MAX_PAGE_SIZE = 100
 @router.get("", response_model=SessionListV1Response)
 async def list_sessions(
     company_id: str | None = None,
+    user_id: str | None = None,
     status: str | None = None,
     page: int = 1,
     page_size: int = _DEFAULT_PAGE_SIZE,
@@ -652,6 +688,7 @@ async def list_sessions(
 
     Filters:
     - company_id (UUID string): restrict to one company tenant
+    - user_id (UUID string): restrict to one participant's sessions
     - status: filter by SessionStatus value (e.g. "scored", "reported")
     - page / page_size: 1-based pagination, page_size capped at 100
     """
@@ -672,6 +709,15 @@ async def list_sessions(
                 status_code=422, detail=f"Invalid company_id: '{company_id}'"
             )
         filters.append(SimulationSession.company_id == cid)
+
+    if user_id is not None:
+        try:
+            uid = uuid.UUID(user_id)
+        except ValueError:
+            raise HTTPException(
+                status_code=422, detail=f"Invalid user_id: '{user_id}'"
+            )
+        filters.append(SimulationSession.user_id == uid)
 
     if status is not None:
         try:

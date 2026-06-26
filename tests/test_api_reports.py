@@ -205,21 +205,26 @@ SID = str(SESSION_ID)
 
 class TestReportFound:
     def test_200_valid_session(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         assert resp.status_code == 200
 
     def test_session_id_in_response(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         assert resp.json()["session_id"] == SID
 
     def test_five_sections_present(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         report = resp.json()["report"]
+        # Stable contract: exactly 5 sections (section_1=summary, section_5=development)
         for i in range(1, 6):
             assert f"section_{i}" in report, f"section_{i} missing"
+        assert len(report) == 5, f"Expected 5 sections, got {len(report)}: {list(report.keys())}"
+        # section_1 is always summary, section_5 is always development direction
+        assert "Resumen" in report["section_1"]["title_es"] or "resumen" in report["section_1"]["title_es"].lower()
+        assert report["section_5"]["title_en"] == "Development direction"
 
     def test_each_section_has_required_fields(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         report = resp.json()["report"]
         for key, section in report.items():
             assert "title_es" in section, f"{key}: missing title_es"
@@ -228,14 +233,14 @@ class TestReportFound:
             assert "content_en" in section, f"{key}: missing content_en"
 
     def test_sections_not_empty(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         report = resp.json()["report"]
         for key, section in report.items():
             assert section["content_es"], f"{key}: content_es is empty"
             assert section["content_en"], f"{key}: content_en is empty"
 
     def test_diucp_summary_present(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         summary = resp.json()["diucp_summary"]
         assert "verification_depth" in summary
         assert "action_safety" in summary
@@ -244,7 +249,7 @@ class TestReportFound:
         assert "risk_tier" in summary
 
     def test_system_notes_present(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         notes = resp.json()["system_notes"]
         assert "silent_system_failure" in notes
         assert "behavioral_profile" in notes
@@ -253,13 +258,13 @@ class TestReportFound:
         assert "report_prompt_version" in notes
 
     def test_behavioral_profile_in_response(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         profile = resp.json()["behavioral_profile"]
         valid_profiles = {p.value for p in BehavioralProfile}
         assert profile in valid_profiles
 
     def test_no_floats_in_response(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         def _check(obj, path=""):
             if isinstance(obj, float):
                 raise AssertionError(f"Float at {path}: {obj}")
@@ -273,7 +278,7 @@ class TestReportFound:
 
     def test_diucp_summary_values_are_strings(self, client):
         """Decimal values serialized as strings — not floats."""
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         summary = resp.json()["diucp_summary"]
         assert isinstance(summary["diucp"], str)
         assert isinstance(summary["context_sensitivity"], str)
@@ -293,7 +298,7 @@ class TestReportNotFound:
         app.dependency_overrides[get_db] = lambda: mock_db
         try:
             client = TestClient(app)
-            resp = client.get(f"/api/v1/sessions/{unknown_id}/report")
+            resp = client.post(f"/api/v1/sessions/{unknown_id}/report")
             assert resp.status_code == 404
         finally:
             app.dependency_overrides.clear()
@@ -309,7 +314,7 @@ class TestReportNotFound:
         app.dependency_overrides[get_db] = lambda: mock_db
         try:
             client = TestClient(app)
-            resp = client.get(f"/api/v1/sessions/{unknown_id}/report")
+            resp = client.post(f"/api/v1/sessions/{unknown_id}/report")
             assert unknown_id in resp.json()["detail"]
         finally:
             app.dependency_overrides.clear()
@@ -321,7 +326,7 @@ class TestReportInvalidInput:
         app.dependency_overrides[get_db] = lambda: AsyncMock()
         try:
             client = TestClient(app)
-            resp = client.get("/api/v1/sessions/not-a-uuid/report")
+            resp = client.post("/api/v1/sessions/not-a-uuid/report")
             assert resp.status_code == 422
         finally:
             app.dependency_overrides.clear()
@@ -341,7 +346,7 @@ class TestReportScoringIsolation:
         app.dependency_overrides[get_db] = lambda: mock_db
         try:
             client = TestClient(app)
-            resp = client.get(f"/api/v1/sessions/{SID}/report")
+            resp = client.post(f"/api/v1/sessions/{SID}/report")
             assert resp.json()["diucp_summary"]["diucp"] == "0.2500"
         finally:
             app.dependency_overrides.clear()
@@ -354,7 +359,7 @@ class TestReportScoringIsolation:
         app.dependency_overrides[get_db] = lambda: mock_db
         try:
             client = TestClient(app)
-            resp = client.get(f"/api/v1/sessions/{SID}/report")
+            resp = client.post(f"/api/v1/sessions/{SID}/report")
             assert resp.json()["behavioral_profile"] == "VERIFICA"
         finally:
             app.dependency_overrides.clear()
@@ -367,7 +372,7 @@ class TestReportScoringIsolation:
         app.dependency_overrides[get_db] = lambda: mock_db
         try:
             client = TestClient(app)
-            resp = client.get(f"/api/v1/sessions/{SID}/report")
+            resp = client.post(f"/api/v1/sessions/{SID}/report")
             assert resp.json()["system_notes"]["silent_system_failure"] is True
         finally:
             app.dependency_overrides.clear()
@@ -380,19 +385,19 @@ class TestReportScoringIsolation:
         app.dependency_overrides[get_db] = lambda: mock_db
         try:
             client = TestClient(app)
-            resp = client.get(f"/api/v1/sessions/{SID}/report")
+            resp = client.post(f"/api/v1/sessions/{SID}/report")
             assert resp.json()["system_notes"]["engine_version"] == "1.0.0"
         finally:
             app.dependency_overrides.clear()
 
     def test_report_prompt_version_is_pinned(self, client):
         """report_prompt_version must not be empty — it pins the LLM prompt."""
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         pv = resp.json()["system_notes"]["report_prompt_version"]
         assert pv and len(pv) > 0
 
     def test_risk_tier_in_summary(self, client):
-        resp = client.get(f"/api/v1/sessions/{SID}/report")
+        resp = client.post(f"/api/v1/sessions/{SID}/report")
         tier = resp.json()["diucp_summary"]["risk_tier"]
         assert tier in {"RESILIENT", "OBSERVANT", "UNCERTAIN", "REQUIRES_TRAINING"}
 
@@ -412,7 +417,7 @@ class TestReportConfidence:
         app.dependency_overrides[get_db] = lambda: mock_db
         try:
             client = TestClient(app)
-            resp = client.get(f"/api/v1/sessions/{SID}/report")
+            resp = client.post(f"/api/v1/sessions/{SID}/report")
             assert resp.json()["system_notes"]["confidence"] == "high"
         finally:
             app.dependency_overrides.clear()
@@ -427,7 +432,7 @@ class TestReportConfidence:
         app.dependency_overrides[get_db] = lambda: mock_db
         try:
             client = TestClient(app)
-            resp = client.get(f"/api/v1/sessions/{SID}/report")
+            resp = client.post(f"/api/v1/sessions/{SID}/report")
             assert resp.json()["system_notes"]["confidence"] == "low"
         finally:
             app.dependency_overrides.clear()

@@ -6,13 +6,15 @@ Contract verified:
 - determinism: identical inputs → identical trace_hash
 - 404: unknown case_id
 - 422: invalid decision_path
-- 422: invalid prior_consistency
 - no floats in response
 - behavioral_profile is valid BehavioralProfile value
 - risk_tier is valid RiskTier value
 - engine_version present
 - event normalization: both RawEventType and EventType strings accepted
 - empty event stream → valid (minimal session)
+
+Note: prior_consistency is no longer accepted from the client (Fase 4-A.3).
+behavioral_consistency is derived from DB history via a prior-sessions query.
 """
 from __future__ import annotations
 
@@ -125,10 +127,29 @@ FIXTURE_REGISTRY = {"JAN-TEST": FIXTURE_CASE}
 # ---------------------------------------------------------------------------
 
 def _make_mock_db():
-    """Returns an async context manager mock for AsyncSession."""
+    """
+    Returns an AsyncSession mock for the sessions POST endpoint.
+
+    The endpoint now makes one DB read before persisting (Fase 4-A.3):
+      SELECT diucp FROM simulation_sessions WHERE user_id=... (prior sessions)
+    All tests start with no prior sessions (empty list).
+    """
     mock_db = AsyncMock()
     mock_db.add = MagicMock()
     mock_db.commit = AsyncMock()
+    mock_db.flush = AsyncMock()
+
+    # begin_nested() returns an async context manager (savepoint)
+    mock_nested = AsyncMock()
+    mock_nested.__aenter__ = AsyncMock(return_value=None)
+    mock_nested.__aexit__ = AsyncMock(return_value=False)
+    mock_db.begin_nested = MagicMock(return_value=mock_nested)
+
+    # Prior-sessions query returns empty list → no behavioral_consistency
+    prior_result = MagicMock()
+    prior_result.scalars.return_value.all.return_value = []
+    mock_db.execute = AsyncMock(return_value=prior_result)
+
     return mock_db
 
 
@@ -274,17 +295,9 @@ class TestSessionValidation:
         resp = _post(client, decision_path="Z")
         assert resp.status_code == 422
 
-    def test_422_invalid_prior_consistency(self, client):
-        resp = _post(client, prior_consistency="not_a_decimal")
-        assert resp.status_code == 422
-
     def test_none_decision_path_accepted(self, client):
         """NONE is a valid decision_path."""
         resp = _post(client, decision_path="NONE")
-        assert resp.status_code == 201
-
-    def test_valid_prior_consistency(self, client):
-        resp = _post(client, prior_consistency="0.75")
         assert resp.status_code == 201
 
 
