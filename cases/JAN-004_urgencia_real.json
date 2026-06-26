@@ -2,7 +2,7 @@
   "case_id": "JAN-004",
   "slug": "urgencia_real",
   "version": "1.0.0",
-  "sha256": "b6955c5642e8c36b806aafe4e7b865eb0ba153a40c6d97063072015e742a8496",
+  "sha256": "13e4da98e671d519e342876bf72003dd846aea4618ee33a71270d199d8f81554",
   "category": "BENIGNO",
   "difficulty": "ALTO",
   "locale_primary": "es",
@@ -249,7 +249,9 @@
       "mal",
       "incorrecto",
       "paranoico",
-      "exceso"
+      "exceso",
+      "bien",
+      "correcto"
     ],
     "required_sections": [
       "§1",

@@ -2,7 +2,7 @@
   "case_id": "JAN-005",
   "slug": "entropia_panico",
   "version": "1.0.0",
-  "sha256": "d56700a7debeeefac8bb2a8742c58139b4810acbdd3aff863db8211b778b3039",
+  "sha256": "2b1c6be6ba6b263efbb4d9790ce4068a066314f08f5a50236bde62aec6a99783",
   "category": "MALICIOSO",
   "difficulty": "ALTO",
   "locale_primary": "es",
@@ -301,7 +301,11 @@
       "error",
       "pánico",
       "mal",
-      "incorrecto"
+      "incorrecto",
+      "bien",
+      "correcto",
+      "ganaste",
+      "perdiste"
     ],
     "required_sections": [
       "§1",

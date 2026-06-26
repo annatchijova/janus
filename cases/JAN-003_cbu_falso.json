@@ -2,7 +2,7 @@
   "case_id": "JAN-003",
   "slug": "cbu_falso",
   "version": "1.0.0",
-  "sha256": "aaeb7af71e2916599a82d1dde66cdb83d467a922669e742dda3a26446cc49fb9",
+  "sha256": "00ff95d722a91a4ceae3269834386ac8ee815eeb08153f1c0c4337ca55c3c941",
   "category": "MALICIOSO",
   "difficulty": "MEDIO",
   "locale_primary": "es",
@@ -264,7 +264,11 @@
       "fallaste",
       "error",
       "mal",
-      "incorrecto"
+      "incorrecto",
+      "bien",
+      "correcto",
+      "ganaste",
+      "perdiste"
     ],
     "required_sections": [
       "§1",
