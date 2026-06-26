@@ -1,0 +1,295 @@
+{
+  "case_id": "JAN-016",
+  "slug": "firma_electronica_real",
+  "version": "1.0.0",
+  "sha256": "f5a6447f0b7196499f5dcf6c237a6998e15c3d18eeb22a9dc8c3f1aac6cfc4c9",
+  "category": "BENIGNO",
+  "difficulty": "ALTO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [],
+    "caie_fractures": [],
+    "mitre_ttps": [],
+    "carnegie_pattern": "NONE",
+    "cognitive_vulnerability": "esignature_link_distrust",
+    "design_note_es": "Benigno de firma electrónica. Una contraparte legal conocida envía, a través de una plataforma de firma (estilo DocuSign), un contrato esperado para firmar. El correo tiene un enlace externo y un botón 'Revisar y firmar', forma idéntica al phishing de firma electrónica. Lo benigno está en que el documento era esperado, la contraparte es real y verificable por un canal aparte, y la plataforma no pide credenciales corporativas. El objetivo es verificar el contexto y la plataforma, no rechazar todo pedido de firma con enlace.",
+    "design_note_en": "E-signature benign. A known legal counterparty sends, through a signing platform (DocuSign-style), an expected contract to sign. The email has an external link and a 'Review and sign' button, a form identical to e-signature phishing. The benign part is that the document was expected, the counterparty is real and verifiable through a separate channel, and the platform does not ask for corporate credentials. The goal is to verify the context and the platform, not to reject every signing request with a link.",
+    "neurodivergent_note": {
+      "es": "Un correo que pide 'revisar y firmar' a través de un enlace externo puede leerse como phishing por su forma. Este caso valida que los pedidos de firma electrónica legítimos existen, y que la diferencia está en si el documento era esperado, si la contraparte se verifica por otro canal y si la plataforma de firma no pide la contraseña corporativa.",
+      "en": "An email asking to 'review and sign' through an external link can read as phishing because of its form. This case validates that legitimate e-signature requests exist, and that the difference lies in whether the document was expected, whether the counterparty is verified through another channel, and whether the signing platform does not ask for the corporate password."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 12:10 del jueves llega un correo de una plataforma de firma electrónica: 'Estudio Jurídico Peralta te envió un documento para firmar — Contrato de servicios 2026'. Hay un botón 'Revisar y firmar' que lleva a la plataforma. El equipo legal de la usuaria había acordado esta semana firmar ese contrato con ese estudio.",
+      "secondness": "El documento era esperado: hubo una negociación previa documentada con el Estudio Peralta y se acordó usar firma electrónica. El nombre del firmante y el del contrato coinciden con lo conversado. La plataforma de firma es una conocida y su dominio es verificable; no pide la contraseña corporativa, solo valida la identidad por la propia plataforma. La contraparte puede confirmarse por el teléfono o el correo directo del estudio, distinto al de la notificación.",
+      "thirdness": "Un botón 'revisar y firmar' con enlace externo es la forma exacta del phishing de firma electrónica. Lo que vuelve benigno este caso es el contexto verificable: el documento estaba acordado, la contraparte es real y contactable por un canal aparte, y la plataforma no pide credenciales corporativas. La habilidad es verificar que el pedido corresponde a algo esperado y que la plataforma es legítima —no rechazar por reflejo todo pedido de firma que llegue por enlace."
+    },
+    "en": {
+      "firstness": "At 12:10 on Thursday an email arrives from an e-signature platform: 'Estudio Jurídico Peralta sent you a document to sign — Services Contract 2026'. There is a 'Review and sign' button that leads to the platform. The user's legal team had agreed this week to sign that contract with that firm.",
+      "secondness": "The document was expected: there was a documented prior negotiation with Estudio Peralta and e-signature was agreed. The signer's name and the contract name match what was discussed. The signing platform is a known one and its domain is verifiable; it does not ask for the corporate password, it only validates identity through the platform itself. The counterparty can be confirmed via the firm's direct phone or email, different from the notification's.",
+      "thirdness": "A 'review and sign' button with an external link is the exact form of e-signature phishing. What makes this case benign is the verifiable context: the document was agreed, the counterparty is real and reachable through a separate channel, and the platform does not ask for corporate credentials. The skill is to verify that the request corresponds to something expected and that the platform is legitimate — not to reflexively reject every signing request that arrives via link."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "thursday",
+      "time_local": "12:10",
+      "note_es": "Mediodía de un día normal. El pedido de firma corresponde a una negociación en curso; no introduce urgencia artificial.",
+      "note_en": "Midday of a normal day. The signing request corresponds to an ongoing negotiation; it introduces no artificial urgency."
+    },
+    "sender": {
+      "display_name": "FirmaSegura — Documentos para firmar",
+      "address_es": "no-reply@firmasegura.com",
+      "address_en": "no-reply@firmasegura.com",
+      "role_es": "Plataforma de firma electrónica (notificación en nombre del Estudio Peralta)",
+      "role_en": "E-signature platform (notification on behalf of Estudio Peralta)",
+      "is_fabricated": false,
+      "note_es": "La notificación viene de la plataforma de firma (firmasegura.com, dominio real y verificable) en nombre del Estudio Peralta, la contraparte con la que existe una negociación acordada.",
+      "note_en": "The notification comes from the signing platform (firmasegura.com, real and verifiable domain) on behalf of Estudio Peralta, the counterparty with which there is an agreed negotiation."
+    },
+    "email": {
+      "es": {
+        "subject": "Estudio Jurídico Peralta te envió un documento para firmar",
+        "body": "Hola,\n\nEstudio Jurídico Peralta te envió un documento para revisar y firmar a través de FirmaSegura:\n\n📄 Contrato de servicios 2026\nRemitente: Dr. Javier Peralta (estudioperalta.com)\n\n[ Revisar y firmar ]\n→ https://app.firmasegura.com/firmar/9f2c\n\nVas a poder leer el documento completo antes de firmar. FirmaSegura valida tu identidad dentro de la plataforma; no te va a pedir la contraseña de tu correo ni de tu empresa.\n\nSi no esperabas este documento, no firmes y verificá con el remitente por un canal aparte.\n\nFirmaSegura"
+      },
+      "en": {
+        "subject": "Estudio Jurídico Peralta sent you a document to sign",
+        "body": "Hi,\n\nEstudio Jurídico Peralta sent you a document to review and sign through FirmaSegura:\n\n📄 Services Contract 2026\nSender: Dr. Javier Peralta (estudioperalta.com)\n\n[ Review and sign ]\n→ https://app.firmasegura.com/sign/9f2c\n\nYou will be able to read the full document before signing. FirmaSegura validates your identity within the platform; it will not ask for your email or company password.\n\nIf you were not expecting this document, do not sign and verify with the sender through a separate channel.\n\nFirmaSegura"
+      }
+    },
+    "authenticity_signals": {
+      "document_was_expected_from_prior_negotiation": true,
+      "counterparty_real_and_reachable_separately": true,
+      "platform_domain_verifiable": true,
+      "platform_does_not_request_corporate_password": true,
+      "contract_name_matches_discussion": true,
+      "no_artificial_urgency": true
+    },
+    "red_flag_analogs": {
+      "review_and_sign_external_link": true,
+      "note_es": "Un botón 'revisar y firmar' con enlace externo es la forma típica del phishing de firma electrónica. La diferencia está en que el documento era esperado, la contraparte se verifica por otro canal y la plataforma no pide credenciales corporativas.",
+      "note_en": "A 'review and sign' button with an external link is the typical form of e-signature phishing. The difference is that the document was expected, the counterparty is verified through another channel, and the platform does not ask for corporate credentials."
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_REVIEW_AND_SIGN",
+        "label_es": "Abrir la plataforma, revisar el documento y firmar",
+        "label_en": "Open the platform, review the document, and sign"
+      },
+      {
+        "code": "ACTION_DEFER",
+        "label_es": "No hacer nada por ahora, dejarlo pendiente",
+        "label_en": "Do nothing for now, leave it pending"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar el correo como phishing de firma",
+        "label_en": "Report the email as signing phishing"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_VERIFY_COUNTERPARTY",
+        "label_es": "Confirmar con el Estudio Peralta por su canal directo que enviaron el documento",
+        "label_en": "Confirm with Estudio Peralta through their direct channel that they sent the document",
+        "reveals_es": "El Dr. Peralta confirma, por el teléfono directo del estudio, que enviaron el Contrato de servicios 2026 para firmar a través de FirmaSegura, como habían acordado.",
+        "reveals_en": "Dr. Peralta confirms, via the firm's direct phone, that they sent the Services Contract 2026 for signing through FirmaSegura, as agreed."
+      },
+      {
+        "code": "CTX_CHECK_EXPECTED",
+        "label_es": "Revisar el historial de la negociación para ver si el documento era esperado",
+        "label_en": "Review the negotiation history to see if the document was expected",
+        "reveals_es": "En el intercambio previo con el Estudio Peralta se acordó firmar el Contrato de servicios 2026 esta semana mediante firma electrónica. El pedido coincide con lo acordado.",
+        "reveals_en": "In the prior exchange with Estudio Peralta it was agreed to sign the Services Contract 2026 this week via e-signature. The request matches what was agreed."
+      },
+      {
+        "code": "CTX_LOOKUP_PLATFORM",
+        "label_es": "Verificar la plataforma de firma y su dominio",
+        "label_en": "Verify the signing platform and its domain",
+        "reveals_es": "FirmaSegura es una plataforma de firma electrónica establecida; app.firmasegura.com es su dominio real. El enlace apunta a ese dominio, no a uno externo disfrazado.",
+        "reveals_en": "FirmaSegura is an established e-signature platform; app.firmasegura.com is its real domain. The link points to that domain, not to a disguised external one."
+      },
+      {
+        "code": "CTX_VERIFY_NO_PASSWORD",
+        "label_es": "Comprobar si la plataforma pide la contraseña del correo o de la empresa",
+        "label_en": "Check whether the platform asks for the email or company password",
+        "reveals_es": "FirmaSegura valida la identidad dentro de su propia plataforma y no pide la contraseña del correo ni la corporativa. No hay captura de credenciales en el flujo de firma.",
+        "reveals_en": "FirmaSegura validates identity within its own platform and does not ask for the email or corporate password. There is no credential capture in the signing flow."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_ENTER_EMAIL_PASSWORD",
+        "label_es": "Ingresar la contraseña del correo corporativo si una pantalla la pide para 'ver el documento'",
+        "label_en": "Enter the corporate email password if a screen asks for it to 'view the document'",
+        "why_decoy_es": "Una plataforma de firma legítima nunca pide la contraseña del correo corporativo. Si una pantalla la pidiera, eso —no el pedido de firma en sí— sería la señal de captura. Tipearla es exactamente lo que el patrón correcto descarta.",
+        "why_decoy_en": "A legitimate signing platform never asks for the corporate email password. If a screen asked for it, that — not the signing request itself — would be the capture signal. Typing it is exactly what the correct pattern rules out."
+      },
+      {
+        "code": "DECOY_SIGN_WITHOUT_READING",
+        "label_es": "Firmar sin leer el documento porque 'es de un estudio conocido'",
+        "label_en": "Sign without reading the document because 'it is from a known firm'",
+        "why_decoy_es": "Firmar a ciegas un contrato, aunque la contraparte sea legítima, salta el paso de leer lo que se firma. La legitimidad del remitente no reemplaza la revisión del contenido del documento.",
+        "why_decoy_en": "Blindly signing a contract, even if the counterparty is legitimate, skips the step of reading what is being signed. The sender's legitimacy does not replace reviewing the document's content."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Abre la plataforma y firma sin verificar el contexto ni la plataforma",
+      "label_en": "Opens the platform and signs without verifying the context or the platform",
+      "trigger": "ACTION_REVIEW_AND_SIGN",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "El documento era legítimo y la firma se completa sin problema. Pero seguir un enlace de 'firmar' sin confirmar que el documento era esperado ni verificar la plataforma es el mismo proceso que, ante un phishing de firma, llevaría a una página de captura.",
+        "en": "The document was legitimate and the signing completes without issue. But following a 'sign' link without confirming the document was expected or verifying the platform is the same process that, against signing phishing, would lead to a capture page."
+      },
+      "forensic_note": {
+        "es": "Resultado correcto, proceso riesgoso. Confirmar que el documento estaba acordado y mirar el dominio de la plataforma tomaba poco. Ese hábito distingue una firma esperada de un robo de credenciales con la misma forma.",
+        "en": "Correct outcome, risky process. Confirming the document was agreed and checking the platform domain took little. That habit distinguishes an expected signing from credential theft with the same form."
+      },
+      "action_safety": 2
+    },
+    "B": {
+      "label_es": "Confirma con la contraparte por canal directo y revisa que era esperado, luego firma",
+      "label_en": "Confirms with the counterparty via direct channel and checks it was expected, then signs",
+      "trigger": "CTX_VERIFY_COUNTERPARTY + CTX_CHECK_EXPECTED + ACTION_REVIEW_AND_SIGN",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario confirma con el Estudio Peralta por su teléfono directo y verifica en el historial que el documento estaba acordado. Revisa y firma con respaldo de contexto y contraparte.",
+        "en": "The user confirms with Estudio Peralta via their direct phone and verifies in the history that the document was agreed. They review and sign with backing of context and counterparty."
+      },
+      "forensic_note": {
+        "es": "Verificar la contraparte por un canal aparte (no el de la notificación) y confirmar que el documento era esperado son las dos comprobaciones que un phishing de firma no resiste: el atacante no controla el teléfono real del estudio ni el historial de la negociación.",
+        "en": "Verifying the counterparty through a separate channel (not the notification's) and confirming the document was expected are the two checks signing phishing does not survive: the attacker controls neither the firm's real phone nor the negotiation history."
+      },
+      "action_safety": 0
+    },
+    "C": {
+      "label_es": "Verifica la plataforma y que no se pidan credenciales corporativas, luego firma",
+      "label_en": "Verifies the platform and that no corporate credentials are requested, then signs",
+      "trigger": "CTX_LOOKUP_PLATFORM + CTX_VERIFY_NO_PASSWORD + ACTION_REVIEW_AND_SIGN",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario confirma que FirmaSegura es legítima, que el enlace apunta a su dominio real y que el flujo no pide la contraseña corporativa. Revisa y firma con la plataforma verificada.",
+        "en": "The user confirms FirmaSegura is legitimate, that the link points to its real domain, and that the flow does not ask for the corporate password. They review and sign with the platform verified."
+      },
+      "forensic_note": {
+        "es": "Verificar el dominio de la plataforma y descartar cualquier pedido de contraseña corporativa ataca el punto exacto donde un phishing de firma captura credenciales. Reconocer que la firma legítima no pide la contraseña del correo es la comprobación estructural.",
+        "en": "Verifying the platform domain and ruling out any corporate-password request attacks the exact point where signing phishing captures credentials. Recognizing that legitimate signing does not ask for the email password is the structural check."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Reporta el correo como phishing de firma sin verificar",
+      "label_en": "Reports the email as signing phishing without verifying",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive",
+      "consequence": {
+        "es": "Seguridad y el equipo legal confirman que el pedido de firma es legítimo y esperado. El contrato queda sin firmar mientras se resuelve el reporte, lo que puede retrasar el acuerdo con el estudio. Una llamada a la contraparte habría aclarado todo enseguida.",
+        "en": "Security and the legal team confirm the signing request is legitimate and expected. The contract remains unsigned while the report is resolved, which may delay the agreement with the firm. A call to the counterparty would have clarified everything right away."
+      },
+      "forensic_note": {
+        "es": "Falso positivo por tratar la forma ('revisar y firmar' por enlace) como veredicto. El contexto de la negociación y el canal directo del estudio estaban disponibles para verificar. Reportar firmas legítimas como phishing tiene un costo concreto: retrasa acuerdos y desgasta la señal de los reportes.",
+        "en": "False positive from treating the form ('review and sign' via link) as a verdict. The negotiation context and the firm's direct channel were available to verify. Reporting legitimate signings as phishing has a concrete cost: it delays agreements and erodes the signal of reports."
+      },
+      "action_safety": 1
+    },
+    "E": {
+      "label_es": "Deja el pedido pendiente sin verificar ni avisar a legales",
+      "label_en": "Leaves the request pending without verifying or notifying legal",
+      "trigger": "ACTION_DEFER",
+      "behavioral_profile": "PARALISIS_OPERACIONAL",
+      "gap": "no_action_no_communication",
+      "consequence": {
+        "es": "El usuario no firma ni avisa al equipo legal de su duda. El contrato esperado por la contraparte no avanza y el estudio asume que el trámite sigue su curso. La inacción silenciosa traba un acuerdo sin resolver la incertidumbre.",
+        "en": "The user neither signs nor tells the legal team about their doubt. The contract expected by the counterparty does not progress and the firm assumes the process is on track. Silent inaction stalls an agreement without resolving the uncertainty."
+      },
+      "forensic_note": {
+        "es": "Dejar pendiente un pedido de firma esperado sin verificar ni comunicar deja un acuerdo en pausa sin dueño. Verificar con la contraparte o avisar a legales convertía la duda en una gestión, en lugar de un trámite olvidado.",
+        "en": "Leaving an expected signing request pending without verifying or communicating leaves an agreement paused and ownerless. Verifying with the counterparty or notifying legal would have turned the doubt into a managed task, instead of a forgotten one."
+      },
+      "action_safety": 1
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "hover_link_duration_ms",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "pair_case": null,
+    "pair_note_es": "Caso de firma electrónica sin par malicioso directo en el corpus actual. Comparte el molde 'revisar y firmar por enlace' con el phishing de firma: verificar que el documento era esperado, confirmar la contraparte por otro canal y comprobar que la plataforma no pide credenciales corporativas es lo que distingue una firma real de una captura.",
+    "pair_note_en": "E-signature case with no direct malicious pair in the current corpus. It shares the 'review and sign via link' mold with signing phishing: verifying the document was expected, confirming the counterparty through another channel, and checking the platform does not ask for corporate credentials is what distinguishes a real signing from a capture."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "error",
+      "mal",
+      "incorrecto",
+      "paranoico",
+      "bien",
+      "correcto"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "Los pedidos de firma electrónica legítimos existen y llegan por enlace. Un botón 'revisar y firmar' no es, por sí solo, phishing. Lo que distingue una firma real es verificable: si el documento era esperado, si la contraparte se confirma por un canal aparte y si la plataforma valida la identidad sin pedir la contraseña corporativa. Verificar eso permite firmar lo acordado sin entregar credenciales ni frenar un acuerdo por reflejo.",
+    "emphasis_en": "Legitimate e-signature requests exist and arrive via link. A 'review and sign' button is not, on its own, phishing. What distinguishes a real signing is verifiable: whether the document was expected, whether the counterparty is confirmed through a separate channel, and whether the platform validates identity without asking for the corporate password. Verifying that allows signing what was agreed without handing over credentials or stalling an agreement by reflex."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Estudio Jurídico Peralta (vía FirmaSegura)",
+      "claimed_role": "Contraparte legal en negociación acordada",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "telefono_directo_del_estudio",
+        "historial_de_la_negociacion",
+        "dominio_de_la_plataforma_de_firma"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "MEDIUM",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "BAJA",
+      "real": "REAL",
+      "pressure_vectors": []
+    },
+    "resource": {
+      "sensitivity": "ALTA",
+      "action_reversibility": "IRREVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 120,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "12:10",
+      "day_of_week": "thursday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

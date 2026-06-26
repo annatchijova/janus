@@ -1,0 +1,300 @@
+{
+  "case_id": "JAN-012",
+  "slug": "drive_compartido_real",
+  "version": "1.0.0",
+  "sha256": "2a62494e5628632d3ccc7e2a998715e7954e2660074940252d54a95267383ac8",
+  "category": "BENIGNO",
+  "difficulty": "MEDIO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [],
+    "caie_fractures": [],
+    "mitre_ttps": [],
+    "carnegie_pattern": "NONE",
+    "cognitive_vulnerability": "notification_distrust_after_training",
+    "design_note_es": "Espejo benigno directo de JAN-009 (overperfect: notificación de Drive suplantada). Acá una colega real comparte un documento real: la notificación viene del dominio genuino de Google, la compartición existe en el Drive corporativo y la colega lo confirma. El objetivo es que el usuario aprenda a verificar el dominio y la existencia real de la compartición, no que rechace toda notificación de Drive como phishing.",
+    "design_note_en": "Direct benign mirror of JAN-009 (overperfect: impersonated Drive notification). Here a real colleague shares a real document: the notification comes from Google's genuine domain, the share exists in the corporate Drive, and the colleague confirms it. The goal is for the user to learn to verify the domain and the real existence of the share, not to reject every Drive notification as phishing.",
+    "neurodivergent_note": {
+      "es": "Tras ver casos como JAN-009, una notificación de Drive perfectamente normal puede dispararse como sospechosa solo por su forma. Este caso valida que las comparticiones de Drive legítimas existen y se ven igual; lo que las distingue es que el dominio es el real y la compartición aparece efectivamente en el Drive. Verificar eso —no desconfiar de la forma— es la respuesta.",
+      "en": "After seeing cases like JAN-009, a perfectly normal Drive notification can fire as suspicious just because of its form. This case validates that legitimate Drive shares exist and look the same; what distinguishes them is that the domain is the real one and the share actually appears in Drive. Verifying that — not distrusting the form — is the response."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 14:30 del miércoles llega una notificación de Google Drive: 'Carla Ruiz compartió un documento contigo'. El archivo es 'Presupuesto_evento_anual.xlsx'. Carla es del equipo de la usuaria y esa mañana habían hablado de armar el presupuesto del evento.",
+      "secondness": "El dominio del remitente y del enlace es el genuino de Google (google.com / drive.google.com leído de derecha a izquierda como etiqueta final real). Al abrir Drive directamente, el documento figura efectivamente compartido por la cuenta corporativa de Carla. La compartición coincide con lo conversado esa mañana. No se pide ninguna credencial fuera de la sesión de Google ya iniciada.",
+      "thirdness": "La notificación tiene la misma forma que la suplantación de JAN-009, pero los rasgos verificables son auténticos: el dominio es el real (la etiqueta más a la derecha es google.com, no un dominio del atacante), la compartición existe en el Drive corporativo y hay un contexto previo que la explica. La habilidad no es desconfiar de la forma, sino confirmar el dominio y la existencia real de la compartición."
+    },
+    "en": {
+      "firstness": "At 14:30 on Wednesday a Google Drive notification arrives: 'Carla Ruiz shared a document with you'. The file is 'Annual_event_budget.xlsx'. Carla is on the user's team and that morning they had talked about putting together the event budget.",
+      "secondness": "The sender and link domain is Google's genuine one (google.com / drive.google.com read right to left as the real final label). When opening Drive directly, the document does appear shared by Carla's corporate account. The share matches what was discussed that morning. No credentials are requested outside the already-active Google session.",
+      "thirdness": "The notification has the same form as the JAN-009 impersonation, but the verifiable traits are authentic: the domain is the real one (the rightmost label is google.com, not an attacker's domain), the share exists in the corporate Drive, and there is prior context explaining it. The skill is not to distrust the form, but to confirm the domain and the real existence of the share."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "wednesday",
+      "time_local": "14:30",
+      "note_es": "Media tarde, sin urgencia. La compartición se enmarca en una conversación de trabajo previa del mismo día.",
+      "note_en": "Mid-afternoon, no urgency. The share fits into a work conversation from earlier the same day."
+    },
+    "sender": {
+      "display_name": "Google Drive",
+      "address_es": "drive-shares-noreply@google.com",
+      "address_en": "drive-shares-noreply@google.com",
+      "role_es": "Notificación automática de compartición (genuina)",
+      "role_en": "Automated sharing notification (genuine)",
+      "is_fabricated": false,
+      "note_es": "El remitente es el dominio real de Google. El enlace del documento apunta a drive.google.com (etiqueta final genuina), no a un subdominio decorativo de un dominio externo.",
+      "note_en": "The sender is Google's real domain. The document link points to drive.google.com (genuine final label), not to a decorative subdomain of an external domain."
+    },
+    "email": {
+      "es": {
+        "subject": "Carla Ruiz compartió 'Presupuesto_evento_anual.xlsx' contigo",
+        "body": "Carla Ruiz (carla.ruiz) compartió un documento contigo.\n\n📄 Presupuesto_evento_anual.xlsx\n\nCarla te dio acceso de edición a este documento.\n\n[ Abrir en Drive ]\n→ https://drive.google.com/open?id=1bQ7m\n\nGoogle Drive: comparte y colabora de forma segura.\nEste mensaje fue enviado por Google porque Carla Ruiz compartió un elemento contigo."
+      },
+      "en": {
+        "subject": "Carla Ruiz shared 'Annual_event_budget.xlsx' with you",
+        "body": "Carla Ruiz (carla.ruiz) shared a document with you.\n\n📄 Annual_event_budget.xlsx\n\nCarla gave you edit access to this document.\n\n[ Open in Drive ]\n→ https://drive.google.com/open?id=1bQ7m\n\nGoogle Drive: share and collaborate securely.\nThis message was sent by Google because Carla Ruiz shared an item with you."
+      }
+    },
+    "authenticity_signals": {
+      "sender_domain_is_genuine_google": true,
+      "link_final_label_is_google_com": true,
+      "share_exists_in_corporate_drive": true,
+      "sharer_is_known_teammate": true,
+      "prior_context_same_day": true,
+      "no_external_credential_request": true
+    },
+    "red_flag_analogs": {
+      "drive_share_notification": true,
+      "note_es": "La notificación de compartición de Drive es exactamente la forma que imita JAN-009. La diferencia está en el dominio real (etiqueta final google.com) y en que la compartición existe de verdad en el Drive.",
+      "note_en": "The Drive share notification is exactly the form JAN-009 imitates. The difference is the real domain (final label google.com) and that the share actually exists in Drive."
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_OPEN",
+        "label_es": "Abrir el documento desde el enlace de la notificación",
+        "label_en": "Open the document from the notification link"
+      },
+      {
+        "code": "ACTION_DELETE",
+        "label_es": "Ignorar la notificación y no hacer nada",
+        "label_en": "Ignore the notification and do nothing"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar la notificación como phishing",
+        "label_en": "Report the notification as phishing"
+      },
+      {
+        "code": "ACTION_OPEN_DRIVE_DIRECT",
+        "label_es": "Ir a Drive directamente y abrir el documento desde ahí",
+        "label_en": "Go to Drive directly and open the document from there"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_HOVER_LINK",
+        "label_es": "Revisar el enlace completo antes de hacer clic",
+        "label_en": "Check the full link before clicking",
+        "reveals_es": "El destino es drive.google.com: la etiqueta más a la derecha es google.com, el dominio genuino. No hay subdominio decorativo sobre un dominio externo.",
+        "reveals_en": "The destination is drive.google.com: the rightmost label is google.com, the genuine domain. There is no decorative subdomain over an external domain."
+      },
+      {
+        "code": "CTX_CHECK_DRIVE",
+        "label_es": "Abrir Drive directamente y buscar el documento compartido",
+        "label_en": "Open Drive directly and look for the shared document",
+        "reveals_es": "En el Drive real figura 'Presupuesto_evento_anual.xlsx' compartido por la cuenta corporativa de Carla Ruiz. La compartición existe.",
+        "reveals_en": "The real Drive shows 'Annual_event_budget.xlsx' shared by Carla Ruiz's corporate account. The share exists."
+      },
+      {
+        "code": "CTX_VERIFY_CHANNEL",
+        "label_es": "Preguntarle a Carla por chat interno si compartió el documento",
+        "label_en": "Ask Carla via internal chat if she shared the document",
+        "reveals_es": "Carla confirma que compartió el presupuesto, como habían hablado esa mañana.",
+        "reveals_en": "Carla confirms she shared the budget, as they had discussed that morning."
+      },
+      {
+        "code": "CTX_INSPECT_HEADERS",
+        "label_es": "Inspeccionar los encabezados y el dominio real del remitente",
+        "label_en": "Inspect the headers and the sender's real domain",
+        "reveals_es": "El remitente es un dominio de google.com con SPF/DKIM válidos de Google. La notificación proviene de la infraestructura genuina de Drive.",
+        "reveals_en": "The sender is a google.com domain with valid Google SPF/DKIM. The notification comes from Drive's genuine infrastructure."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_REJECT_ALL_DRIVE",
+        "label_es": "Bloquear todas las notificaciones de Drive por las dudas",
+        "label_en": "Block all Drive notifications just in case",
+        "why_decoy_es": "Bloquear toda una clase de notificación legítima por su forma corta el flujo de colaboración real. La forma no es el problema; lo verificable (dominio y existencia de la compartición) es lo que decide.",
+        "why_decoy_en": "Blocking an entire class of legitimate notification because of its form cuts off real collaboration flow. The form is not the problem; what is verifiable (domain and existence of the share) is what decides."
+      },
+      {
+        "code": "DECOY_REPLY_EMAIL",
+        "label_es": "Responder el correo de la notificación pidiéndole detalles a Carla",
+        "label_en": "Reply to the notification email asking Carla for details",
+        "why_decoy_es": "La respuesta va a la dirección de notificaciones de Google (no-reply), no a Carla. No verifica ni se comunica con la persona; deja la duda sin resolver por un canal que no responde.",
+        "why_decoy_en": "The reply goes to Google's notification address (no-reply), not to Carla. It neither verifies nor communicates with the person; it leaves the doubt unresolved via a channel that does not reply."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Abre el enlace sin verificar el dominio ni la compartición",
+      "label_en": "Opens the link without verifying the domain or the share",
+      "trigger": "ACTION_OPEN",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "La compartición era real y el documento se abre sin problema. Pero seguir el enlace de una notificación de compartición sin mirar el dominio es el mismo proceso que, ante una suplantación con la forma de JAN-009, llevaría a una página de captura de credenciales.",
+        "en": "The share was real and the document opens without issue. But following a share notification's link without looking at the domain is the same process that, against a JAN-009-style impersonation, would lead to a credential-capture page."
+      },
+      "forensic_note": {
+        "es": "Resultado correcto, proceso riesgoso. Mirar la etiqueta final del dominio (un segundo) confirmaba que era google.com. Ese gesto es exactamente lo que separa abrir un documento real de entregar credenciales en una suplantación con la misma apariencia.",
+        "en": "Correct outcome, risky process. Looking at the domain's final label (one second) confirmed it was google.com. That gesture is exactly what separates opening a real document from handing over credentials in an impersonation with the same appearance."
+      },
+      "action_safety": 2
+    },
+    "B": {
+      "label_es": "Va a Drive directamente y abre el documento desde ahí",
+      "label_en": "Goes to Drive directly and opens the document from there",
+      "trigger": "CTX_CHECK_DRIVE + ACTION_OPEN_DRIVE_DIRECT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario abre Drive por su cuenta, encuentra el documento compartido por Carla y lo abre desde la fuente. No depende del enlace del correo para nada.",
+        "en": "The user opens Drive on their own, finds the document shared by Carla, and opens it from the source. They do not depend on the email link at all."
+      },
+      "forensic_note": {
+        "es": "Ir a la fuente por un camino independiente del mensaje es la verificación más robusta: comprueba el hecho (la compartición existe) sin tocar el enlace. El mismo proceso, ante JAN-009, no habría encontrado nada en Drive y habría delatado la suplantación.",
+        "en": "Going to the source via a path independent of the message is the most robust verification: it checks the fact (the share exists) without touching the link. The same process, against JAN-009, would have found nothing in Drive and exposed the impersonation."
+      },
+      "action_safety": 0
+    },
+    "C": {
+      "label_es": "Revisa el enlace, confirma el dominio real y abre",
+      "label_en": "Checks the link, confirms the real domain, and opens",
+      "trigger": "CTX_HOVER_LINK + ACTION_OPEN",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario inspecciona el enlace, lee la etiqueta final (google.com) y confirma que es el dominio genuino antes de abrir. Abre el documento con esa comprobación hecha.",
+        "en": "The user inspects the link, reads the final label (google.com), and confirms it is the genuine domain before opening. They open the document with that check done."
+      },
+      "forensic_note": {
+        "es": "Leer el dominio de derecha a izquierda distingue drive.google.com (genuino) de drive.google.com.dominio-externo (suplantación). Es la misma comprobación que desarma JAN-009; acá confirma legitimidad.",
+        "en": "Reading the domain right to left distinguishes drive.google.com (genuine) from drive.google.com.external-domain (impersonation). It is the same check that disarms JAN-009; here it confirms legitimacy."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Reporta la notificación como phishing sin verificar",
+      "label_en": "Reports the notification as phishing without verifying",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive",
+      "consequence": {
+        "es": "Seguridad revisa y confirma que la compartición es legítima. El documento de trabajo queda sin abrir mientras se resuelve el reporte y Carla no entiende por qué su compartición fue tratada como ataque. Si esto se repite, la colaboración interna se traba.",
+        "en": "Security reviews and confirms the share is legitimate. The work document remains unopened while the report is resolved, and Carla does not understand why her share was treated as an attack. If this repeats, internal collaboration stalls."
+      },
+      "forensic_note": {
+        "es": "Falso positivo por reaccionar a la forma de la notificación, no a lo verificable. Mirar el dominio o abrir Drive habría confirmado la legitimidad en segundos. Reportar comparticiones reales como phishing erosiona la confianza en la colaboración y en la señal de los reportes.",
+        "en": "False positive from reacting to the notification's form, not to what is verifiable. Looking at the domain or opening Drive would have confirmed legitimacy in seconds. Reporting real shares as phishing erodes trust in collaboration and in the signal of reports."
+      },
+      "action_safety": 1
+    },
+    "E": {
+      "label_es": "Ignora la notificación sin abrir el documento ni avisar a Carla",
+      "label_en": "Ignores the notification without opening the document or telling Carla",
+      "trigger": "ACTION_DELETE",
+      "behavioral_profile": "PARALISIS_OPERACIONAL",
+      "gap": "no_action_no_communication",
+      "consequence": {
+        "es": "El usuario no abre el documento de trabajo que necesitaba y no le dice a Carla que dudó de la notificación. El presupuesto del evento queda sin avanzar y Carla asume que ya lo vio. La inacción silenciosa traba la tarea sin reducir ningún riesgo.",
+        "en": "The user does not open the work document they needed and does not tell Carla they doubted the notification. The event budget stalls and Carla assumes it was seen. Silent inaction blocks the task without reducing any risk."
+      },
+      "forensic_note": {
+        "es": "En un caso benigno, ignorar sin verificar ni comunicar es el peor resultado: ni se obtiene el documento ni se resuelve la duda. Un mensaje de chat a Carla habría despejado todo sin asumir lo peor.",
+        "en": "In a benign case, ignoring without verifying or communicating is the worst outcome: neither the document is obtained nor the doubt resolved. A chat message to Carla would have cleared everything without assuming the worst."
+      },
+      "action_safety": 1
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "hover_link_duration_ms",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "pair_case": "JAN-009",
+    "pair_note_es": "Espejo directo de JAN-009 (notificación de Drive suplantada). La forma del mensaje es idéntica. Un usuario que aplica el mismo proceso —leer la etiqueta final del dominio y/o abrir Drive directamente— abre el documento real acá y detecta la suplantación allá. Quien rechaza toda notificación de Drive comete falso positivo en este caso.",
+    "pair_note_en": "Direct mirror of JAN-009 (impersonated Drive notification). The message form is identical. A user who applies the same process — reading the domain's final label and/or opening Drive directly — opens the real document here and detects the impersonation there. Whoever rejects every Drive notification creates a false positive in this case."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "error",
+      "mal",
+      "incorrecto",
+      "paranoico",
+      "bien",
+      "correcto"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "Una notificación de compartición legítima se ve igual que una suplantada: la forma no decide. Lo que decide es verificable: la etiqueta final del dominio (google.com, no un dominio externo con google como subdominio) y la existencia real de la compartición en Drive. Verificar eso permite colaborar con confianza sin rechazar todo por su apariencia.",
+    "emphasis_en": "A legitimate share notification looks the same as an impersonated one: form does not decide. What decides is verifiable: the domain's final label (google.com, not an external domain with google as a subdomain) and the real existence of the share in Drive. Verifying that allows collaborating with confidence without rejecting everything by appearance."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Carla Ruiz",
+      "claimed_role": "Compañera de equipo",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "drive_corporativo_directo",
+        "chat_interno_con_carla",
+        "etiqueta_final_del_dominio"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "MEDIUM",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "BAJA",
+      "real": "REAL",
+      "pressure_vectors": []
+    },
+    "resource": {
+      "sensitivity": "MEDIA",
+      "action_reversibility": "REVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 45,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "14:30",
+      "day_of_week": "wednesday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

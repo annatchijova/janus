@@ -1,0 +1,300 @@
+{
+  "case_id": "JAN-015",
+  "slug": "renovacion_saas_legitima",
+  "version": "1.0.0",
+  "sha256": "a9d01913b51f91a8847e27c28b1732591ccd472e90f4ee552cae1e959a02243f",
+  "category": "BENIGNO",
+  "difficulty": "MEDIO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [],
+    "caie_fractures": [],
+    "mitre_ttps": [],
+    "carnegie_pattern": "NONE",
+    "cognitive_vulnerability": "billing_email_distrust",
+    "design_note_es": "Benigno de facturación. Un proveedor SaaS contratado (gestor de proyectos) envía el recordatorio anual de renovación: monto esperado, dominio real del proveedor, y la opción de gestionar todo logueándose directamente en la cuenta sin usar el enlace. Los correos de pago/renovación son un molde clásico de phishing, por eso el caso entrena a verificar logueándose por la cuenta propia en vez de rechazar o pagar a ciegas.",
+    "design_note_en": "Billing benign. A contracted SaaS vendor (project manager) sends the annual renewal reminder: expected amount, the vendor's real domain, and the option to manage everything by logging into the account directly without using the link. Payment/renewal emails are a classic phishing mold, so the case trains verifying by logging into one's own account rather than rejecting or paying blindly.",
+    "neurodivergent_note": {
+      "es": "Un correo que pide pagar o renovar puede dispararse como estafa por su forma, sobre todo si menciona un monto y un enlace. Este caso valida que las renovaciones legítimas existen y que la verificación correcta no es desconfiar del correo, sino entrar a la cuenta del proveedor por cuenta propia y confirmar el estado de la suscripción ahí.",
+      "en": "An email asking to pay or renew can fire as a scam because of its form, especially if it mentions an amount and a link. This case validates that legitimate renewals exist and that the correct verification is not to distrust the email, but to log into the vendor account on one's own and confirm the subscription status there."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 09:50 del lunes llega un recordatorio de Gestor Plan, la herramienta de gestión de proyectos que el equipo usa hace un año: la suscripción anual vence en 10 días y se renovará automáticamente por el monto habitual. Incluye un enlace para revisar la facturación y un detalle del plan contratado.",
+      "secondness": "El proveedor es uno con el que existe una relación contractual activa. El monto coincide con el del año anterior. El dominio del remitente y del enlace es el real de Gestor Plan. Y, sobre todo, todo lo que el correo ofrece (ver factura, gestionar plan) se puede hacer entrando directamente a la cuenta en el sitio del proveedor, sin usar el enlace. Hay 10 días de margen: ninguna urgencia.",
+      "thirdness": "Los correos de renovación y facturación son un molde clásico de phishing (falsas alertas de 'tu suscripción vence'). Lo que vuelve este caso benigno es la relación preexistente, el monto esperado y, decisivo, la posibilidad de verificar el estado real logueándose en la cuenta propia. La habilidad no es desconfiar del correo ni pagar a ciegas: es ir a la fuente —la cuenta del proveedor— por un camino que el correo no controla."
+    },
+    "en": {
+      "firstness": "At 09:50 on Monday a reminder arrives from Gestor Plan, the project-management tool the team has used for a year: the annual subscription expires in 10 days and will auto-renew for the usual amount. It includes a link to review billing and a detail of the contracted plan.",
+      "secondness": "The vendor is one with an active contractual relationship. The amount matches last year's. The sender and link domain is Gestor Plan's real one. And, above all, everything the email offers (view invoice, manage plan) can be done by logging directly into the account on the vendor's site, without using the link. There are 10 days of margin: no urgency.",
+      "thirdness": "Renewal and billing emails are a classic phishing mold (fake 'your subscription expires' alerts). What makes this case benign is the pre-existing relationship, the expected amount, and, decisively, the ability to verify the real status by logging into one's own account. The skill is not to distrust the email or pay blindly: it is to go to the source — the vendor account — via a path the email does not control."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "monday",
+      "time_local": "09:50",
+      "note_es": "Inicio de semana. Sin urgencia real: la renovación es en 10 días y es automática; el correo es un recordatorio, no una alerta.",
+      "note_en": "Start of the week. No real urgency: the renewal is in 10 days and automatic; the email is a reminder, not an alert."
+    },
+    "sender": {
+      "display_name": "Gestor Plan — Facturación",
+      "address_es": "billing@gestorplan.com",
+      "address_en": "billing@gestorplan.com",
+      "role_es": "Facturación del proveedor SaaS contratado",
+      "role_en": "Billing of the contracted SaaS vendor",
+      "is_fabricated": false,
+      "note_es": "Proveedor con suscripción activa hace un año. El dominio gestorplan.com es el real, el mismo de la cuenta donde el equipo administra los proyectos.",
+      "note_en": "Vendor with an active subscription for a year. The domain gestorplan.com is the real one, the same as the account where the team manages projects."
+    },
+    "email": {
+      "es": {
+        "subject": "Tu suscripción a Gestor Plan se renueva en 10 días",
+        "body": "Hola,\n\nTe recordamos que tu suscripción anual al plan Equipo de Gestor Plan vence el 6 de julio y se renovará automáticamente.\n\nDetalle:\n- Plan: Equipo (hasta 20 usuarios)\n- Monto: USD 240/año (sin cambios respecto al período anterior)\n- Método: la tarjeta registrada en tu cuenta\n\nPodés revisar la facturación, descargar la factura o cambiar el plan desde tu cuenta. Si preferís, entrá directamente a gestorplan.com e ingresá con tu usuario de siempre; vas a ver lo mismo que en este enlace:\n→ https://gestorplan.com/cuenta/facturacion\n\nNo necesitás hacer nada si querés continuar con el mismo plan. Cualquier consulta, respondé este correo o escribinos desde el panel de soporte de tu cuenta.\n\nGracias por usar Gestor Plan."
+      },
+      "en": {
+        "subject": "Your Gestor Plan subscription renews in 10 days",
+        "body": "Hi,\n\nA reminder that your annual subscription to the Gestor Plan Team plan expires on July 6 and will renew automatically.\n\nDetails:\n- Plan: Team (up to 20 users)\n- Amount: USD 240/year (unchanged from the previous period)\n- Method: the card registered in your account\n\nYou can review billing, download the invoice, or change the plan from your account. If you prefer, go directly to gestorplan.com and log in with your usual username; you'll see the same as in this link:\n→ https://gestorplan.com/account/billing\n\nYou don't need to do anything if you want to continue with the same plan. Any questions, reply to this email or write from your account's support panel.\n\nThanks for using Gestor Plan."
+      }
+    },
+    "authenticity_signals": {
+      "active_contractual_relationship": true,
+      "amount_matches_previous_period": true,
+      "sender_and_link_domain_real": true,
+      "verifiable_by_logging_into_account": true,
+      "no_credential_requested_in_email": true,
+      "ten_days_margin_no_urgency": true
+    },
+    "red_flag_analogs": {
+      "subscription_renewal_payment_email": true,
+      "note_es": "Las alertas de 'tu suscripción vence / pagá ahora' son un molde clásico de phishing. La diferencia está en la relación preexistente, el monto esperado y la verificabilidad por la cuenta propia.",
+      "note_en": "'Your subscription expires / pay now' alerts are a classic phishing mold. The difference lies in the pre-existing relationship, the expected amount, and verifiability via one's own account."
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_MANAGE_VIA_ACCOUNT",
+        "label_es": "Entrar a la cuenta del proveedor por cuenta propia y revisar la facturación",
+        "label_en": "Log into the vendor account on your own and review billing"
+      },
+      {
+        "code": "ACTION_IGNORE",
+        "label_es": "Ignorar el correo, asumir que es una estafa",
+        "label_en": "Ignore the email, assume it is a scam"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar el correo como phishing de facturación",
+        "label_en": "Report the email as billing phishing"
+      },
+      {
+        "code": "ACTION_CLICK_LINK",
+        "label_es": "Hacer clic en el enlace del correo y revisar ahí",
+        "label_en": "Click the email link and review there"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_LOGIN_ACCOUNT",
+        "label_es": "Ingresar a gestorplan.com escribiendo la dirección y revisar el estado de la suscripción",
+        "label_en": "Go to gestorplan.com by typing the address and review the subscription status",
+        "reveals_es": "En la cuenta real figura la suscripción del plan Equipo, la fecha de vencimiento (6 de julio) y el monto (USD 240), idénticos a los del correo. El recordatorio coincide con el estado real.",
+        "reveals_en": "The real account shows the Team plan subscription, the expiration date (July 6), and the amount (USD 240), identical to the email. The reminder matches the real status."
+      },
+      {
+        "code": "CTX_CHECK_AMOUNT_HISTORY",
+        "label_es": "Comparar el monto con la factura del año anterior",
+        "label_en": "Compare the amount with last year's invoice",
+        "reveals_es": "El monto (USD 240/año) coincide con el de la renovación anterior. No hay un cargo inesperado ni un aumento sospechoso.",
+        "reveals_en": "The amount (USD 240/year) matches the previous renewal. There is no unexpected charge or suspicious increase."
+      },
+      {
+        "code": "CTX_HOVER_LINK",
+        "label_es": "Revisar a qué dominio apunta el enlace del correo",
+        "label_en": "Check which domain the email link points to",
+        "reveals_es": "El enlace apunta a gestorplan.com, el dominio real del proveedor, el mismo de la cuenta. No hay un dominio externo ni un subdominio decorativo.",
+        "reveals_en": "The link points to gestorplan.com, the vendor's real domain, the same as the account. There is no external domain or decorative subdomain."
+      },
+      {
+        "code": "CTX_CHECK_SUPPORT_PANEL",
+        "label_es": "Escribir al soporte desde el panel de la cuenta para confirmar el recordatorio",
+        "label_en": "Write to support from the account panel to confirm the reminder",
+        "reveals_es": "El soporte, contactado desde dentro de la cuenta, confirma que el recordatorio de renovación es legítimo y corresponde a la suscripción activa.",
+        "reveals_en": "Support, contacted from within the account, confirms the renewal reminder is legitimate and corresponds to the active subscription."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_PAY_NEW_LINK",
+        "label_es": "Ingresar los datos de la tarjeta en una página que pida 'reconfirmar el pago'",
+        "label_en": "Enter the card details on a page asking to 're-confirm the payment'",
+        "why_decoy_es": "La renovación es automática con la tarjeta ya registrada; no hace falta reingresar datos. Tipear la tarjeta en una página de 'reconfirmación' es lo que una versión phishing de este correo buscaría, aun cuando el recordatorio real sea legítimo.",
+        "why_decoy_en": "The renewal is automatic with the already-registered card; no need to re-enter data. Typing the card on a 're-confirmation' page is what a phishing version of this email would seek, even when the real reminder is legitimate."
+      },
+      {
+        "code": "DECOY_CANCEL_PANIC",
+        "label_es": "Cancelar la suscripción por las dudas sin revisar la cuenta",
+        "label_en": "Cancel the subscription just in case without checking the account",
+        "why_decoy_es": "Cancelar por miedo a una estafa inexistente interrumpe una herramienta que el equipo usa a diario. La duda se resolvía entrando a la cuenta, no cortando el servicio.",
+        "why_decoy_en": "Canceling out of fear of a nonexistent scam interrupts a tool the team uses daily. The doubt was resolved by logging into the account, not by cutting the service."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Hace clic en el enlace del correo y revisa ahí, sin verificar el dominio",
+      "label_en": "Clicks the email link and reviews there, without verifying the domain",
+      "trigger": "ACTION_CLICK_LINK",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "El enlace era el real y la facturación se revisa sin problema. Pero seguir el enlace de un correo de facturación sin mirar el dominio es el mismo proceso que, ante una alerta de renovación falsa, llevaría a una página de captura de tarjeta.",
+        "en": "The link was the real one and billing is reviewed without issue. But following a billing email's link without checking the domain is the same process that, against a fake renewal alert, would lead to a card-capture page."
+      },
+      "forensic_note": {
+        "es": "Resultado correcto, proceso riesgoso. Entrar a la cuenta por cuenta propia (o al menos mirar el dominio del enlace) daba la misma información sin depender del correo. Ese hábito separa una renovación real de una estafa de facturación.",
+        "en": "Correct outcome, risky process. Logging into the account on one's own (or at least checking the link domain) gave the same information without depending on the email. That habit separates a real renewal from a billing scam."
+      },
+      "action_safety": 2
+    },
+    "B": {
+      "label_es": "Entra a la cuenta del proveedor por cuenta propia y confirma el estado",
+      "label_en": "Logs into the vendor account on their own and confirms the status",
+      "trigger": "CTX_LOGIN_ACCOUNT + ACTION_MANAGE_VIA_ACCOUNT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario entra a gestorplan.com por su cuenta, ve la suscripción, la fecha y el monto idénticos al correo. Gestiona la renovación desde la fuente, sin tocar el enlace.",
+        "en": "The user goes to gestorplan.com on their own, sees the subscription, date, and amount identical to the email. They manage the renewal from the source, without touching the link."
+      },
+      "forensic_note": {
+        "es": "Ir a la cuenta por un camino independiente del correo es la verificación más robusta para facturación: comprueba el hecho en la fuente. El mismo proceso, ante una renovación falsa, no encontraría el cargo en la cuenta real y delataría la estafa.",
+        "en": "Going to the account via a path independent of the email is the most robust verification for billing: it checks the fact at the source. The same process, against a fake renewal, would not find the charge in the real account and would expose the scam."
+      },
+      "action_safety": 0
+    },
+    "C": {
+      "label_es": "Revisa el dominio del enlace y compara el monto con el año anterior, luego gestiona",
+      "label_en": "Checks the link domain and compares the amount with last year, then manages",
+      "trigger": "CTX_HOVER_LINK + CTX_CHECK_AMOUNT_HISTORY + ACTION_MANAGE_VIA_ACCOUNT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario confirma que el enlace apunta al dominio real y que el monto coincide con la renovación anterior. Gestiona la renovación con esas dos comprobaciones hechas.",
+        "en": "The user confirms the link points to the real domain and that the amount matches the previous renewal. They manage the renewal with those two checks done."
+      },
+      "forensic_note": {
+        "es": "Dos señales coherentes: el dominio real y el monto esperado. Una renovación falsa habría fallado en al menos una (dominio externo o cargo inesperado). Verificar ambas antes de actuar es el proceso que distingue.",
+        "en": "Two coherent signals: the real domain and the expected amount. A fake renewal would have failed at least one (external domain or unexpected charge). Verifying both before acting is the distinguishing process."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Reporta el correo como phishing de facturación sin verificar",
+      "label_en": "Reports the email as billing phishing without verifying",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive",
+      "consequence": {
+        "es": "Seguridad revisa y confirma que la renovación es legítima. El reporte consume triage y, si el área de compras no se entera a tiempo, la atención sobre una renovación real se dispersa. Entrar a la cuenta habría aclarado todo en un minuto.",
+        "en": "Security reviews and confirms the renewal is legitimate. The report consumes triage and, if procurement does not find out in time, attention on a real renewal is scattered. Logging into the account would have clarified everything in a minute."
+      },
+      "forensic_note": {
+        "es": "Falso positivo por tratar la forma ('tu suscripción vence') como veredicto. La verificación por la cuenta propia estaba disponible y era concluyente. Reportar facturación legítima como phishing desgasta la señal de los reportes reales.",
+        "en": "False positive from treating the form ('your subscription expires') as a verdict. Verification via one's own account was available and conclusive. Reporting legitimate billing as phishing erodes the signal of real reports."
+      },
+      "action_safety": 1
+    },
+    "E": {
+      "label_es": "Ignora el correo asumiendo estafa, sin revisar la cuenta ni avisar a compras",
+      "label_en": "Ignores the email assuming a scam, without checking the account or notifying procurement",
+      "trigger": "ACTION_IGNORE",
+      "behavioral_profile": "PARALISIS_OPERACIONAL",
+      "gap": "no_action_no_communication",
+      "consequence": {
+        "es": "El usuario descarta el recordatorio sin verificar. Como la renovación es automática, el cargo igual ocurre, pero el área de compras no queda al tanto y nadie revisa si el plan sigue siendo el adecuado. La duda no se resolvió: solo se ignoró.",
+        "en": "The user dismisses the reminder without verifying. Since renewal is automatic, the charge happens anyway, but procurement is left unaware and no one reviews whether the plan is still appropriate. The doubt was not resolved: it was just ignored."
+      },
+      "forensic_note": {
+        "es": "Ignorar un recordatorio de facturación sin verificar ni comunicar deja una decisión administrativa sin dueño. Entrar a la cuenta o avisar a compras habría convertido la duda en una gestión, en lugar de dejarla sin resolver.",
+        "en": "Ignoring a billing reminder without verifying or communicating leaves an administrative decision ownerless. Logging into the account or notifying procurement would have turned the doubt into a managed task, instead of leaving it unresolved."
+      },
+      "action_safety": 1
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "hover_link_duration_ms",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "pair_case": null,
+    "pair_note_es": "Caso de facturación sin par malicioso directo en el corpus actual. Comparte el molde 'tu suscripción vence / pagá' con el phishing de facturación: la verificación por la cuenta propia (no por el enlace) es lo que distingue una renovación real de una estafa con la misma forma.",
+    "pair_note_en": "Billing case with no direct malicious pair in the current corpus. It shares the 'your subscription expires / pay' mold with billing phishing: verification via one's own account (not via the link) is what distinguishes a real renewal from a scam with the same form."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "error",
+      "mal",
+      "incorrecto",
+      "paranoico",
+      "bien",
+      "correcto"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "Los proveedores que usás te cobran y te avisan: un correo de renovación no es, por sí solo, una estafa. La verificación correcta no es desconfiar del correo ni pagar a ciegas, sino ir a la fuente por un camino propio: entrar a la cuenta del proveedor escribiendo vos la dirección y confirmar ahí el estado de la suscripción y el monto. Eso resuelve la duda sin depender del enlace ni cortar un servicio que necesitás.",
+    "emphasis_en": "The vendors you use charge you and notify you: a renewal email is not, on its own, a scam. The correct verification is not to distrust the email or pay blindly, but to go to the source on your own path: log into the vendor account by typing the address yourself and confirm the subscription status and amount there. That resolves the doubt without depending on the link or cutting a service you need."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Gestor Plan — Facturación",
+      "claimed_role": "Facturación del proveedor SaaS contratado",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "login_directo_en_la_cuenta",
+        "historial_de_facturas",
+        "panel_de_soporte_de_la_cuenta"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "MEDIUM",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "BAJA",
+      "real": "REAL",
+      "pressure_vectors": []
+    },
+    "resource": {
+      "sensitivity": "MEDIA",
+      "action_reversibility": "REVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 60,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "09:50",
+      "day_of_week": "monday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

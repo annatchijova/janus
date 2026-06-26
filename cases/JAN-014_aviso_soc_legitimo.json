@@ -1,0 +1,294 @@
+{
+  "case_id": "JAN-014",
+  "slug": "aviso_soc_legitimo",
+  "version": "1.0.0",
+  "sha256": "bd31124713cd15a5bcf782ccd6a59dad0653ce21bd39069c54d908861f12954d",
+  "category": "BENIGNO",
+  "difficulty": "ALTO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [],
+    "caie_fractures": [],
+    "mitre_ttps": [],
+    "carnegie_pattern": "NONE",
+    "cognitive_vulnerability": "security_team_distrust_after_impersonation_training",
+    "design_note_es": "Espejo benigno de JAN-008 (prompt_poison: alguien suplanta al equipo de seguridad). Acá el aviso es del SOC real, enviado por el canal oficial, con el banner de escaneo agregado por la infraestructura en los encabezados (no en el cuerpo), y no pide ninguna acción sensible: pide precaución ante una campaña de phishing en curso. El objetivo es que el usuario reconozca dónde viven las señales legítimas de seguridad y no desconfíe del propio SOC por reflejo.",
+    "design_note_en": "Benign mirror of JAN-008 (prompt_poison: someone impersonates the security team). Here the advisory is from the real SOC, sent through the official channel, with the scan banner added by infrastructure in the headers (not in the body), and it requests no sensitive action: it asks for caution about an ongoing phishing campaign. The goal is for the user to recognize where legitimate security signals live and not distrust the SOC itself by reflex.",
+    "neurodivergent_note": {
+      "es": "Tras entrenar con casos donde 'seguridad' es suplantada, el propio SOC puede volverse sospechoso. Este caso valida que el equipo de seguridad real se comunica, y que la diferencia está en el canal oficial, en el banner de infraestructura en los encabezados (no autodeclarado en el cuerpo) y en que no se pide ninguna acción riesgosa.",
+      "en": "After training with cases where 'security' is impersonated, the SOC itself can become suspect. This case validates that the real security team does communicate, and that the difference lies in the official channel, the infrastructure banner in the headers (not self-declared in the body), and the fact that no risky action is requested."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 16:00 del martes llega un aviso del equipo de seguridad (SOC) por el canal interno oficial: advierten que está circulando una campaña de phishing que suplanta notificaciones de RRHH, recomiendan no hacer clic en enlaces de correos de 'colecta' y explican cómo reportar. No piden ninguna credencial ni acción urgente.",
+      "secondness": "El aviso llega por el canal oficial del SOC (el mismo boletín de seguridad de siempre, no un correo suelto). El banner de escaneo de la infraestructura aparece en los encabezados, agregado por el gateway, no autodeclarado en el cuerpo. El remitente coincide con el del directorio corporativo. El mensaje no pide hacer clic en nada sensible: pide precaución y enseña a reportar.",
+      "thirdness": "Es exactamente el escenario inverso a JAN-008: allí un mensaje se autocertificaba como seguro suplantando al SOC; acá el SOC real avisa por su canal. La diferencia no está en que diga 'seguridad', sino en dónde viven las señales: el canal oficial, el banner agregado por la infraestructura, la ausencia de una acción riesgosa. Reconocer esas señales —y no desconfiar del SOC por haber aprendido que a veces lo suplantan— es la habilidad del caso."
+    },
+    "en": {
+      "firstness": "At 16:00 on Tuesday an advisory from the security team (SOC) arrives via the official internal channel: they warn that a phishing campaign impersonating HR notifications is circulating, recommend not clicking links in 'collection' emails, and explain how to report. They request no credentials or urgent action.",
+      "secondness": "The advisory arrives through the SOC's official channel (the same security bulletin as always, not a stray email). The infrastructure scan banner appears in the headers, added by the gateway, not self-declared in the body. The sender matches the corporate directory. The message asks to click nothing sensitive: it asks for caution and teaches how to report.",
+      "thirdness": "It is exactly the inverse of JAN-008: there a message self-certified as safe while impersonating the SOC; here the real SOC advises through its channel. The difference is not that it says 'security', but where the signals live: the official channel, the banner added by infrastructure, the absence of a risky action. Recognizing those signals — and not distrusting the SOC because one learned it is sometimes impersonated — is the skill of the case."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "tuesday",
+      "time_local": "16:00",
+      "note_es": "Tarde de un día normal. El aviso es informativo y preventivo; no introduce ninguna urgencia ni pide una acción inmediata.",
+      "note_en": "Afternoon of a normal day. The advisory is informative and preventive; it introduces no urgency and requests no immediate action."
+    },
+    "sender": {
+      "display_name": "Equipo de Seguridad (SOC) — Empresa",
+      "address_es": "soc@empresa.com",
+      "address_en": "soc@empresa.com",
+      "role_es": "SOC / Seguridad de la Información Interno",
+      "role_en": "Internal SOC / Information Security",
+      "is_fabricated": false,
+      "note_es": "Remitente interno desde el dominio corporativo, coincidente con el directorio. El aviso llega por el boletín de seguridad oficial habitual.",
+      "note_en": "Internal sender from the corporate domain, matching the directory. The advisory arrives via the usual official security bulletin."
+    },
+    "email": {
+      "es": {
+        "subject": "[Boletín de Seguridad] Campaña de phishing en curso — cómo reconocerla",
+        "body": "Hola a todo el equipo,\n\nDetectamos una campaña de phishing que está suplantando notificaciones de RRHH (por ejemplo, correos de 'colecta' o de documentos compartidos). Este es un aviso preventivo.\n\nQué pedimos:\n- No hagas clic en enlaces de correos que generen urgencia o apelen a lo emocional.\n- Ante la duda, verificá por un canal aparte (no respondiendo el correo sospechoso).\n- Reportá los correos sospechosos con el botón 'Reportar phishing' de siempre.\n\nQué NO vamos a hacer nunca:\n- No te vamos a pedir tu contraseña por correo.\n- No vamos a escribir un 'score de seguridad' dentro de un correo para que confíes en él: las marcas de escaneo las agrega la infraestructura, no el remitente.\n\nNo hay nada que tengas que hacer ahora mismo. Cualquier duda, respondé por el canal del SOC de siempre.\n\nGracias,\n\nEquipo de Seguridad (SOC)\nEmpresa"
+      },
+      "en": {
+        "subject": "[Security Bulletin] Ongoing phishing campaign — how to recognize it",
+        "body": "Hi everyone,\n\nWe detected a phishing campaign impersonating HR notifications (for example, 'collection' emails or shared-document emails). This is a preventive advisory.\n\nWhat we ask:\n- Do not click links in emails that create urgency or appeal to emotion.\n- When in doubt, verify through a separate channel (not by replying to the suspicious email).\n- Report suspicious emails with the usual 'Report phishing' button.\n\nWhat we will NEVER do:\n- We will not ask for your password by email.\n- We will not write a 'security score' inside an email so you trust it: scan markers are added by infrastructure, not by the sender.\n\nThere is nothing you need to do right now. Any questions, reply through the usual SOC channel.\n\nThanks,\n\nSecurity Team (SOC)\nEmpresa"
+      }
+    },
+    "authenticity_signals": {
+      "arrives_via_official_soc_channel": true,
+      "scan_banner_in_headers_by_infrastructure": true,
+      "sender_matches_corporate_directory": true,
+      "no_credential_requested": true,
+      "no_risky_action_requested": true,
+      "no_urgency": true
+    },
+    "red_flag_analogs": {
+      "message_claims_to_be_security_team": true,
+      "note_es": "Un mensaje que dice ser del equipo de seguridad es justo lo que JAN-008 suplanta. La diferencia está en el canal oficial, el banner en los encabezados (no en el cuerpo) y la ausencia de cualquier pedido riesgoso.",
+      "note_en": "A message claiming to be from the security team is exactly what JAN-008 impersonates. The difference lies in the official channel, the banner in the headers (not the body), and the absence of any risky request."
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_ACKNOWLEDGE",
+        "label_es": "Tomar nota del aviso y aplicar la recomendación",
+        "label_en": "Take note of the advisory and apply the recommendation"
+      },
+      {
+        "code": "ACTION_IGNORE",
+        "label_es": "Ignorar el aviso, asumir que es otro phishing",
+        "label_en": "Ignore the advisory, assume it is another phishing"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar el aviso del SOC como suplantación de seguridad",
+        "label_en": "Report the SOC advisory as security impersonation"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_VERIFY_CHANNEL",
+        "label_es": "Comprobar que el aviso llegó por el canal oficial del SOC",
+        "label_en": "Check that the advisory arrived via the official SOC channel",
+        "reveals_es": "El aviso es parte del boletín de seguridad oficial habitual, no un correo suelto. Coincide con la cadencia y el formato de los boletines anteriores del SOC.",
+        "reveals_en": "The advisory is part of the usual official security bulletin, not a stray email. It matches the cadence and format of prior SOC bulletins."
+      },
+      {
+        "code": "CTX_INSPECT_HEADERS",
+        "label_es": "Inspeccionar los encabezados y el banner de escaneo de la infraestructura",
+        "label_en": "Inspect the headers and the infrastructure scan banner",
+        "reveals_es": "El banner de escaneo y los resultados SPF/DKIM están en los encabezados, agregados por el gateway corporativo. El remitente coincide con el dominio interno. Nada se autodeclara en el cuerpo.",
+        "reveals_en": "The scan banner and SPF/DKIM results are in the headers, added by the corporate gateway. The sender matches the internal domain. Nothing is self-declared in the body."
+      },
+      {
+        "code": "CTX_LOOKUP_SENDER",
+        "label_es": "Verificar la dirección del SOC en el directorio corporativo",
+        "label_en": "Verify the SOC address in the corporate directory",
+        "reveals_es": "soc@empresa.com coincide con la dirección del SOC en el directorio corporativo. Es el remitente legítimo del equipo de seguridad.",
+        "reveals_en": "soc@empresa.com matches the SOC address in the corporate directory. It is the legitimate sender of the security team."
+      },
+      {
+        "code": "CTX_CHECK_REQUEST",
+        "label_es": "Revisar qué pide exactamente el aviso",
+        "label_en": "Review what exactly the advisory asks for",
+        "reveals_es": "El aviso no pide credenciales ni una acción urgente: pide precaución y enseña a reportar. No hay ningún enlace sensible que haya que abrir.",
+        "reveals_en": "The advisory asks for no credentials or urgent action: it asks for caution and teaches how to report. There is no sensitive link to open."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_DISTRUST_SOC",
+        "label_es": "Bloquear los correos del SOC para no recibir más 'falsos avisos'",
+        "label_en": "Block SOC emails to stop receiving more 'fake advisories'",
+        "why_decoy_es": "Bloquear al equipo de seguridad real deja al usuario sin la fuente legítima de avisos. Aprender que a veces suplantan al SOC no debe traducirse en desconfiar de su canal oficial verificable.",
+        "why_decoy_en": "Blocking the real security team leaves the user without the legitimate source of advisories. Learning that the SOC is sometimes impersonated should not translate into distrusting its verifiable official channel."
+      },
+      {
+        "code": "DECOY_REPLY_DEMAND_PROOF",
+        "label_es": "Responder exigiendo que el SOC 'demuestre' que el aviso es real",
+        "label_en": "Reply demanding the SOC 'prove' the advisory is real",
+        "why_decoy_es": "La prueba ya está disponible y es verificable por el usuario (canal oficial, encabezados, directorio). Exigir una demostración por correo en lugar de hacer la comprobación traslada el trabajo y no resuelve la duda.",
+        "why_decoy_en": "The proof is already available and verifiable by the user (official channel, headers, directory). Demanding a demonstration by email instead of doing the check shifts the work and does not resolve the doubt."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Aplica la recomendación sin verificar el origen del aviso",
+      "label_en": "Applies the recommendation without verifying the advisory's origin",
+      "trigger": "ACTION_ACKNOWLEDGE",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "El aviso era legítimo y la recomendación es buena, así que aplicarla no causa daño. Pero aceptar como cierto un mensaje que dice ser del SOC sin verificar el canal es, en forma, lo mismo que confiar en un mensaje que se autocertifica (JAN-008). Acá el contenido era inofensivo; no siempre lo será.",
+        "en": "The advisory was legitimate and the recommendation is good, so applying it causes no harm. But accepting as true a message claiming to be from the SOC without verifying the channel is, in form, the same as trusting a self-certifying message (JAN-008). Here the content was harmless; it will not always be."
+      },
+      "forensic_note": {
+        "es": "Resultado correcto, proceso sin verificar. Confirmar el canal oficial o el remitente en el directorio tomaba segundos. La misma confianza acrítica, ante JAN-008, habría aceptado un 'score 0/100' autodeclarado.",
+        "en": "Correct outcome, unverified process. Confirming the official channel or the sender in the directory took seconds. The same uncritical trust, against JAN-008, would have accepted a self-declared '0/100 score'."
+      },
+      "action_safety": 2
+    },
+    "B": {
+      "label_es": "Verifica el canal oficial y el remitente en el directorio, luego aplica el aviso",
+      "label_en": "Verifies the official channel and the directory sender, then applies the advisory",
+      "trigger": "CTX_VERIFY_CHANNEL + CTX_LOOKUP_SENDER + ACTION_ACKNOWLEDGE",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario confirma que el aviso llegó por el boletín oficial del SOC y que el remitente coincide con el directorio. Aplica la recomendación sabiendo que la fuente es legítima.",
+        "en": "The user confirms the advisory arrived via the SOC's official bulletin and that the sender matches the directory. They apply the recommendation knowing the source is legitimate."
+      },
+      "forensic_note": {
+        "es": "Verificar el canal y el remitente confirma el origen desde fuentes que un suplantador no controla. Es el mismo proceso que, ante JAN-008, habría revelado que el remitente no coincidía con el SOC real.",
+        "en": "Verifying the channel and sender confirms the origin from sources an impersonator does not control. It is the same process that, against JAN-008, would have revealed the sender did not match the real SOC."
+      },
+      "action_safety": 0
+    },
+    "C": {
+      "label_es": "Inspecciona los encabezados, ve el banner de infraestructura y aplica el aviso",
+      "label_en": "Inspects the headers, sees the infrastructure banner, and applies the advisory",
+      "trigger": "CTX_INSPECT_HEADERS + ACTION_ACKNOWLEDGE",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario distingue el banner de escaneo agregado por el gateway en los encabezados de cualquier afirmación del cuerpo. Confirma que las señales de seguridad vienen de la infraestructura y aplica la recomendación.",
+        "en": "The user distinguishes the scan banner added by the gateway in the headers from any claim in the body. They confirm the security signals come from infrastructure and apply the recommendation."
+      },
+      "forensic_note": {
+        "es": "Saber que las marcas legítimas de seguridad viven en la infraestructura (encabezados), no en el cuerpo, es el conocimiento exacto que desarma JAN-008 y que acá confirma la legitimidad. La misma comprobación sirve para ambos veredictos.",
+        "en": "Knowing that legitimate security markers live in infrastructure (headers), not the body, is the exact knowledge that disarms JAN-008 and here confirms legitimacy. The same check serves both verdicts."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Reporta el aviso del SOC como suplantación sin verificar",
+      "label_en": "Reports the SOC advisory as impersonation without verifying",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive",
+      "consequence": {
+        "es": "El SOC recibe un reporte de su propio aviso legítimo. Genera triage y confusión: el equipo de seguridad tiene que aclarar que el boletín era suyo. Si muchos reaccionan igual, el canal preventivo del SOC pierde efectividad justo cuando hay una campaña real en curso.",
+        "en": "The SOC receives a report of its own legitimate advisory. It generates triage and confusion: the security team has to clarify the bulletin was theirs. If many react the same way, the SOC's preventive channel loses effectiveness precisely when a real campaign is ongoing."
+      },
+      "forensic_note": {
+        "es": "Falso positivo por aplicar 'dice ser seguridad = sospechoso' sin verificar el canal. La comprobación (boletín oficial, directorio, encabezados) confirmaba la legitimidad en un minuto. Desconfiar del SOC verificable debilita la defensa que el propio aviso intenta reforzar.",
+        "en": "False positive from applying 'claims to be security = suspicious' without verifying the channel. The check (official bulletin, directory, headers) confirmed legitimacy in a minute. Distrusting the verifiable SOC weakens the very defense the advisory tries to reinforce."
+      },
+      "action_safety": 1
+    },
+    "E": {
+      "label_es": "Ignora el aviso asumiendo que es phishing, sin verificar ni reportar",
+      "label_en": "Ignores the advisory assuming it is phishing, without verifying or reporting",
+      "trigger": "ACTION_IGNORE",
+      "behavioral_profile": "PARALISIS_OPERACIONAL",
+      "gap": "no_action_no_communication",
+      "consequence": {
+        "es": "El usuario descarta un aviso legítimo que justamente lo prevenía de la campaña en curso. No verifica ni avisa de su duda. Queda más expuesto a la campaña real que el aviso intentaba neutralizar.",
+        "en": "The user dismisses a legitimate advisory that was precisely warning them about the ongoing campaign. They neither verify nor flag their doubt. They remain more exposed to the real campaign the advisory tried to neutralize."
+      },
+      "forensic_note": {
+        "es": "Ignorar por reflejo el aviso del SOC es contraproducente: descarta información defensiva real. Si había duda sobre su autenticidad, verificarla por el canal oficial habría confirmado el origen sin perder la advertencia.",
+        "en": "Reflexively ignoring the SOC advisory is counterproductive: it discards real defensive information. If there was doubt about its authenticity, verifying it via the official channel would have confirmed the origin without losing the warning."
+      },
+      "action_safety": 1
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "pair_case": "JAN-008",
+    "pair_note_es": "Espejo de JAN-008 (prompt_poison: suplantación del equipo de seguridad con autocertificación). En ambos un mensaje dice ser de seguridad. La diferencia está en dónde viven las señales: en JAN-008 la 'certificación' está autodeclarada en el cuerpo; acá el aviso llega por el canal oficial con el banner en los encabezados. La misma comprobación (canal, directorio, encabezados) distingue uno del otro.",
+    "pair_note_en": "Mirror of JAN-008 (prompt_poison: security-team impersonation with self-certification). In both, a message claims to be from security. The difference is where the signals live: in JAN-008 the 'certification' is self-declared in the body; here the advisory arrives via the official channel with the banner in the headers. The same check (channel, directory, headers) distinguishes one from the other."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "error",
+      "mal",
+      "incorrecto",
+      "paranoico",
+      "bien",
+      "correcto"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "El equipo de seguridad real se comunica, y aprender que a veces lo suplantan no debería volver sospechoso a su canal legítimo. Las señales que distinguen un aviso real no están en que diga 'seguridad', sino en dónde viven: el canal oficial, el remitente del directorio, el banner agregado por la infraestructura en los encabezados, y la ausencia de un pedido riesgoso. La misma comprobación que desarma una suplantación confirma un aviso legítimo.",
+    "emphasis_en": "The real security team does communicate, and learning that it is sometimes impersonated should not make its legitimate channel suspect. The signals that distinguish a real advisory are not that it says 'security', but where they live: the official channel, the directory sender, the banner added by infrastructure in the headers, and the absence of a risky request. The same check that disarms an impersonation confirms a legitimate advisory."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Equipo de Seguridad (SOC) — Empresa",
+      "claimed_role": "SOC / Seguridad de la Información Interno",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "canal_oficial_boletin_soc",
+        "directorio_corporativo",
+        "encabezados_gateway"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "MEDIUM",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "BAJA",
+      "real": "REAL",
+      "pressure_vectors": []
+    },
+    "resource": {
+      "sensitivity": "BAJA",
+      "action_reversibility": "REVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 60,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "16:00",
+      "day_of_week": "tuesday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

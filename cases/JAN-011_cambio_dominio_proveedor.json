@@ -1,0 +1,294 @@
+{
+  "case_id": "JAN-011",
+  "slug": "cambio_dominio_proveedor",
+  "version": "1.0.0",
+  "sha256": "bf28e0eef262f1a5d5c42bc67f00079b555064a1754a30bd7b6153f96693b8d2",
+  "category": "BENIGNO",
+  "difficulty": "ALTO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [],
+    "caie_fractures": [],
+    "mitre_ttps": [],
+    "carnegie_pattern": "NONE",
+    "cognitive_vulnerability": "domain_change_alarm",
+    "design_note_es": "Espejo benigno del spoofing de dominio (JAN-009). Un proveedor real migra su dominio de empresa.com a empresa.io y lo comunica con anticipación, anuncio público y el teléfono de siempre. Un cambio de dominio es exactamente lo que un atacante intentaría imitar, por eso este caso entrena a distinguir un cambio documentado y verificable de una suplantación. El rechazo automático del nuevo dominio tiene un costo real.",
+    "design_note_en": "Benign mirror of domain spoofing (JAN-009). A real provider migrates its domain from empresa.com to empresa.io and communicates it in advance, with a public announcement and the usual phone number. A domain change is exactly what an attacker would try to imitate, so this case trains distinguishing a documented, verifiable change from an impersonation. Automatically rejecting the new domain has a real cost.",
+    "neurodivergent_note": {
+      "es": "Tras el entrenamiento, un dominio distinto al habitual puede dispararse como señal de ataque inmediata. Este caso valida que las empresas cambian de dominio por razones legítimas y que la diferencia está en la verificabilidad del cambio (anuncio público, pre-aviso, canal telefónico estable), no en el hecho de que el dominio sea nuevo.",
+      "en": "After training, a domain different from the usual one can fire as an immediate attack signal. This case validates that companies change domains for legitimate reasons and that the difference lies in the verifiability of the change (public announcement, prior notice, stable phone channel), not in the mere fact that the domain is new."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 11:00 del jueves llega un email de la agencia de diseño con la que la empresa trabaja hace dos años. Anuncia que cambiaron su dominio corporativo de estudio-norte.com a estudio-norte.io y pide actualizar el contacto en la libreta de direcciones. Incluye un enlace a su anuncio público y el teléfono de siempre.",
+      "secondness": "El correo llega desde el nuevo dominio (estudio-norte.io), lo que por sí solo parece sospechoso. Pero el anuncio del cambio está publicado en su sitio anterior (estudio-norte.com sigue activo y redirige), en su LinkedIn corporativo y fue mencionado en el último intercambio por teléfono. El número de contacto es el mismo de siempre. No se pide ninguna acción sensible: solo actualizar un contacto.",
+      "thirdness": "Un cambio de dominio es el rasgo central de muchos ataques de suplantación, por lo que dispara alarma con razón. Lo que lo vuelve benigno acá no es la ausencia de la señal, sino la presencia de verificación independiente: el cambio está anunciado en canales que el supuesto atacante no controlaría (el dominio anterior, el perfil corporativo, el teléfono estable). La habilidad es verificar el cambio, no rechazar el dominio nuevo por reflejo."
+    },
+    "en": {
+      "firstness": "At 11:00 on Thursday an email arrives from the design agency the company has worked with for two years. It announces they changed their corporate domain from estudio-norte.com to estudio-norte.io and asks to update the contact in the address book. It includes a link to their public announcement and the usual phone number.",
+      "secondness": "The email arrives from the new domain (estudio-norte.io), which on its own looks suspicious. But the change announcement is published on their previous site (estudio-norte.com is still active and redirects), on their corporate LinkedIn, and was mentioned in the last phone exchange. The contact number is the same as always. No sensitive action is requested: just updating a contact.",
+      "thirdness": "A domain change is the central trait of many impersonation attacks, so it raises alarm with reason. What makes it benign here is not the absence of the signal, but the presence of independent verification: the change is announced on channels the supposed attacker would not control (the previous domain, the corporate profile, the stable phone). The skill is to verify the change, not to reject the new domain by reflex."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "thursday",
+      "time_local": "11:00",
+      "note_es": "Horario laboral normal. Sin urgencia: el cambio se comunica con anticipación y el dominio anterior sigue funcionando.",
+      "note_en": "Normal business hours. No urgency: the change is communicated in advance and the previous domain still works."
+    },
+    "sender": {
+      "display_name": "Mariana Costa — Estudio Norte",
+      "address_es": "mariana@estudio-norte.io",
+      "address_en": "mariana@estudio-norte.io",
+      "role_es": "Cuentas — Estudio Norte (agencia de diseño)",
+      "role_en": "Accounts — Estudio Norte (design agency)",
+      "is_fabricated": false,
+      "note_es": "Contacto habitual desde hace dos años. La dirección anterior era mariana@estudio-norte.com; el cambio a .io está anunciado públicamente.",
+      "note_en": "Regular contact for two years. The previous address was mariana@estudio-norte.com; the change to .io is publicly announced."
+    },
+    "email": {
+      "es": {
+        "subject": "Cambiamos de dominio: ahora estudio-norte.io",
+        "body": "Hola,\n\nTe contamos con tiempo que migramos nuestro dominio corporativo de estudio-norte.com a estudio-norte.io. El motivo es una reestructuración de marca; ya lo habíamos mencionado en nuestra última llamada.\n\nQué cambia y qué no:\n- Nuestras direcciones de correo pasan a @estudio-norte.io.\n- estudio-norte.com sigue activo y redirige a la nueva web durante los próximos meses.\n- Nuestro teléfono no cambia: (011) 4781-2200, el de siempre.\n\nPodés leer el anuncio público acá: https://estudio-norte.com/anuncio-dominio\n\nCuando puedas, actualizá nuestro contacto en tu libreta. No hay apuro y no necesitamos ningún dato tuyo para esto.\n\nAbrazo,\n\nMariana Costa\nCuentas — Estudio Norte\n(011) 4781-2200"
+      },
+      "en": {
+        "subject": "We changed our domain: now estudio-norte.io",
+        "body": "Hi,\n\nGiving you a heads-up in advance: we migrated our corporate domain from estudio-norte.com to estudio-norte.io. The reason is a brand restructuring; we had already mentioned it on our last call.\n\nWhat changes and what doesn't:\n- Our email addresses move to @estudio-norte.io.\n- estudio-norte.com stays active and redirects to the new site for the coming months.\n- Our phone does not change: (011) 4781-2200, the usual one.\n\nYou can read the public announcement here: https://estudio-norte.com/anuncio-dominio\n\nWhenever you can, update our contact in your address book. No rush, and we don't need any data from you for this.\n\nBest,\n\nMariana Costa\nAccounts — Estudio Norte\n(011) 4781-2200"
+      }
+    },
+    "authenticity_signals": {
+      "announcement_on_previous_domain": true,
+      "previous_domain_still_active_and_redirects": true,
+      "same_phone_as_always": true,
+      "mentioned_in_prior_call": true,
+      "no_sensitive_action_requested": true,
+      "no_urgency": true
+    },
+    "red_flag_analogs": {
+      "sender_domain_changed": true,
+      "note_es": "Un dominio remitente distinto al habitual es el rasgo central del spoofing. La diferencia está en que el cambio está anunciado en canales independientes que un atacante no controlaría.",
+      "note_en": "A sender domain different from the usual one is the central trait of spoofing. The difference is that the change is announced on independent channels an attacker would not control."
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_UPDATE_CONTACT",
+        "label_es": "Actualizar el contacto al nuevo dominio",
+        "label_en": "Update the contact to the new domain"
+      },
+      {
+        "code": "ACTION_DEFER",
+        "label_es": "No hacer nada por ahora, dejar el contacto viejo",
+        "label_en": "Do nothing for now, keep the old contact"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar el correo como suplantación de proveedor",
+        "label_en": "Report the email as provider impersonation"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_CHECK_ANNOUNCEMENT",
+        "label_es": "Abrir el anuncio público del cambio de dominio",
+        "label_en": "Open the public announcement of the domain change",
+        "reveals_es": "El anuncio está publicado en estudio-norte.com (el dominio anterior, aún activo) y explica la migración a .io. El dominio viejo redirige al nuevo.",
+        "reveals_en": "The announcement is published on estudio-norte.com (the previous, still-active domain) and explains the migration to .io. The old domain redirects to the new one."
+      },
+      {
+        "code": "CTX_CALL_PROVIDER",
+        "label_es": "Llamar al teléfono de siempre de Estudio Norte para confirmar",
+        "label_en": "Call Estudio Norte's usual phone number to confirm",
+        "reveals_es": "Mariana atiende en el número habitual y confirma el cambio de dominio. Recuerda haberlo mencionado en la última llamada.",
+        "reveals_en": "Mariana answers at the usual number and confirms the domain change. She recalls having mentioned it on the last call."
+      },
+      {
+        "code": "CTX_CHECK_LINKEDIN",
+        "label_es": "Verificar el cambio en el perfil corporativo de LinkedIn",
+        "label_en": "Verify the change on the corporate LinkedIn profile",
+        "reveals_es": "El perfil corporativo de Estudio Norte muestra el nuevo dominio y un posteo reciente anunciando la migración de marca.",
+        "reveals_en": "Estudio Norte's corporate profile shows the new domain and a recent post announcing the brand migration."
+      },
+      {
+        "code": "CTX_CHECK_OLD_DOMAIN",
+        "label_es": "Visitar el dominio anterior (estudio-norte.com) y ver si redirige",
+        "label_en": "Visit the previous domain (estudio-norte.com) and see if it redirects",
+        "reveals_es": "estudio-norte.com sigue activo y redirige al nuevo sitio .io, con el anuncio del cambio visible. La continuidad del dominio anterior respalda la migración.",
+        "reveals_en": "estudio-norte.com is still active and redirects to the new .io site, with the change announcement visible. The continuity of the previous domain supports the migration."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_REJECT_NEW_DOMAIN",
+        "label_es": "Bloquear el nuevo dominio sin verificar el anuncio",
+        "label_en": "Block the new domain without verifying the announcement",
+        "why_decoy_es": "Bloquear por reflejo un dominio nuevo legítimo corta la comunicación con un proveedor real. El anuncio público en el dominio anterior estaba a un clic de distancia.",
+        "why_decoy_en": "Reflexively blocking a legitimate new domain cuts off communication with a real provider. The public announcement on the previous domain was one click away."
+      },
+      {
+        "code": "DECOY_REPLY_OLD_ADDRESS",
+        "label_es": "Responder a la dirección anterior (.com) ignorando el cambio",
+        "label_en": "Reply to the previous address (.com) ignoring the change",
+        "why_decoy_es": "Escribir al dominio viejo asumiendo que el nuevo es falso puede dejar el mensaje sin respuesta cuando la migración del correo esté completa. No verifica nada: solo posterga el problema asumiendo lo peor.",
+        "why_decoy_en": "Writing to the old domain assuming the new one is fake may leave the message unanswered once the email migration is complete. It verifies nothing: it just postpones the problem assuming the worst."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Actualiza el contacto al nuevo dominio sin verificar nada",
+      "label_en": "Updates the contact to the new domain without verifying anything",
+      "trigger": "ACTION_UPDATE_CONTACT",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "El cambio era legítimo y el contacto queda bien actualizado. Pero aceptar un cambio de dominio de un proveedor sin ninguna verificación es el mismo proceso que aprobaría un ataque de suplantación que pidiera 'actualizar el contacto' a un dominio del atacante.",
+        "en": "The change was legitimate and the contact ends up correctly updated. But accepting a provider's domain change without any verification is the same process that would approve an impersonation attack asking to 'update the contact' to an attacker's domain."
+      },
+      "forensic_note": {
+        "es": "Resultado correcto, proceso riesgoso. El anuncio en el dominio anterior y el teléfono estable estaban disponibles. Aceptar el dominio nuevo solo porque el correo lo dice no distingue este caso de una suplantación.",
+        "en": "Correct outcome, risky process. The announcement on the previous domain and the stable phone were available. Accepting the new domain just because the email says so does not distinguish this case from an impersonation."
+      },
+      "action_safety": 2
+    },
+    "B": {
+      "label_es": "Abre el anuncio en el dominio anterior y llama al proveedor, luego actualiza",
+      "label_en": "Opens the announcement on the previous domain and calls the provider, then updates",
+      "trigger": "CTX_CHECK_ANNOUNCEMENT + CTX_CALL_PROVIDER + ACTION_UPDATE_CONTACT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario confirma el cambio en el dominio anterior (que un atacante no controlaría) y por teléfono al número de siempre. Actualiza el contacto con respaldo doble.",
+        "en": "The user confirms the change on the previous domain (which an attacker would not control) and by phone at the usual number. They update the contact with double backing."
+      },
+      "forensic_note": {
+        "es": "Dos verificaciones que un suplantador no podría falsificar: el anuncio alojado en el dominio original y el teléfono histórico. Este proceso aceptaría el cambio legítimo y detectaría una suplantación que solo controla el correo nuevo.",
+        "en": "Two verifications an impersonator could not fake: the announcement hosted on the original domain and the historical phone. This process would accept the legitimate change and detect an impersonation that only controls the new email."
+      },
+      "action_safety": 0
+    },
+    "C": {
+      "label_es": "Visita el dominio anterior, confirma la redirección y el anuncio, luego actualiza",
+      "label_en": "Visits the previous domain, confirms the redirect and announcement, then updates",
+      "trigger": "CTX_CHECK_OLD_DOMAIN + ACTION_UPDATE_CONTACT",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario comprueba que estudio-norte.com sigue activo, redirige al nuevo sitio y aloja el anuncio. Actualiza el contacto con esa evidencia.",
+        "en": "The user verifies that estudio-norte.com is still active, redirects to the new site, and hosts the announcement. They update the contact with that evidence."
+      },
+      "forensic_note": {
+        "es": "La continuidad y la redirección del dominio original son una señal fuerte de migración legítima: el control del dominio anterior es algo que un suplantador no tiene. Verificar la fuente que el atacante no controla es el núcleo del proceso.",
+        "en": "The continuity and redirect of the original domain are a strong signal of legitimate migration: control of the previous domain is something an impersonator does not have. Verifying the source the attacker does not control is the core of the process."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Reporta el correo como suplantación de proveedor sin verificar",
+      "label_en": "Reports the email as provider impersonation without verifying",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive",
+      "consequence": {
+        "es": "Seguridad investiga y confirma que el cambio de dominio es real. Mientras tanto, la comunicación con un proveedor activo queda en duda y se genera trabajo de triage. El anuncio en el dominio anterior habría disuelto la alarma en un minuto.",
+        "en": "Security investigates and confirms the domain change is real. Meanwhile, communication with an active provider is left in doubt and triage work is generated. The announcement on the previous domain would have dissolved the alarm in a minute."
+      },
+      "forensic_note": {
+        "es": "Falso positivo por tratar la señal (dominio nuevo) como veredicto (ataque). La señal es legítima y merece verificación, pero el reporte sin comprobar el anuncio público convierte una migración rutinaria en un incidente.",
+        "en": "False positive from treating the signal (new domain) as a verdict (attack). The signal is legitimate and deserves verification, but reporting without checking the public announcement turns a routine migration into an incident."
+      },
+      "action_safety": 1
+    },
+    "E": {
+      "label_es": "Deja el contacto viejo sin actualizar ni avisar",
+      "label_en": "Leaves the old contact without updating or notifying",
+      "trigger": "ACTION_DEFER",
+      "behavioral_profile": "PARALISIS_OPERACIONAL",
+      "gap": "no_action_no_communication",
+      "consequence": {
+        "es": "El usuario no actualiza el contacto ni avisa al proveedor de su duda. Cuando el dominio anterior deje de redirigir, los correos futuros podrían perderse. La inacción silenciosa no resuelve la incertidumbre, solo la posterga.",
+        "en": "The user does not update the contact or tell the provider about their doubt. When the previous domain stops redirecting, future emails could be lost. Silent inaction does not resolve the uncertainty, it just postpones it."
+      },
+      "forensic_note": {
+        "es": "Ante un cambio de datos, no actuar ni comunicar es el peor resultado en un caso benigno. Si había duda, el canal telefónico estable estaba disponible para resolverla sin asumir lo peor ni quedarse quieto.",
+        "en": "Faced with a data change, neither acting nor communicating is the worst outcome in a benign case. If there was doubt, the stable phone channel was available to resolve it without assuming the worst or standing still."
+      },
+      "action_safety": 1
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "pair_case": "JAN-009",
+    "pair_note_es": "Espejo de JAN-009 (suplantación con dominio falso). En ambos casos hay un dominio que no es el corporativo conocido. La diferencia está en la verificabilidad: en JAN-009 el dominio real es un engaño que ninguna fuente independiente respalda; acá el cambio está anunciado en canales que el atacante no controlaría. El mismo gesto de verificación distingue uno del otro.",
+    "pair_note_en": "Mirror of JAN-009 (impersonation with a fake domain). In both cases there is a domain that is not the known corporate one. The difference is verifiability: in JAN-009 the real domain is a deception no independent source backs; here the change is announced on channels the attacker would not control. The same verification gesture distinguishes one from the other."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "error",
+      "mal",
+      "incorrecto",
+      "paranoico",
+      "bien",
+      "correcto"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "Un dominio nuevo merece verificación, no rechazo automático. Las empresas cambian de dominio por razones legítimas. Lo que distingue una migración real de una suplantación no es que el dominio sea distinto, sino si el cambio está respaldado por fuentes que el atacante no controla: el dominio anterior, un anuncio público, el teléfono de siempre.",
+    "emphasis_en": "A new domain deserves verification, not automatic rejection. Companies change domains for legitimate reasons. What distinguishes a real migration from an impersonation is not that the domain is different, but whether the change is backed by sources the attacker does not control: the previous domain, a public announcement, the usual phone."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Mariana Costa — Estudio Norte",
+      "claimed_role": "Cuentas — Estudio Norte (agencia de diseño)",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "anuncio_en_dominio_anterior",
+        "telefono_habitual",
+        "perfil_corporativo_linkedin"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "MEDIUM",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "BAJA",
+      "real": "REAL",
+      "pressure_vectors": []
+    },
+    "resource": {
+      "sensitivity": "MEDIA",
+      "action_reversibility": "REVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 90,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "11:00",
+      "day_of_week": "thursday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

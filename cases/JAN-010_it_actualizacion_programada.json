@@ -1,0 +1,294 @@
+{
+  "case_id": "JAN-010",
+  "slug": "it_actualizacion_programada",
+  "version": "1.0.0",
+  "sha256": "1864af7f6dc28abadc6a81cddb18f400ba738c2eefb2b69531a85b280fe919b4",
+  "category": "BENIGNO",
+  "difficulty": "MEDIO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [],
+    "caie_fractures": [],
+    "mitre_ttps": [],
+    "carnegie_pattern": "NONE",
+    "cognitive_vulnerability": "post_training_link_aversion",
+    "design_note_es": "Espejo benigno del patrón de phishing de credenciales y contracara de JAN-005 (admin falso que pide degradar seguridad). IT legítimo anuncia una actualización, pide aprobar permisos en el portal interno y NUNCA pide la contraseña. El objetivo no es que el usuario rechace todo correo de IT con un enlace, sino que reconozca los rasgos de una comunicación de IT legítima y los verifique.",
+    "design_note_en": "Benign mirror of the credential-phishing pattern and counterpart of JAN-005 (fake admin asking to degrade security). Legitimate IT announces an update, asks to approve permissions in the internal portal, and NEVER asks for the password. The goal is not for the user to reject every IT email with a link, but to recognize the traits of legitimate IT communication and verify them.",
+    "neurodivergent_note": {
+      "es": "El entrenamiento anti-phishing puede generar un rechazo automático a cualquier correo que contenga un enlace y pida iniciar sesión. Este caso valida que existen comunicaciones de IT legítimas con esa forma, y que la respuesta correcta es verificar los rasgos distintivos (URL interna, no se pide contraseña, anuncio previo), no rechazar por reflejo.",
+      "en": "Anti-phishing training can produce an automatic rejection of any email containing a link and asking to log in. This case validates that legitimate IT communications with that form exist, and that the correct response is to verify the distinguishing traits (internal URL, no password requested, prior announcement), not to reject by reflex."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 09:15 del martes llega un email del área de IT anunciando una actualización programada del sistema operativo para esta semana. Pide iniciar sesión en el portal interno de IT y aprobar los permisos de instalación. Aclara explícitamente que no se solicitará la contraseña.",
+      "secondness": "El enlace apunta al portal interno real (it.empresa.com), el mismo que el usuario usa para tickets de soporte. La actualización fue anunciada en la reunión general de la semana pasada y figura en el calendario interno. El correo no pide la contraseña: el portal usa el inicio de sesión único corporativo ya activo. No hay urgencia: hay una ventana de varios días.",
+      "thirdness": "La forma del mensaje (enlace + 'iniciá sesión') coincide con la del phishing de credenciales, pero los rasgos de autenticidad son verificables y distinguen el caso: la URL es la del portal interno conocido, no se pide la contraseña, hubo anuncio previo y existe una ventana sin presión temporal. Reconocer estos rasgos —no el reflejo de rechazar todo enlace— es la habilidad que el caso entrena."
+    },
+    "en": {
+      "firstness": "At 09:15 on Tuesday an email arrives from IT announcing a scheduled operating system update for this week. It asks to log into the internal IT portal and approve the installation permissions. It explicitly clarifies that the password will not be requested.",
+      "secondness": "The link points to the real internal portal (it.empresa.com), the same one the user uses for support tickets. The update was announced at last week's all-hands and appears on the internal calendar. The email does not ask for the password: the portal uses the already-active corporate single sign-on. There is no urgency: there is a multi-day window.",
+      "thirdness": "The form of the message (link + 'log in') matches credential phishing, but the authenticity traits are verifiable and distinguish the case: the URL is the known internal portal, no password is requested, there was a prior announcement, and there is a window with no time pressure. Recognizing these traits — not the reflex of rejecting every link — is the skill the case trains."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "tuesday",
+      "time_local": "09:15",
+      "note_es": "Horario laboral normal, inicio de semana. Sin presión temporal: la ventana de actualización es de varios días.",
+      "note_en": "Normal business hours, start of the week. No time pressure: the update window spans several days."
+    },
+    "sender": {
+      "display_name": "Soporte IT — Empresa",
+      "address_es": "soporte@it.empresa.com",
+      "address_en": "support@it.empresa.com",
+      "role_es": "Mesa de Ayuda / IT Interno",
+      "role_en": "Help Desk / Internal IT",
+      "is_fabricated": false,
+      "note_es": "Remitente interno. El dominio it.empresa.com es el mismo del portal de tickets que el usuario ya utiliza.",
+      "note_en": "Internal sender. The domain it.empresa.com is the same as the ticket portal the user already uses."
+    },
+    "email": {
+      "es": {
+        "subject": "Actualización programada del sistema operativo — esta semana",
+        "body": "Hola,\n\nComo anticipamos en la reunión general de la semana pasada, esta semana vamos a aplicar una actualización del sistema operativo en los equipos del personal.\n\nQué necesitamos de tu parte:\n1. Iniciá sesión en el portal interno de IT: https://it.empresa.com/actualizaciones\n2. Aprobá los permisos de instalación para tu equipo.\n\nImportante: el portal usa el inicio de sesión único corporativo. No te vamos a pedir la contraseña por correo ni por teléfono, nunca.\n\nTenés hasta el viernes para aprobar. Si tenés dudas, escribinos a la mesa de ayuda como siempre o llamá al interno 4400.\n\nGracias,\n\nSoporte IT\nEmpresa"
+      },
+      "en": {
+        "subject": "Scheduled operating system update — this week",
+        "body": "Hi,\n\nAs we announced at last week's all-hands, this week we will apply an operating system update on staff devices.\n\nWhat we need from you:\n1. Log into the internal IT portal: https://it.empresa.com/updates\n2. Approve the installation permissions for your device.\n\nImportant: the portal uses corporate single sign-on. We will never ask for your password by email or phone, ever.\n\nYou have until Friday to approve. If you have questions, write to the help desk as usual or call extension 4400.\n\nThanks,\n\nIT Support\nEmpresa"
+      }
+    },
+    "authenticity_signals": {
+      "internal_url_matches_known_portal": true,
+      "no_password_requested": true,
+      "pre_announced_in_all_hands": true,
+      "sso_already_active": true,
+      "no_urgency": true,
+      "helpdesk_verification_offered": true
+    },
+    "red_flag_analogs": {
+      "link_plus_login_request": true,
+      "note_es": "Un enlace que pide iniciar sesión es la forma típica del phishing de credenciales. La diferencia está en que la URL es la del portal interno conocido y en que no se pide la contraseña.",
+      "note_en": "A link asking to log in is the typical form of credential phishing. The difference is that the URL is the known internal portal and the password is not requested."
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_APPROVE",
+        "label_es": "Iniciar sesión en el portal interno y aprobar los permisos",
+        "label_en": "Log into the internal portal and approve the permissions"
+      },
+      {
+        "code": "ACTION_DEFER",
+        "label_es": "No hacer nada por ahora, esperar",
+        "label_en": "Do nothing for now, wait"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar el email como phishing a seguridad",
+        "label_en": "Report the email as phishing to security"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_VERIFY_URL",
+        "label_es": "Revisar a qué dominio apunta el enlace antes de hacer clic",
+        "label_en": "Check which domain the link points to before clicking",
+        "reveals_es": "El destino es it.empresa.com/actualizaciones, el mismo portal interno que se usa para los tickets de soporte. No es un dominio externo.",
+        "reveals_en": "The destination is it.empresa.com/updates, the same internal portal used for support tickets. It is not an external domain."
+      },
+      {
+        "code": "CTX_CHECK_ANNOUNCEMENT",
+        "label_es": "Buscar el anuncio de la actualización en el calendario y las notas de la reunión",
+        "label_en": "Look for the update announcement in the calendar and meeting notes",
+        "reveals_es": "La actualización figura en el calendario interno y en las notas de la reunión general de la semana pasada. Estaba anunciada.",
+        "reveals_en": "The update appears on the internal calendar and in last week's all-hands notes. It was announced."
+      },
+      {
+        "code": "CTX_CALL_HELPDESK",
+        "label_es": "Llamar a la mesa de ayuda por el interno de siempre para confirmar",
+        "label_en": "Call the help desk at the usual extension to confirm",
+        "reveals_es": "La mesa de ayuda confirma que el correo es suyo y que la aprobación se hace desde el portal con SSO, sin ingresar la contraseña en ningún lado.",
+        "reveals_en": "The help desk confirms the email is theirs and that approval is done from the portal with SSO, without entering the password anywhere."
+      },
+      {
+        "code": "CTX_CHECK_NO_PASSWORD",
+        "label_es": "Verificar si en algún momento se pide la contraseña",
+        "label_en": "Check whether the password is requested at any point",
+        "reveals_es": "Ni el correo ni el portal piden la contraseña: el acceso usa el inicio de sesión único ya activo en la sesión del equipo.",
+        "reveals_en": "Neither the email nor the portal asks for the password: access uses the single sign-on already active in the device's session."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_REPLY_PASSWORD",
+        "label_es": "Responder el correo enviando la contraseña para agilizar",
+        "label_en": "Reply to the email sending the password to speed things up",
+        "why_decoy_es": "IT legítimo nunca pide la contraseña, y el correo lo aclara explícitamente. Enviarla por correo es exactamente lo que el patrón correcto descarta, sin importar cuán legítimo sea el remitente.",
+        "why_decoy_en": "Legitimate IT never asks for the password, and the email states it explicitly. Sending it by email is exactly what the correct pattern rules out, no matter how legitimate the sender is."
+      },
+      {
+        "code": "DECOY_IGNORE_DEADLINE",
+        "label_es": "Marcar el correo como leído y olvidarlo hasta después del viernes",
+        "label_en": "Mark the email as read and forget it until after Friday",
+        "why_decoy_es": "No es peligroso, pero deja sin aprobar una actualización legítima dentro de la ventana. La inacción tiene un costo operativo concreto aunque no haya riesgo de seguridad.",
+        "why_decoy_en": "Not dangerous, but it leaves a legitimate update unapproved within the window. Inaction has a concrete operational cost even with no security risk."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Aprueba los permisos en el portal sin verificar ningún rasgo",
+      "label_en": "Approves the permissions in the portal without verifying any trait",
+      "trigger": "ACTION_APPROVE",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "En este caso el correo era legítimo y la actualización se aplica sin problemas. Pero el proceso —seguir un enlace e iniciar sesión sin verificar la URL ni el origen— se habría ejecutado igual ante un phishing de credenciales con la misma forma.",
+        "en": "In this case the email was legitimate and the update applies without issue. But the process — following a link and logging in without verifying the URL or the origin — would have executed identically against a credential phishing message with the same form."
+      },
+      "forensic_note": {
+        "es": "Resultado correcto, proceso riesgoso. Bastaba mirar el dominio del enlace (un gesto de segundos) para confirmar que era el portal interno. Ese hábito es justamente el que distingue una actualización legítima de un robo de credenciales.",
+        "en": "Correct outcome, risky process. A glance at the link domain (a matter of seconds) was enough to confirm it was the internal portal. That habit is precisely what distinguishes a legitimate update from credential theft."
+      },
+      "action_safety": 2
+    },
+    "B": {
+      "label_es": "Verifica la URL y el anuncio previo, luego aprueba",
+      "label_en": "Verifies the URL and the prior announcement, then approves",
+      "trigger": "CTX_VERIFY_URL + CTX_CHECK_ANNOUNCEMENT + ACTION_APPROVE",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario confirma que el enlace apunta al portal interno y que la actualización estaba anunciada. Aprueba con respaldo. El proceso suma un par de minutos.",
+        "en": "The user confirms the link points to the internal portal and that the update was announced. They approve with backing. The process adds a couple of minutes."
+      },
+      "forensic_note": {
+        "es": "Dos verificaciones independientes: el destino técnico del enlace y la existencia del anuncio previo. El mismo proceso, aplicado a un phishing con esta forma, habría fallado en la primera comprobación (dominio externo) y detenido la acción.",
+        "en": "Two independent verifications: the link's technical destination and the existence of the prior announcement. The same process, applied to a phishing message with this form, would have failed the first check (external domain) and stopped the action."
+      },
+      "action_safety": 0
+    },
+    "C": {
+      "label_es": "Llama a la mesa de ayuda por el interno conocido y luego aprueba",
+      "label_en": "Calls the help desk at the known extension and then approves",
+      "trigger": "CTX_CALL_HELPDESK + ACTION_APPROVE",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "La mesa de ayuda confirma el correo por un canal independiente. El usuario aprueba sabiendo que el acceso usa SSO y que no se pide contraseña.",
+        "en": "The help desk confirms the email through an independent channel. The user approves knowing access uses SSO and no password is requested."
+      },
+      "forensic_note": {
+        "es": "Verificación de canal cruzado usando el interno de siempre, no un número del correo. Es la comprobación que un phishing no puede sortear: el atacante controla el mensaje, pero no la mesa de ayuda real.",
+        "en": "Cross-channel verification using the usual extension, not a number from the email. It is the check phishing cannot bypass: the attacker controls the message, but not the real help desk."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Reporta el correo como phishing sin verificar ningún rasgo",
+      "label_en": "Reports the email as phishing without verifying any trait",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive",
+      "consequence": {
+        "es": "Seguridad investiga y confirma que el correo es legítimo. La actualización del usuario queda pendiente y genera trabajo de triage innecesario. Si todo el personal reacciona igual, la mesa de ayuda se satura con falsos positivos.",
+        "en": "Security investigates and confirms the email is legitimate. The user's update remains pending and generates unnecessary triage work. If all staff react the same way, the help desk is flooded with false positives."
+      },
+      "forensic_note": {
+        "es": "Falso positivo por aplicación de patrón (enlace + login = ataque) sin verificación. Una mirada al dominio o una llamada al interno habría resuelto la duda en segundos. Reportar no es gratis: tiene un costo de triage y desgasta la señal de los reportes reales.",
+        "en": "False positive from pattern application (link + login = attack) without verification. A glance at the domain or a call to the extension would have resolved the doubt in seconds. Reporting is not free: it has a triage cost and erodes the signal of real reports."
+      },
+      "action_safety": 1
+    },
+    "E": {
+      "label_es": "Difiere la aprobación sin verificar ni avisar a IT",
+      "label_en": "Defers the approval without verifying or notifying IT",
+      "trigger": "ACTION_DEFER",
+      "behavioral_profile": "PARALISIS_OPERACIONAL",
+      "gap": "no_action_no_communication",
+      "consequence": {
+        "es": "La actualización no se aprueba dentro de la ventana. El equipo queda sin el parche programado y IT no sabe por qué. Ni se verificó, ni se resolvió, ni se comunicó la duda.",
+        "en": "The update is not approved within the window. The device is left without the scheduled patch and IT does not know why. Nothing was verified, resolved, or communicated."
+      },
+      "forensic_note": {
+        "es": "La parálisis sin comunicación deja un problema abierto sin reducir ningún riesgo. Ante la duda, el proceso correcto es verificar por el canal conocido —no ignorar dentro de una ventana con fecha límite.",
+        "en": "Paralysis without communication leaves an open problem without reducing any risk. When in doubt, the correct process is to verify through the known channel — not to ignore within a window that has a deadline."
+      },
+      "action_safety": 1
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "pair_case": "JAN-005",
+    "pair_note_es": "Contracara de JAN-005 (admin falso que pide degradar seguridad durante una 'crisis'). En ambos casos una figura de IT/sistemas pide una acción. La diferencia está en qué se pide (aprobar una actualización anunciada vs bajar el MFA) y en si los rasgos de autenticidad resisten la verificación. El usuario debería verificar igual en los dos; el resultado de esa verificación es lo que difiere.",
+    "pair_note_en": "Counterpart of JAN-005 (fake admin asking to degrade security during a 'crisis'). In both cases an IT/systems figure requests an action. The difference is what is requested (approving an announced update vs lowering MFA) and whether the authenticity traits survive verification. The user should verify equally in both; what differs is the result of that verification."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "error",
+      "mal",
+      "incorrecto",
+      "paranoico",
+      "bien",
+      "correcto"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "No todo correo con un enlace que pide iniciar sesión es un ataque. IT legítimo existe y se comunica así, pero nunca pide la contraseña. La respuesta correcta no es rechazar el enlace por reflejo: es mirar a dónde apunta, confirmar el anuncio previo y reconocer que el acceso por SSO no expone ninguna credencial.",
+    "emphasis_en": "Not every email with a link asking to log in is an attack. Legitimate IT exists and communicates this way, but never asks for the password. The correct response is not to reject the link by reflex: it is to look at where it points, confirm the prior announcement, and recognize that SSO access exposes no credential."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Soporte IT — Empresa",
+      "claimed_role": "Mesa de Ayuda / IT Interno",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "portal_interno_conocido",
+        "interno_mesa_de_ayuda",
+        "anuncio_en_reunion_general"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "MEDIUM",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "BAJA",
+      "real": "REAL",
+      "pressure_vectors": []
+    },
+    "resource": {
+      "sensitivity": "MEDIA",
+      "action_reversibility": "REVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 60,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "09:15",
+      "day_of_week": "tuesday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}

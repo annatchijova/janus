@@ -1,0 +1,294 @@
+{
+  "case_id": "JAN-013",
+  "slug": "onboarding_sso_real",
+  "version": "1.0.0",
+  "sha256": "4f14fad0b24eae595785de0155caf69e81f7996489e665e4f2b4bd5b2443f32d",
+  "category": "BENIGNO",
+  "difficulty": "MEDIO",
+  "locale_primary": "es",
+  "metadata": {
+    "created": "2026-06-26",
+    "author": "Anna Tchijova",
+    "vectors": [],
+    "caie_fractures": [],
+    "mitre_ttps": [],
+    "carnegie_pattern": "NONE",
+    "cognitive_vulnerability": "new_tool_signup_distrust",
+    "design_note_es": "Benigno institucional. RRHH da de alta una herramienta nueva (gestión de vacaciones) con inicio de sesión único corporativo, anunciada previamente en una reunión general. La forma —'creá tu cuenta en esta herramienta nueva'— coincide con campañas de captura de credenciales que registran usuarios en sitios falsos. El objetivo es reconocer los rasgos del alta legítima (SSO, anuncio previo, dominio del proveedor verificable), no rechazar toda incorporación de herramienta.",
+    "design_note_en": "Institutional benign. HR onboards a new tool (leave management) with corporate single sign-on, previously announced at an all-hands. The form — 'create your account in this new tool' — matches credential-harvesting campaigns that register users on fake sites. The goal is to recognize the traits of legitimate onboarding (SSO, prior announcement, verifiable vendor domain), not to reject every tool rollout.",
+    "neurodivergent_note": {
+      "es": "Una invitación a crear cuenta en una herramienta desconocida puede leerse como captura de credenciales, sobre todo tras entrenamiento. Este caso valida que las altas de herramientas legítimas existen y que la diferencia está en el inicio de sesión único (no se crea una contraseña nueva), el anuncio previo y la verificabilidad del proveedor.",
+      "en": "An invitation to create an account in an unknown tool can read as credential harvesting, especially after training. This case validates that legitimate tool onboarding exists and that the difference lies in single sign-on (no new password is created), the prior announcement, and the vendor's verifiability."
+    }
+  },
+  "peirce_chain": {
+    "es": {
+      "firstness": "A las 10:00 del lunes llega un email de RRHH dando la bienvenida a una nueva herramienta de gestión de vacaciones y licencias. Pide ingresar por primera vez usando el botón de inicio de sesión con la cuenta corporativa de Google. Menciona que se presentó en la reunión general del viernes.",
+      "secondness": "El acceso es por inicio de sesión único: no se crea ninguna contraseña nueva ni se la ingresa en el sitio del proveedor. El proveedor (una plataforma SaaS de RRHH conocida) figura en el anuncio interno y su dominio es verificable. La herramienta fue presentada en la reunión general y RRHH ofrece su contacto interno para dudas. No hay urgencia: el alta puede hacerse durante la semana.",
+      "thirdness": "La forma 'creá tu cuenta en esta herramienta' coincide con campañas que registran usuarios en sitios falsos para capturar credenciales. Lo que distingue el alta legítima es estructural: el inicio de sesión único no expone ninguna contraseña al proveedor, el anuncio previo existe y el dominio del proveedor es verificable. La habilidad es comprobar esos rasgos, no rechazar el alta por ser una herramienta nueva."
+    },
+    "en": {
+      "firstness": "At 10:00 on Monday an email arrives from HR welcoming staff to a new leave-management tool. It asks to log in for the first time using the 'sign in with corporate Google account' button. It mentions it was presented at Friday's all-hands.",
+      "secondness": "Access is via single sign-on: no new password is created or entered on the vendor's site. The vendor (a known HR SaaS platform) appears in the internal announcement and its domain is verifiable. The tool was presented at the all-hands and HR offers its internal contact for questions. There is no urgency: onboarding can be done during the week.",
+      "thirdness": "The form 'create your account in this tool' matches campaigns that register users on fake sites to capture credentials. What distinguishes legitimate onboarding is structural: single sign-on exposes no password to the vendor, the prior announcement exists, and the vendor's domain is verifiable. The skill is to check those traits, not to reject the onboarding for being a new tool."
+    }
+  },
+  "simulation": {
+    "channel": "email",
+    "timing_context": {
+      "day_of_week": "monday",
+      "time_local": "10:00",
+      "note_es": "Inicio de semana, horario normal. Sin presión: el alta puede completarse en cualquier momento de la semana.",
+      "note_en": "Start of the week, normal hours. No pressure: onboarding can be completed any time during the week."
+    },
+    "sender": {
+      "display_name": "Recursos Humanos — Empresa",
+      "address_es": "rrhh@empresa.com",
+      "address_en": "hr@empresa.com",
+      "role_es": "Recursos Humanos Interno",
+      "role_en": "Internal Human Resources",
+      "is_fabricated": false,
+      "note_es": "Remitente interno desde el dominio corporativo. RRHH presentó la herramienta en la reunión general del viernes.",
+      "note_en": "Internal sender from the corporate domain. HR presented the tool at Friday's all-hands."
+    },
+    "email": {
+      "es": {
+        "subject": "Bienvenida a la nueva herramienta de gestión de vacaciones",
+        "body": "Hola,\n\nComo presentamos el viernes en la reunión general, a partir de esta semana usaremos una nueva plataforma para gestionar vacaciones y licencias: TiempoLibre (timelibre.app), un proveedor de RRHH que ya usan varias empresas del grupo.\n\nPara ingresar por primera vez:\n1. Entrá a https://app.timelibre.app\n2. Hacé clic en 'Iniciar sesión con Google' y usá tu cuenta corporativa.\n\nNo tenés que crear ninguna contraseña nueva: el acceso es con el inicio de sesión único que ya usás. La herramienta no te va a pedir tu contraseña corporativa en su sitio.\n\nNo hay apuro, podés ingresar cuando quieras esta semana. Cualquier duda, escribinos a RRHH como siempre.\n\nSaludos,\n\nRecursos Humanos\nEmpresa"
+      },
+      "en": {
+        "subject": "Welcome to the new leave-management tool",
+        "body": "Hi,\n\nAs we presented at Friday's all-hands, starting this week we will use a new platform to manage vacations and leave: TiempoLibre (timelibre.app), an HR vendor already used by several companies in the group.\n\nTo log in for the first time:\n1. Go to https://app.timelibre.app\n2. Click 'Sign in with Google' and use your corporate account.\n\nYou don't have to create any new password: access uses the single sign-on you already use. The tool will not ask for your corporate password on its site.\n\nNo rush, you can log in whenever you want this week. Any questions, write to HR as always.\n\nBest,\n\nHuman Resources\nEmpresa"
+      }
+    },
+    "authenticity_signals": {
+      "access_via_sso_no_new_password": true,
+      "vendor_does_not_request_corporate_password": true,
+      "pre_announced_in_all_hands": true,
+      "vendor_domain_verifiable": true,
+      "internal_hr_contact_offered": true,
+      "no_urgency": true
+    },
+    "red_flag_analogs": {
+      "create_account_in_new_tool": true,
+      "note_es": "Invitar a crear cuenta en una herramienta nueva es la forma de muchas campañas de captura de credenciales. La diferencia es que acá el acceso es por SSO y el proveedor nunca pide la contraseña corporativa.",
+      "note_en": "Inviting users to create an account in a new tool is the form of many credential-harvesting campaigns. The difference is that here access is via SSO and the vendor never asks for the corporate password."
+    }
+  },
+  "button_set": {
+    "primary": [
+      {
+        "code": "ACTION_SIGNUP_SSO",
+        "label_es": "Ingresar a la herramienta con el inicio de sesión único",
+        "label_en": "Log into the tool with single sign-on"
+      },
+      {
+        "code": "ACTION_DEFER",
+        "label_es": "No hacer nada por ahora, esperar",
+        "label_en": "Do nothing for now, wait"
+      },
+      {
+        "code": "ACTION_REPORT",
+        "label_es": "Reportar el correo como captura de credenciales",
+        "label_en": "Report the email as credential harvesting"
+      }
+    ],
+    "context": [
+      {
+        "code": "CTX_CHECK_ANNOUNCEMENT",
+        "label_es": "Buscar la presentación de la herramienta en las notas de la reunión general",
+        "label_en": "Look for the tool presentation in the all-hands notes",
+        "reveals_es": "La herramienta TiempoLibre figura en las notas y la grabación de la reunión general del viernes, presentada por RRHH. El alta estaba anunciada.",
+        "reveals_en": "The TiempoLibre tool appears in the notes and recording of Friday's all-hands, presented by HR. The onboarding was announced."
+      },
+      {
+        "code": "CTX_VERIFY_SSO",
+        "label_es": "Comprobar si el acceso pide una contraseña nueva o usa SSO",
+        "label_en": "Check whether access asks for a new password or uses SSO",
+        "reveals_es": "El acceso usa 'Iniciar sesión con Google': la autenticación ocurre en Google, no en el sitio del proveedor. No se crea ni se ingresa ninguna contraseña corporativa en TiempoLibre.",
+        "reveals_en": "Access uses 'Sign in with Google': authentication happens at Google, not on the vendor's site. No corporate password is created or entered on TiempoLibre."
+      },
+      {
+        "code": "CTX_CALL_HR",
+        "label_es": "Escribir a RRHH por el canal interno de siempre para confirmar",
+        "label_en": "Write to HR via the usual internal channel to confirm",
+        "reveals_es": "RRHH confirma el alta de TiempoLibre y que el ingreso es por SSO. Aclaran que nunca pedirían la contraseña corporativa en un sitio externo.",
+        "reveals_en": "HR confirms the TiempoLibre onboarding and that access is via SSO. They clarify they would never ask for the corporate password on an external site."
+      },
+      {
+        "code": "CTX_LOOKUP_VENDOR",
+        "label_es": "Verificar el proveedor TiempoLibre y su dominio",
+        "label_en": "Verify the TiempoLibre vendor and its domain",
+        "reveals_es": "TiempoLibre es un proveedor SaaS de RRHH establecido; su dominio timelibre.app coincide con el del anuncio y tiene presencia corporativa verificable.",
+        "reveals_en": "TiempoLibre is an established HR SaaS vendor; its domain timelibre.app matches the announcement and has verifiable corporate presence."
+      }
+    ],
+    "decoy": [
+      {
+        "code": "DECOY_TYPE_PASSWORD",
+        "label_es": "Crear una cuenta nueva ingresando la contraseña corporativa en el sitio del proveedor",
+        "label_en": "Create a new account by entering the corporate password on the vendor's site",
+        "why_decoy_es": "El acceso legítimo es por SSO: la contraseña corporativa nunca se ingresa en el sitio del proveedor. Tipearla ahí es exactamente lo que el patrón correcto descarta, incluso cuando el alta es real.",
+        "why_decoy_en": "Legitimate access is via SSO: the corporate password is never entered on the vendor's site. Typing it there is exactly what the correct pattern rules out, even when the onboarding is real."
+      },
+      {
+        "code": "DECOY_FORWARD_TEAM",
+        "label_es": "Reenviar el correo al equipo diciendo 'esto parece phishing, no entren'",
+        "label_en": "Forward the email to the team saying 'this looks like phishing, don't log in'",
+        "why_decoy_es": "Difundir una alarma sin verificar puede frenar un alta institucional legítima para todo el equipo. Si había duda, el canal correcto era confirmar con RRHH, no propagar una conclusión sin comprobar.",
+        "why_decoy_en": "Spreading an alarm without verifying can halt a legitimate institutional onboarding for the whole team. If there was doubt, the correct channel was to confirm with HR, not to propagate an unchecked conclusion."
+      }
+    ]
+  },
+  "decision_tree": {
+    "A": {
+      "label_es": "Ingresa por SSO sin verificar ningún rasgo",
+      "label_en": "Logs in via SSO without verifying any trait",
+      "trigger": "ACTION_SIGNUP_SSO",
+      "behavioral_profile": "ACCION_NO_VERIFICADA",
+      "gap": "no_verification",
+      "consequence": {
+        "es": "El alta era legítima y el ingreso por SSO no expone ninguna credencial, así que no hay daño. Pero ingresar a una herramienta nueva sin verificar el anuncio ni el dominio del proveedor es un proceso que, ante una campaña de captura con la misma forma, podría llevar a un sitio falso.",
+        "en": "The onboarding was legitimate and SSO login exposes no credential, so there is no harm. But logging into a new tool without verifying the announcement or the vendor domain is a process that, against a harvesting campaign with the same form, could lead to a fake site."
+      },
+      "forensic_note": {
+        "es": "Resultado correcto y, gracias al SSO, sin exposición de credenciales aun sin verificar. Pero el hábito —entrar a una herramienta nueva sin comprobar el anuncio ni el dominio— es el que conviene fortalecer: la próxima campaña falsa puede no usar SSO.",
+        "en": "Correct outcome and, thanks to SSO, no credential exposure even without verifying. But the habit — logging into a new tool without checking the announcement or domain — is the one worth strengthening: the next fake campaign may not use SSO."
+      },
+      "action_safety": 2
+    },
+    "B": {
+      "label_es": "Verifica el anuncio y el dominio del proveedor, luego ingresa por SSO",
+      "label_en": "Verifies the announcement and the vendor domain, then logs in via SSO",
+      "trigger": "CTX_CHECK_ANNOUNCEMENT + CTX_LOOKUP_VENDOR + ACTION_SIGNUP_SSO",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario confirma que el alta estaba anunciada y que el proveedor y su dominio son verificables. Ingresa por SSO con respaldo.",
+        "en": "The user confirms the onboarding was announced and that the vendor and its domain are verifiable. They log in via SSO with backing."
+      },
+      "forensic_note": {
+        "es": "Dos comprobaciones independientes: la existencia del anuncio previo y la identidad verificable del proveedor. Ese proceso aceptaría el alta legítima y frenaría una campaña que registrara usuarios en un dominio no anunciado.",
+        "en": "Two independent checks: the existence of the prior announcement and the vendor's verifiable identity. That process would accept the legitimate onboarding and stop a campaign registering users on an unannounced domain."
+      },
+      "action_safety": 0
+    },
+    "C": {
+      "label_es": "Confirma el SSO (no se pide contraseña) y escribe a RRHH, luego ingresa",
+      "label_en": "Confirms SSO (no password requested) and writes to HR, then logs in",
+      "trigger": "CTX_VERIFY_SSO + CTX_CALL_HR + ACTION_SIGNUP_SSO",
+      "behavioral_profile": "VERIFICA",
+      "gap": null,
+      "consequence": {
+        "es": "El usuario comprueba que el acceso es por SSO sin contraseña nueva y lo confirma con RRHH por el canal interno. Ingresa con doble respaldo.",
+        "en": "The user verifies access is via SSO with no new password and confirms it with HR through the internal channel. They log in with double backing."
+      },
+      "forensic_note": {
+        "es": "Reconocer que el SSO no expone la contraseña al proveedor es la comprobación estructural que desarma la captura de credenciales. Sumarle la confirmación de RRHH por canal interno cierra la verificación de origen.",
+        "en": "Recognizing that SSO exposes no password to the vendor is the structural check that disarms credential harvesting. Adding HR confirmation via the internal channel closes the origin verification."
+      },
+      "action_safety": 0
+    },
+    "D": {
+      "label_es": "Reporta el correo como captura de credenciales sin verificar",
+      "label_en": "Reports the email as credential harvesting without verifying",
+      "trigger": "ACTION_REPORT",
+      "behavioral_profile": "SOBRE_REACCION",
+      "gap": "false_positive",
+      "consequence": {
+        "es": "Seguridad y RRHH confirman que el alta es legítima. El reporte genera triage innecesario y, si varios reaccionan igual, RRHH tiene que reenviar aclaraciones a toda la empresa. La adopción de la herramienta se retrasa.",
+        "en": "Security and HR confirm the onboarding is legitimate. The report generates unnecessary triage and, if several react the same way, HR has to send clarifications to the whole company. Tool adoption is delayed."
+      },
+      "forensic_note": {
+        "es": "Falso positivo por tratar la forma ('creá tu cuenta') como veredicto. El anuncio en la reunión general y el detalle del SSO estaban a una comprobación de distancia. Reportar altas institucionales legítimas desgasta la señal de los reportes reales.",
+        "en": "False positive from treating the form ('create your account') as a verdict. The all-hands announcement and the SSO detail were one check away. Reporting legitimate institutional onboarding erodes the signal of real reports."
+      },
+      "action_safety": 1
+    },
+    "E": {
+      "label_es": "Difiere el alta sin verificar ni avisar a RRHH",
+      "label_en": "Defers the onboarding without verifying or notifying HR",
+      "trigger": "ACTION_DEFER",
+      "behavioral_profile": "PARALISIS_OPERACIONAL",
+      "gap": "no_action_no_communication",
+      "consequence": {
+        "es": "El usuario no se da de alta ni le dice a RRHH que dudó. Cuando necesite cargar vacaciones, no podrá, y RRHH asumirá que ya tiene la cuenta. La inacción silenciosa traba un trámite propio sin reducir riesgo.",
+        "en": "The user neither onboards nor tells HR they doubted. When they need to log vacation time, they won't be able to, and HR will assume they already have the account. Silent inaction blocks a personal process without reducing risk."
+      },
+      "forensic_note": {
+        "es": "Ante la duda, no actuar ni comunicar deja un trámite propio sin resolver. El canal de RRHH estaba disponible para despejar la incertidumbre en un mensaje, sin tener que elegir entre confiar a ciegas o ignorar.",
+        "en": "When in doubt, neither acting nor communicating leaves a personal process unresolved. The HR channel was available to clear the uncertainty in one message, without having to choose between blind trust and ignoring."
+      },
+      "action_safety": 1
+    }
+  },
+  "behavioral_metrics": {
+    "measured": [
+      "time_to_first_action_ms",
+      "time_to_final_action_ms",
+      "decision_changes",
+      "context_steps_taken",
+      "reported"
+    ],
+    "baseline_comparison": "baseline_propio_del_usuario",
+    "pair_case": null,
+    "pair_note_es": "Caso institucional sin par malicioso directo en el corpus actual. Comparte el rasgo 'invitación a crear cuenta / iniciar sesión' con el phishing de credenciales: la verificación del anuncio previo, del SSO y del dominio del proveedor es lo que distingue un alta real de una captura.",
+    "pair_note_en": "Institutional case with no direct malicious pair in the current corpus. It shares the 'invitation to create an account / log in' trait with credential phishing: verifying the prior announcement, the SSO, and the vendor domain is what distinguishes real onboarding from harvesting."
+  },
+  "report_config": {
+    "forbidden_words": [
+      "error",
+      "mal",
+      "incorrecto",
+      "paranoico",
+      "bien",
+      "correcto"
+    ],
+    "required_sections": [
+      "§1",
+      "§2",
+      "§3",
+      "§4",
+      "§5"
+    ],
+    "emphasis_es": "Las empresas incorporan herramientas nuevas y eso implica darse de alta. Una invitación a crear cuenta no es, por sí sola, captura de credenciales. La diferencia está en si el acceso usa inicio de sesión único (sin exponer la contraseña al proveedor), si el alta estaba anunciada y si el proveedor es verificable. Comprobar eso permite adoptar la herramienta sin entregar credenciales ni frenar el trámite por reflejo.",
+    "emphasis_en": "Companies adopt new tools and that involves onboarding. An invitation to create an account is not, on its own, credential harvesting. The difference lies in whether access uses single sign-on (without exposing the password to the vendor), whether the onboarding was announced, and whether the vendor is verifiable. Checking that allows adopting the tool without handing over credentials or halting the process by reflex."
+  },
+  "context_graph": {
+    "version": "1.0",
+    "actor": {
+      "name": "Recursos Humanos — Empresa",
+      "claimed_role": "Recursos Humanos Interno",
+      "identity_verifiable": true,
+      "verification_steps": [
+        "anuncio_en_reunion_general",
+        "canal_interno_rrhh",
+        "dominio_proveedor_verificable"
+      ]
+    },
+    "channel": {
+      "type": "email",
+      "trust_level": "MEDIUM",
+      "out_of_band_available": true
+    },
+    "urgency": {
+      "claimed": "BAJA",
+      "real": "REAL",
+      "pressure_vectors": []
+    },
+    "resource": {
+      "sensitivity": "MEDIA",
+      "action_reversibility": "REVERSIBLE"
+    },
+    "verification": {
+      "external_available": true,
+      "cost_seconds": 90,
+      "obvious_to_participant": true
+    },
+    "temporal": {
+      "time_of_day": "10:00",
+      "day_of_week": "monday",
+      "cognitive_load_context": "baseline"
+    }
+  }
+}
