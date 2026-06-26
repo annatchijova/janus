@@ -43,6 +43,7 @@ from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
 from ...core.schema_version import DIUCP_SPEC_VERSION
 from ...core.scoring import EventRecord
+from ...core.state_machine import apply_transition
 from ...db import get_db
 from .admin_auth import require_admin
 from ...models.event_audit import EventAuditLog, NormalizationStatus
@@ -405,7 +406,7 @@ async def create_session(
                 ))
 
             # All inserts succeeded — transition SUBMITTED → SCORED.
-            session_record.status = SessionStatus.SCORED
+            apply_transition(session_record, SessionStatus.SCORED)
 
     except IntegrityError:
         # UNIQUE(idempotency_key) violated — concurrent race. Treat as replay.

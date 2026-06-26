@@ -37,6 +37,7 @@ from ...core.diucp_config import DEFAULT_CONFIG
 from ...core.event_processing import normalize_events, AuditEntry
 from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
+from ...core.state_machine import apply_transition
 from ...db import get_db
 from ...models.assignment import Assignment
 from ...models.event_audit import EventAuditLog, NormalizationStatus
@@ -350,7 +351,7 @@ async def create_sim_session(
                 token.completed_at = now
 
             # All inserts succeeded — transition SUBMITTED → SCORED.
-            session_record.status = SessionStatus.SCORED
+            apply_transition(session_record, SessionStatus.SCORED)
 
     except IntegrityError:
         # UNIQUE(token_id, case_id) violated — concurrent race. Treat as replay.

@@ -53,10 +53,13 @@ class DiucpWeightSet:
     IMPORTANT: changing defaults here requires a MINOR version bump in diucp_spec.
     Changing the meaning of any weight requires a MAJOR bump.
     """
-    w_verification: Decimal = Decimal("0.35")
-    w_action_safety: Decimal = Decimal("0.30")
-    w_context: Decimal = Decimal("0.20")
-    w_consistency: Decimal = Decimal("0.15")
+    # No default weight values here — the canonical defaults live in config.py
+    # (JANUS_DIUCP_W_* settings) and are injected via DEFAULT_WEIGHT_SET below.
+    # Keeping a second copy here risks silent divergence from settings.
+    w_verification: Decimal
+    w_action_safety: Decimal
+    w_context: Decimal
+    w_consistency: Decimal
     calibration_id: str = "default_v1"
 
     def __post_init__(self) -> None:

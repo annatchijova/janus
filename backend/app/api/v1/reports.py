@@ -21,6 +21,7 @@ real LLM call. The contract (input/output shapes) must not change.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -323,6 +324,7 @@ async def generate_session_report(
     # 10b. State machine: SCORED → REPORTED (idempotent — already REPORTED = no-op)
     if session.status == SessionStatus.SCORED:
         apply_transition(session, SessionStatus.REPORTED)
+        session.report_generated_at = datetime.now(timezone.utc)
         await db.commit()
 
     return ReportResponse(
