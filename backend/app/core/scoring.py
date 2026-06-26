@@ -26,10 +26,9 @@ Architecture:
 """
 from __future__ import annotations
 
-import math
 from collections import Counter
 from dataclasses import dataclass, field
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, localcontext
 from typing import Sequence
 
 from ..models.session import BehavioralProfile, EventType
@@ -385,12 +384,20 @@ def _compute_path_entropy(events: Sequence[EventRecord]) -> Decimal:
     if not events:
         return Decimal("0")
     counts = Counter(e.event_type for e in events)
-    total = sum(counts.values())
-    entropy = Decimal("0")
-    for count in counts.values():
-        p = Decimal(count) / Decimal(total)
-        if p > 0:
-            entropy -= p * Decimal(str(math.log2(float(p))))
+    total = Decimal(sum(counts.values()))
+    # Pure-Decimal Shannon entropy. log2(p) = ln(p) / ln(2), both computed via
+    # Decimal.ln() inside a fixed-precision context. No float: float(p) +
+    # math.log2 would make the result platform-dependent and break replay
+    # determinism (trace_hash must be reproducible bit-for-bit).
+    with localcontext() as ctx:
+        ctx.prec = 50
+        ln2 = Decimal(2).ln()
+        entropy = Decimal(0)
+        for count in counts.values():
+            if count <= 0:
+                continue
+            p = Decimal(count) / total  # p in (0, 1]
+            entropy -= p * (p.ln() / ln2)
     return entropy.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
 
 

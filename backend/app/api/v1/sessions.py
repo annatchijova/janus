@@ -44,6 +44,7 @@ from ...core.risk_tier import tier_from_diucp
 from ...core.schema_version import DIUCP_SPEC_VERSION
 from ...core.scoring import EventRecord
 from ...db import get_db
+from .admin_auth import require_admin
 from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import DecisionPath, SessionStatus, SimulationSession, SessionEvent, EventType
 from ...models.user import User
@@ -602,7 +603,7 @@ def _iso(dt) -> str | None:  # type: ignore[type-arg]
 # GET /sessions/{session_id}
 # ---------------------------------------------------------------------------
 
-@router.get("/{session_id}", response_model=PublicSessionV1)
+@router.get("/{session_id}", response_model=PublicSessionV1, dependencies=[Depends(require_admin)])
 async def get_session(
     session_id: str,
     db: AsyncSession = Depends(get_db),
@@ -674,7 +675,7 @@ _DEFAULT_PAGE_SIZE = 20
 _MAX_PAGE_SIZE = 100
 
 
-@router.get("", response_model=SessionListV1Response)
+@router.get("", response_model=SessionListV1Response, dependencies=[Depends(require_admin)])
 async def list_sessions(
     company_id: str | None = None,
     user_id: str | None = None,

@@ -40,6 +40,7 @@ from ...core.diucp_config import DEFAULT_CONFIG
 from ...core.explanation_trace import build_explanation_trace
 from ...core.scoring import EventRecord
 from ...core.state_machine import require_status
+from .admin_auth import require_admin
 from ...db import get_db
 from ...models.session import SessionStatus, SimulationSession, SessionEvent, BehavioralProfile
 from ...config import settings
@@ -63,7 +64,7 @@ def get_cases() -> dict[str, JanusCase]:
 # Route
 # ---------------------------------------------------------------------------
 
-@router.post("/{session_id}/replay", response_model=ReplayResponse)
+@router.post("/{session_id}/replay", response_model=ReplayResponse, dependencies=[Depends(require_admin)])
 async def replay_session(
     session_id: str,
     cases: dict[str, JanusCase] = Depends(get_cases),

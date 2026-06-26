@@ -92,10 +92,10 @@ class SimulationSession(Base):
     )
     # Registered user via Clerk JWT (legacy admin flow).
     user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True
     )
     company_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("companies.id"), nullable=True
+        UUID(as_uuid=True), ForeignKey("companies.id"), nullable=True, index=True
     )
 
     # Case reference — chain of custody
@@ -211,7 +211,7 @@ class SimulationSession(Base):
     # noise params). Separate audit dimension from trace_hash: trace_hash proves
     # "same events → same score"; config_hash proves "same parameters were in effect".
     # Null on sessions created before Fase 4-A.2 (pre-migration rows).
-    config_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    config_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     engine_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     trace_version: Mapped[int] = mapped_column(Integer, default=1)
 
@@ -272,7 +272,7 @@ class SessionEvent(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     session_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("simulation_sessions.id"), nullable=False
+        UUID(as_uuid=True), ForeignKey("simulation_sessions.id"), nullable=False, index=True
     )
 
     event_type: Mapped[EventType] = mapped_column(SAEnum(EventType), nullable=False)

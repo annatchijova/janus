@@ -56,6 +56,7 @@ from ...core.diucp_config import DEFAULT_CONFIG
 from ...core.explanation_trace import build_explanation_trace
 from ...core.scoring import EventRecord
 from ...core.state_machine import require_status
+from .admin_auth import require_admin
 from ...config import settings
 from ...db import get_db
 from ...models.session import SessionStatus, SimulationSession, SessionEvent
@@ -120,7 +121,7 @@ def _compute_bundle_hash(
 # Route
 # ---------------------------------------------------------------------------
 
-@router.get("/{session_id}/bundle", response_model=BundleResponse)
+@router.get("/{session_id}/bundle", response_model=BundleResponse, dependencies=[Depends(require_admin)])
 async def get_session_bundle(
     session_id: str,
     cases: dict[str, JanusCase] = Depends(get_cases),

@@ -36,6 +36,7 @@ from ...core.risk_tier import tier_from_diucp
 from ...core.scoring import DiucpResult, EventRecord
 from ...core.schema_version import DIUCP_SPEC_VERSION
 from ...core.state_machine import apply_transition, require_status
+from .admin_auth import require_admin
 from ...db import get_db
 from ...llm import generate_narrative
 from ...llm.dispatcher import REPORT_PROMPT_VERSION
@@ -83,7 +84,7 @@ def _generate_narrative(
 # Route
 # ---------------------------------------------------------------------------
 
-@router.post("/{session_id}/report", response_model=ReportResponse)
+@router.post("/{session_id}/report", response_model=ReportResponse, dependencies=[Depends(require_admin)])
 async def generate_session_report(
     session_id: str,
     cases: dict[str, JanusCase] = Depends(get_cases),

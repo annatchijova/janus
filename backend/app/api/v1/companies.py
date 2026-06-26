@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...config import settings
 from ...core.risk_tier import tier_from_diucp
 from ...db import get_db
+from .admin_auth import require_admin
 from ...models.session import BehavioralProfile, SessionStatus, SimulationSession
 from .schemas import OrgInsightsResponse
 
@@ -157,7 +158,7 @@ def _compute_primary_gap(sessions: list[SimulationSession]) -> tuple[str, str]:
 # Route
 # ---------------------------------------------------------------------------
 
-@router.get("/{company_id}/insights", response_model=OrgInsightsResponse)
+@router.get("/{company_id}/insights", response_model=OrgInsightsResponse, dependencies=[Depends(require_admin)])
 async def get_company_insights(
     company_id: str,
     db: AsyncSession = Depends(get_db),

@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     clerk_publishable_key: str = ""
     clerk_webhook_secret: str = ""
 
+    # Auth — interim admin guard for forensic reads.
+    # Single shared secret presented as `Authorization: Bearer <key>` on all
+    # admin/forensic read endpoints (session detail, list, replay, bundle,
+    # report, user profile, org insights). Fail-closed: if empty, those
+    # endpoints reject every request. Set JANUS_ADMIN_API_KEY in production.
+    admin_api_key: str = ""
+
     # Telemetry — PostHog
     posthog_key: str = ""
     posthog_host: str = "https://app.posthog.com"
