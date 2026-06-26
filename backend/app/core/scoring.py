@@ -449,7 +449,10 @@ def _assign_profile(
             except ValueError:
                 pass
 
-    # Heuristic fallback
+    # Heuristic fallback — deliberadamente parcial: produce 5 de 6 perfiles.
+    # SOBRE_REACCION (sobrerreaccionar a un mensaje *legítimo*) no es inferible aquí
+    # porque exige saber si el caso era benigno, dato que este fallback no recibe.
+    # SOBRE_REACCION solo es alcanzable por el camino primario (case_branches arriba).
     did_verify = verification_depth >= 2
     opened_ticket = any(e.event_type == EventType.OPEN_TICKET for e in events)
     silent_close = any(e.event_type == EventType.SILENT_CLOSE for e in events)
