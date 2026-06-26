@@ -119,6 +119,9 @@ class JanusCase:
     # Texto de énfasis para el LLM (ancla obligatoria en §4 del reporte)
     report_emphasis: LocalizedText
 
+    # Palabras prohibidas para la narrativa del reporte (definidas por caso)
+    forbidden_words: tuple[str, ...] = field(default_factory=tuple)
+
     # Context graph raw dict — validated by context_graph.py at case load time.
     # Required for deterministic scoring. Stored as raw dict (not Pydantic model)
     # so case_adapter.py stays independent of the scoring engine's version constraints.
@@ -333,6 +336,7 @@ def load_case(path: str | Path) -> JanusCase:
         es=rc.get("emphasis_es", ""),
         en=rc.get("emphasis_en", ""),
     )
+    forbidden_words = tuple(rc.get("forbidden_words", []))
 
     return JanusCase(
         case_id=raw["case_id"],
@@ -349,6 +353,7 @@ def load_case(path: str | Path) -> JanusCase:
         button_set=button_set,
         decision_tree=decision_tree,
         report_emphasis=emphasis,
+        forbidden_words=forbidden_words,
         context_graph_raw=context_graph_raw,
     )
 

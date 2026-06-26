@@ -67,6 +67,9 @@ def _generate_narrative(
     section_key: str,
     context_es: str,
     context_en: str,
+    forbidden_words: tuple[str, ...] = (),
+    emphasis_es: str = "",
+    emphasis_en: str = "",
 ) -> tuple[str, str]:
     """
     Generate bilingual narrative for one report section.
@@ -78,7 +81,12 @@ def _generate_narrative(
 
     Never raises — on LLM failure, falls back to deterministic text.
     """
-    return generate_narrative(section_key, context_es, context_en)
+    return generate_narrative(
+        section_key, context_es, context_en,
+        forbidden_words=forbidden_words,
+        emphasis_es=emphasis_es,
+        emphasis_en=emphasis_en,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -199,11 +207,18 @@ async def generate_session_report(
     #   4 → Process gaps (silent_system_failure + process gaps)
     #   5 → Development direction (recommendations, no blame)
 
+    _report_policy_fw = case.forbidden_words
+    _report_policy_es = case.report_emphasis.es
+    _report_policy_en = case.report_emphasis.en
+
     def _finding_to_section(title_es: str, title_en: str, finding_es: str, finding_en: str) -> ReportSection:
         content_es, content_en = _generate_narrative(
             section_key=title_es,
             context_es=finding_es,
             context_en=finding_en,
+            forbidden_words=_report_policy_fw,
+            emphasis_es=_report_policy_es,
+            emphasis_en=_report_policy_en,
         )
         return ReportSection(
             title_es=title_es,

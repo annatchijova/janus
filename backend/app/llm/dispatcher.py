@@ -32,6 +32,9 @@ def generate_narrative(
     section_key: str,
     context_es: str,
     context_en: str,
+    forbidden_words: tuple[str, ...] = (),
+    emphasis_es: str = "",
+    emphasis_en: str = "",
 ) -> tuple[str, str]:
     """
     Generate a bilingual narrative for one report section.
@@ -42,7 +45,12 @@ def generate_narrative(
 
     Called only from reports.py. Never touches scoring output.
     """
-    system_prompt, user_prompt = build_prompt(section_key, context_es, context_en)
+    system_prompt, user_prompt = build_prompt(
+        section_key, context_es, context_en,
+        forbidden_words=forbidden_words,
+        emphasis_es=emphasis_es,
+        emphasis_en=emphasis_en,
+    )
     backend = settings.llm_backend.lower()
 
     try:

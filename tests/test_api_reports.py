@@ -172,7 +172,7 @@ def patch_llm():
     """
     with patch(
         "backend.app.api.v1.reports.generate_narrative",
-        side_effect=lambda section_key, context_es, context_en: (context_es, context_en),
+        side_effect=lambda section_key, context_es, context_en, **_kw: (context_es, context_en),
     ):
         yield
 

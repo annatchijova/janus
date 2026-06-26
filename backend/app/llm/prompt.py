@@ -15,9 +15,9 @@ Why structured JSON output:
 """
 from __future__ import annotations
 
-REPORT_PROMPT_VERSION = "1.0.0"
+REPORT_PROMPT_VERSION = "1.1.0"
 
-_SYSTEM_PROMPT = """You are a bilingual (Spanish/English) technical writer for a behavioral simulation platform.
+_SYSTEM_PROMPT_BASE = """You are a bilingual (Spanish/English) technical writer for a behavioral simulation platform.
 
 Your task: take structured findings about a participant's behavior and write a clear,
 professional narrative for each report section.
@@ -31,10 +31,14 @@ STRICT CONSTRAINTS:
 - Output ONLY valid JSON in the exact format specified. No markdown, no explanations.
 
 Output format:
-{
+{{
   "es": "<Spanish narrative>",
   "en": "<English narrative>"
-}"""
+}}"""
+
+_FORBIDDEN_BLOCK = """
+FORBIDDEN WORDS — never use these in any language, in any form or conjugation:
+{words}"""
 
 _USER_TEMPLATE = """Section: {section_key}
 
@@ -43,17 +47,44 @@ Structured finding (Spanish):
 
 Structured finding (English):
 {context_en}
-
+{emphasis_block}
 Write a professional narrative for this section. Output JSON only."""
 
+_EMPHASIS_BLOCK = """
+Anchoring note (must be reflected in the narrative):
+ES: {emphasis_es}
+EN: {emphasis_en}"""
 
-def build_prompt(section_key: str, context_es: str, context_en: str) -> tuple[str, str]:
+
+def build_prompt(
+    section_key: str,
+    context_es: str,
+    context_en: str,
+    forbidden_words: tuple[str, ...] = (),
+    emphasis_es: str = "",
+    emphasis_en: str = "",
+) -> tuple[str, str]:
     """
     Returns (system_prompt, user_prompt) for the LLM call.
+
+    forbidden_words: injected as hard constraints in the system prompt.
+    emphasis_es/en: anchoring note for the narrative (§4 contract).
     """
+    system = _SYSTEM_PROMPT_BASE
+    if forbidden_words:
+        system += _FORBIDDEN_BLOCK.format(words=", ".join(forbidden_words))
+
+    emphasis_block = ""
+    if emphasis_es or emphasis_en:
+        emphasis_block = _EMPHASIS_BLOCK.format(
+            emphasis_es=emphasis_es,
+            emphasis_en=emphasis_en,
+        )
+
     user = _USER_TEMPLATE.format(
         section_key=section_key,
         context_es=context_es,
         context_en=context_en,
+        emphasis_block=emphasis_block,
     )
-    return _SYSTEM_PROMPT, user
+    return system, user
