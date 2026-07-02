@@ -399,7 +399,7 @@ async def create_session(
             chain_hashes = chain_event_audit_hashes(
                 session_id, audit_entries, context_snapshot_hash
             )
-            for entry, (prev_hash, entry_hash) in zip(audit_entries, chain_hashes):
+            for entry, (prev_hash, entry_hash, entry_hmac) in zip(audit_entries, chain_hashes):
                 db.add(EventAuditLog(
                     session_id=session_id,
                     event_index=entry.event_index,
@@ -411,6 +411,7 @@ async def create_session(
                     context_snapshot_hash=context_snapshot_hash,
                     prev_hash=prev_hash,
                     entry_hash=entry_hash,
+                    entry_hmac=entry_hmac,
                 ))
 
             # All inserts succeeded — transition SUBMITTED → SCORED.

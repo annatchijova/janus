@@ -62,3 +62,7 @@ class AuditEvent(Base):
     seq: Mapped[int] = mapped_column(Integer, nullable=False)
     prev_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     entry_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    # HMAC-SHA256(JANUS_HMAC_KEY, entry_hash) — anclaje keyed opcional. NULL
+    # cuando no hay clave configurada (modo hash-only). Detecta la recomputación
+    # completa de la cadena por un atacante con acceso de escritura a la DB.
+    entry_hmac: Mapped[str | None] = mapped_column(String(64), nullable=True)

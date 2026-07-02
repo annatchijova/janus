@@ -14,6 +14,15 @@ Estado al 2026-07-02. (Histórico de la auditoría del 2026-06-26 abajo, ya resu
 - **Hash chain tamper-evident**: `audit_events` (cadena por empresa) y
   `event_audit_logs` (cadena por sesión). Verificación en `GET /audit/integrity`.
   Migración `a9c1d3e5f7b2` con backfill.
+- **Hash chain — endurecimiento (paridad con VIGÍA)**: (1) anclaje HMAC keyed
+  opcional (`entry_hmac = HMAC-SHA256(JANUS_HMAC_KEY, entry_hash)`; columna +
+  migración `b7d4f2a9c1e8`) — sin clave, la cadena SHA-256 pura es recomputable
+  por un atacante con acceso de escritura a la DB; con clave, no. (2) Verificador
+  externo standalone stdlib-only (`scripts/verify_audit_chain.py` + `GET
+  /audit/export`) — verificación independiente del backend. (3) `verify_chain`
+  acumula TODOS los eslabones inválidos (antes se detenía en el primero);
+  expuesto en `GET /audit/integrity` (`errors[]`).
+  Config: `export JANUS_HMAC_KEY=<hex>` (o `JANUS_HMAC_KEY_FILE=<ruta>`).
 - **Gemini como backend por defecto** (`JANUS_LLM_BACKEND`); migración futura a
   Claude = cambiar env var.
 - **CI en GitHub Actions** (pytest + tsc + vite build) y `pyproject` con
