@@ -1,0 +1,279 @@
+/**
+ * OrgReportPanel — informe organizacional narrado, dentro del HRDashboard.
+ *
+ * GET /api/v1/assignments/{id}/org-report (misma auth que insights).
+ * El texto es un BORRADOR generado por LLM sobre métricas deterministas:
+ * el panel lo deja leer, alternar ES/EN y copiarlo para revisión humana
+ * antes de compartirlo. Nunca contiene datos individuales.
+ *
+ * Ruta: src/components/dashboard/OrgReportPanel.tsx
+ */
+
+import { useState } from "react";
+
+// ─── Tipos ────────────────────────────────────────────────────────────────────
+
+interface ReportSection {
+  title_es: string;
+  title_en: string;
+  content_es: string;
+  content_en: string;
+}
+
+interface OrgReportData {
+  assignment_id: string;
+  assignment_name: string;
+  generated_at: string;
+  cohort_meets_minimum: boolean;
+  cohort_min_size: number;
+  narrative: Record<string, ReportSection>;
+  narrative_backend: string;
+  report_prompt_version: string;
+  privacy_note: string;
+}
+
+interface Props {
+  assignmentId: string;
+  adminKey: string;
+}
+
+type PanelState =
+  | { phase: "idle" }
+  | { phase: "loading" }
+  | { phase: "ready"; data: OrgReportData }
+  | { phase: "error"; message: string };
+
+const SECTION_ORDER = [
+  "section_1", "section_2", "section_3", "section_4", "section_5",
+];
+
+// ─── Componente ───────────────────────────────────────────────────────────────
+
+export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
+  const [state, setState]   = useState<PanelState>({ phase: "idle" });
+  const [lang, setLang]     = useState<"es" | "en">("es");
+  const [copied, setCopied] = useState(false);
+
+  async function generate() {
+    setState({ phase: "loading" });
+    try {
+      const res = await fetch(
+        `/api/v1/assignments/${assignmentId}/org-report`,
+        { headers: { Authorization: `Bearer ${adminKey}` } },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail ?? `HTTP ${res.status}`);
+      }
+      const data = (await res.json()) as OrgReportData;
+      setState({ phase: "ready", data });
+    } catch (err) {
+      setState({ phase: "error", message: String((err as Error).message) });
+    }
+  }
+
+  function sections(data: OrgReportData): ReportSection[] {
+    return SECTION_ORDER
+      .map((key) => data.narrative[key])
+      .filter((s): s is ReportSection => Boolean(s));
+  }
+
+  async function copyReport(data: OrgReportData) {
+    const text = sections(data)
+      .map((s) =>
+        lang === "es"
+          ? `${s.title_es}\n\n${s.content_es}`
+          : `${s.title_en}\n\n${s.content_en}`,
+      )
+      .join("\n\n---\n\n");
+    const header =
+      lang === "es"
+        ? `INFORME ORGANIZACIONAL — ${data.assignment_name}\nGenerado: ${data.generated_at}\n${data.privacy_note}\n\n`
+        : `ORGANIZATIONAL REPORT — ${data.assignment_name}\nGenerated: ${data.generated_at}\n\n`;
+    await navigator.clipboard.writeText(header + text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  return (
+    <div style={{ marginTop: "2rem" }}>
+      <hr style={{ border: "none", borderTop: "1px solid #E5E7EB", margin: "1.5rem 0" }} />
+
+      <div style={{
+        display: "flex",
+        alignItems: "baseline",
+        justifyContent: "space-between",
+        marginBottom: "0.75rem",
+      }}>
+        <div style={{
+          fontSize: "0.68rem",
+          fontFamily: "var(--f-mono)",
+          color: "#6B7280",
+          letterSpacing: "0.1em",
+          textTransform: "uppercase",
+        }}>
+          Informe narrativo organizacional
+        </div>
+
+        {state.phase === "ready" && (
+          <div style={{ display: "flex", gap: "0.5rem" }}>
+            <button
+              onClick={() => setLang(lang === "es" ? "en" : "es")}
+              style={btnSecondary}
+            >
+              {lang === "es" ? "EN" : "ES"}
+            </button>
+            <button onClick={() => copyReport(state.data)} style={btnSecondary}>
+              {copied ? "Copiado ✓" : "Copiar informe"}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {state.phase === "idle" && (
+        <div>
+          <p style={{
+            fontSize: "0.85rem",
+            color: "#6B7280",
+            lineHeight: 1.6,
+            marginBottom: "0.75rem",
+          }}>
+            Genera un borrador narrado de las métricas agregadas (resumen,
+            patrones de proceso, brecha de silencio, vectores efectivos y
+            recomendaciones). El texto está pensado para revisión y edición
+            humana antes de compartirse. No contiene datos individuales.
+          </p>
+          <button onClick={generate} style={btnPrimary}>
+            Generar informe
+          </button>
+        </div>
+      )}
+
+      {state.phase === "loading" && (
+        <div style={{
+          fontSize: "0.8rem",
+          fontFamily: "var(--f-mono)",
+          color: "#9CA3AF",
+          padding: "1rem 0",
+        }}>
+          Generando narrativa…
+        </div>
+      )}
+
+      {state.phase === "error" && (
+        <div style={{
+          background: "#FEF2F2",
+          border: "1px solid #FECACA",
+          borderRadius: "6px",
+          padding: "0.85rem 1rem",
+          fontSize: "0.83rem",
+          color: "#B91C1C",
+          fontFamily: "var(--f-mono)",
+        }}>
+          {state.message}
+          <button onClick={generate} style={{ ...btnSecondary, marginLeft: "0.75rem" }}>
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {state.phase === "ready" && !state.data.cohort_meets_minimum && (
+        <div style={{
+          background: "#FFFBEB",
+          border: "1px solid #FDE68A",
+          borderRadius: "6px",
+          padding: "1rem 1.25rem",
+          fontSize: "0.88rem",
+          color: "#92400E",
+        }}>
+          El informe narrativo requiere al menos {state.data.cohort_min_size} sesiones
+          evaluadas (guardia de privacidad).
+        </div>
+      )}
+
+      {state.phase === "ready" && state.data.cohort_meets_minimum && (
+        <div>
+          <div style={{
+            background: "#FFFBEB",
+            border: "1px solid #FDE68A",
+            borderRadius: "6px",
+            padding: "0.65rem 1rem",
+            marginBottom: "1rem",
+            fontSize: "0.78rem",
+            color: "#92400E",
+          }}>
+            Borrador generado automáticamente — revisá y corregí el texto antes
+            de compartirlo.
+          </div>
+
+          {sections(state.data).map((s, idx) => (
+            <div key={idx} style={{
+              background: "#FFFFFF",
+              border: "1px solid #E5E7EB",
+              borderRadius: "6px",
+              padding: "1.1rem 1.35rem",
+              marginBottom: "0.75rem",
+            }}>
+              <div style={{
+                fontSize: "0.72rem",
+                fontFamily: "var(--f-mono)",
+                color: "#6B7280",
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                marginBottom: "0.5rem",
+              }}>
+                §{idx + 1} · {lang === "es" ? s.title_es : s.title_en}
+              </div>
+              <div style={{
+                fontSize: "0.9rem",
+                color: "#1F2937",
+                lineHeight: 1.7,
+                whiteSpace: "pre-wrap",
+              }}>
+                {lang === "es" ? s.content_es : s.content_en}
+              </div>
+            </div>
+          ))}
+
+          <div style={{
+            fontSize: "0.68rem",
+            color: "#9CA3AF",
+            fontFamily: "var(--f-mono)",
+            lineHeight: 1.8,
+          }}>
+            {state.data.privacy_note}<br />
+            Narrado por: {state.data.narrative_backend} ·
+            prompt v{state.data.report_prompt_version} ·
+            {" "}{state.data.generated_at}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Estilos de botones ───────────────────────────────────────────────────────
+
+const btnPrimary: React.CSSProperties = {
+  background: "#111827",
+  color: "#FFFFFF",
+  border: "none",
+  borderRadius: "6px",
+  padding: "0.55rem 1.1rem",
+  fontSize: "0.82rem",
+  fontFamily: "var(--f-ui)",
+  cursor: "pointer",
+};
+
+const btnSecondary: React.CSSProperties = {
+  background: "#FFFFFF",
+  color: "#374151",
+  border: "1px solid #D1D5DB",
+  borderRadius: "6px",
+  padding: "0.35rem 0.8rem",
+  fontSize: "0.75rem",
+  fontFamily: "var(--f-ui)",
+  cursor: "pointer",
+};

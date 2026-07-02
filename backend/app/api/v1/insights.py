@@ -14,37 +14,25 @@ CONTRATO DE TIPOS:
   - Las tasas (fall_rate, silence_gap_rate) son Decimal(0.00–1.00).
   - Las conteos son int.
 
-Ruta: app/api/v1/insights.py
-Registrar en main.py:
-  from .api.v1 import insights
-  app.include_router(insights.router, prefix="/api/v1")
+La agregación SQL vive en assignment_metrics.py (compartida con org-report).
+Este módulo solo mapea AssignmentMetrics → InsightsResponse.
 """
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import Integer, select, func, cast
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...config import settings
 from ...db import get_db
 from ...models.assignment import Assignment
 from ...models.company import Company
-from ...models.simulation_token import SimulationToken
-from ...models.session import BehavioralProfile, SessionStatus, SimulationSession
-from ...core.risk_tier import tier_from_diucp
+from .assignment_metrics import collect_assignment_metrics
 from .clerk_auth import require_org_admin
 
 router = APIRouter(prefix="/assignments", tags=["insights"])
-
-_SCORED_STATUSES = [
-    SessionStatus.SCORED,
-    SessionStatus.REPORTED,
-    SessionStatus.COMPLETED,
-]
 
 # ─── Schemas ─────────────────────────────────────────────────────────────────
 
@@ -82,22 +70,6 @@ class InsightsResponse(BaseModel):
     # Desglose por caso
     case_insights: list[CaseInsight]
 
-# ─── Helpers ─────────────────────────────────────────────────────────────────
-
-def _to_decimal(val: object, default: str = "0") -> Decimal:
-    """Convierte avg() de SQLAlchemy a Decimal. Nunca float en el resultado."""
-    if val is None:
-        return Decimal(default)
-    return Decimal(str(val)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-
-def _rate(numerator: int, denominator: int) -> Decimal:
-    """Tasa como Decimal. Retorna 0 si denominador es 0."""
-    if denominator == 0:
-        return Decimal("0")
-    return (Decimal(numerator) / Decimal(denominator)).quantize(
-        Decimal("0.0001"), rounding=ROUND_HALF_UP
-    )
-
 # ─── Endpoint ─────────────────────────────────────────────────────────────────
 
 @router.get(
@@ -129,210 +101,34 @@ async def get_assignment_insights(
     if assignment is None:
         raise HTTPException(status_code=404, detail=f"Assignment '{assignment_id}' no encontrado.")
 
-    # 2. Subquery: todos los tokens de este assignment
-    token_subq = (
-        select(SimulationToken.token)
-        .where(SimulationToken.assignment_id == aid)
-        .scalar_subquery()
-    )
-
-    # 3. Contadores de participación — push al DB, no al app
-    tokens_issued = await db.scalar(
-        select(func.count(SimulationToken.token))
-        .where(SimulationToken.assignment_id == aid)
-    ) or 0
-
-    tokens_redeemed = await db.scalar(
-        select(func.count(SimulationToken.token))
-        .where(SimulationToken.assignment_id == aid)
-        .where(SimulationToken.redeemed_at.is_not(None))
-    ) or 0
-
-    tokens_completed = await db.scalar(
-        select(func.count(SimulationToken.token))
-        .where(SimulationToken.assignment_id == aid)
-        .where(SimulationToken.completed_at.is_not(None))
-    ) or 0
-
-    sessions_scored = await db.scalar(
-        select(func.count(SimulationSession.id))
-        .where(SimulationSession.token_id.in_(token_subq))
-        .where(SimulationSession.status.in_(_SCORED_STATUSES))
-    ) or 0
-
-    # 4. Guardia de privacidad
-    cohort_min = settings.cohort_min_size
-    cohort_ok = sessions_scored >= cohort_min
-
-    if not cohort_ok:
-        return InsightsResponse(
-            assignment_id=assignment_id,
-            assignment_name=assignment.name,
-            tokens_issued=tokens_issued,
-            tokens_redeemed=tokens_redeemed,
-            tokens_completed=tokens_completed,
-            sessions_scored=sessions_scored,
-            cohort_meets_minimum=False,
-            cohort_min_size=cohort_min,
-            profile_distribution={},
-            risk_tier_distribution={},
-            avg_diucp="0",
-            avg_verification_depth="0",
-            silence_gap_count=0,
-            silence_gap_rate="0",
-            case_insights=[],
-        )
-
-    # 5. Distribución de perfiles — conteo en DB
-    profile_rows = (await db.execute(
-        select(
-            SimulationSession.behavioral_profile,
-            func.count().label("n"),
-        )
-        .where(SimulationSession.token_id.in_(token_subq))
-        .where(SimulationSession.status.in_(_SCORED_STATUSES))
-        .where(SimulationSession.behavioral_profile.is_not(None))
-        .group_by(SimulationSession.behavioral_profile)
-    )).all()
-
-    profile_distribution: dict[str, int] = {
-        row.behavioral_profile.value: row.n
-        for row in profile_rows
-        if row.behavioral_profile is not None
-    }
-
-    # 6. Distribución de risk tiers — derivada de diucp, calculada en DB
-    #    Usamos rangos de umbral de settings para consistencia con scoring.py
-    rt_resilient = settings.risk_tier_resilient_threshold
-    rt_observant = settings.risk_tier_observant_threshold
-    rt_uncertain  = settings.risk_tier_uncertain_threshold
-
-    def _tier_case(col):
-        """SQLAlchemy CASE para clasificar diucp → risk tier en la query."""
-        from sqlalchemy import case as sa_case
-        return sa_case(
-            (col >= float(rt_resilient), "RESILIENT"),
-            (col >= float(rt_observant), "OBSERVANT"),
-            (col >= float(rt_uncertain), "UNCERTAIN"),
-            else_="REQUIRES_TRAINING",
-        )
-
-    tier_rows = (await db.execute(
-        select(
-            _tier_case(SimulationSession.diucp).label("tier"),
-            func.count().label("n"),
-        )
-        .where(SimulationSession.token_id.in_(token_subq))
-        .where(SimulationSession.status.in_(_SCORED_STATUSES))
-        .where(SimulationSession.diucp.is_not(None))
-        .group_by("tier")
-    )).all()
-
-    risk_tier_distribution: dict[str, int] = {
-        row.tier: row.n for row in tier_rows
-    }
-
-    # 7. Promedios globales — AVG en DB → Decimal en Python
-    avg_diucp_raw = await db.scalar(
-        select(func.avg(SimulationSession.diucp))
-        .where(SimulationSession.token_id.in_(token_subq))
-        .where(SimulationSession.status.in_(_SCORED_STATUSES))
-    )
-    avg_diucp = _to_decimal(avg_diucp_raw)
-
-    avg_vd_raw = await db.scalar(
-        select(func.avg(cast(SimulationSession.verification_depth, Integer)))
-        .where(SimulationSession.token_id.in_(token_subq))
-        .where(SimulationSession.status.in_(_SCORED_STATUSES))
-    )
-    avg_verification_depth = _to_decimal(avg_vd_raw)
-
-    # 8. Brecha de silencio — COUNT en DB
-    silence_gap_count = await db.scalar(
-        select(func.count())
-        .where(SimulationSession.token_id.in_(token_subq))
-        .where(SimulationSession.status.in_(_SCORED_STATUSES))
-        .where(SimulationSession.silent_system_failure.is_(True))
-    ) or 0
-
-    silence_gap_rate = _rate(silence_gap_count, sessions_scored)
-
-    # 9. Desglose por caso — un query con GROUP BY doble
-    case_rows = (await db.execute(
-        select(
-            SimulationSession.case_id,
-            SimulationSession.behavioral_profile,
-            func.count().label("n"),
-            func.avg(SimulationSession.diucp).label("avg_diucp"),
-            func.sum(
-                cast(SimulationSession.silent_system_failure, Integer)
-            ).label("silence_count"),
-        )
-        .where(SimulationSession.token_id.in_(token_subq))
-        .where(SimulationSession.status.in_(_SCORED_STATUSES))
-        .group_by(SimulationSession.case_id, SimulationSession.behavioral_profile)
-        .order_by(SimulationSession.case_id)
-    )).all()
-
-    # Agrupar por case_id en Python (ya vienen los conteos del DB)
-    case_map: dict[str, dict] = {}
-    for row in case_rows:
-        cid = row.case_id
-        if cid not in case_map:
-            case_map[cid] = {
-                "profile_distribution": {},
-                "total": 0,
-                "avg_diucp_sum": Decimal("0"),
-                "avg_diucp_n": 0,
-                "silence_count": 0,
-            }
-        profile_label = row.behavioral_profile.value if row.behavioral_profile else "UNKNOWN"
-        case_map[cid]["profile_distribution"][profile_label] = row.n
-        case_map[cid]["total"] += row.n
-        if row.avg_diucp is not None:
-            case_map[cid]["avg_diucp_sum"] += _to_decimal(row.avg_diucp) * row.n
-            case_map[cid]["avg_diucp_n"] += row.n
-        case_map[cid]["silence_count"] += (row.silence_count or 0)
-
-    case_insights: list[CaseInsight] = []
-    for cid, data in case_map.items():
-        total = data["total"]
-        comprometido = data["profile_distribution"].get(
-            BehavioralProfile.COMPROMETIDO.value, 0
-        )
-        case_avg_diucp = (
-            (data["avg_diucp_sum"] / data["avg_diucp_n"]).quantize(
-                Decimal("0.0001"), rounding=ROUND_HALF_UP
-            )
-            if data["avg_diucp_n"] > 0
-            else Decimal("0")
-        )
-        case_insights.append(CaseInsight(
-            case_id=cid,
-            sessions_count=total,
-            profile_distribution=data["profile_distribution"],
-            avg_diucp=str(case_avg_diucp),
-            fall_rate=str(_rate(comprometido, total)),
-            silence_gap_count=data["silence_count"],
-            silence_gap_rate=str(_rate(data["silence_count"], total)),
-        ))
-
-    case_insights.sort(key=lambda c: c.fall_rate, reverse=True)
+    # 2. Agregación compartida (aplica la guardia de cohorte internamente)
+    m = await collect_assignment_metrics(db, aid)
 
     return InsightsResponse(
         assignment_id=assignment_id,
         assignment_name=assignment.name,
-        tokens_issued=tokens_issued,
-        tokens_redeemed=tokens_redeemed,
-        tokens_completed=tokens_completed,
-        sessions_scored=sessions_scored,
-        cohort_meets_minimum=True,
-        cohort_min_size=cohort_min,
-        profile_distribution=profile_distribution,
-        risk_tier_distribution=risk_tier_distribution,
-        avg_diucp=str(avg_diucp),
-        avg_verification_depth=str(avg_verification_depth),
-        silence_gap_count=silence_gap_count,
-        silence_gap_rate=str(silence_gap_rate),
-        case_insights=case_insights,
+        tokens_issued=m.tokens_issued,
+        tokens_redeemed=m.tokens_redeemed,
+        tokens_completed=m.tokens_completed,
+        sessions_scored=m.sessions_scored,
+        cohort_meets_minimum=m.cohort_meets_minimum,
+        cohort_min_size=m.cohort_min_size,
+        profile_distribution=m.profile_distribution,
+        risk_tier_distribution=m.risk_tier_distribution,
+        avg_diucp=str(m.avg_diucp),
+        avg_verification_depth=str(m.avg_verification_depth),
+        silence_gap_count=m.silence_gap_count,
+        silence_gap_rate=str(m.silence_gap_rate),
+        case_insights=[
+            CaseInsight(
+                case_id=c.case_id,
+                sessions_count=c.sessions_count,
+                profile_distribution=c.profile_distribution,
+                avg_diucp=str(c.avg_diucp),
+                fall_rate=str(c.fall_rate),
+                silence_gap_count=c.silence_gap_count,
+                silence_gap_rate=str(c.silence_gap_rate),
+            )
+            for c in m.case_metrics
+        ],
     )

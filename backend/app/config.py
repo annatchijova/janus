@@ -25,7 +25,11 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://janus:janus_dev@localhost:5432/janus"
 
     # LLM backend — "gemini" | "claude" | "ollama"
-    llm_backend: str = "ollama"
+    # Default gemini (target de producción/hackathon; deploy.sh lo fija igual).
+    # Sin JANUS_GEMINI_API_KEY degrada al fallback determinista, nunca falla.
+    # Migración futura a Claude: JANUS_LLM_BACKEND=claude + JANUS_ANTHROPIC_API_KEY,
+    # cero cambios de código (ver backend/app/llm/dispatcher.py).
+    llm_backend: str = "gemini"
     ollama_model: str = "hermes3:8b"
     ollama_base_url: str = "http://localhost:11434"
     anthropic_api_key: str = ""

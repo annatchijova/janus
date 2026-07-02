@@ -17,6 +17,7 @@
  */
 
 import { useState, useEffect } from "react";
+import OrgReportPanel from "./OrgReportPanel";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -546,6 +547,9 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
             {data.case_insights.length > 0 && (
               <CaseTable cases={data.case_insights} />
             )}
+
+            {/* Informe narrativo (borrador LLM sobre métricas deterministas) */}
+            <OrgReportPanel assignmentId={assignmentId} adminKey={adminKey} />
           </>
         )}
 
