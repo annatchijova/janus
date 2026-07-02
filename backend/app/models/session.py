@@ -17,7 +17,7 @@ Implicit events reveal behavior the participant does not consciously declare.
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import String, Integer, DateTime, ForeignKey, func, Text, Boolean, CheckConstraint, UniqueConstraint
+from sqlalchemy import String, Integer, DateTime, ForeignKey, func, Text, Boolean, CheckConstraint, UniqueConstraint, Index
 from sqlalchemy import Numeric, Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID, JSONB, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -78,6 +78,11 @@ class SimulationSession(Base):
         UniqueConstraint("token_id", "case_id", name="uq_session_token_case"),
         # IDEMPOTENCY: one session per idempotency_key (prevents concurrent duplicate submissions).
         UniqueConstraint("idempotency_key", name="uq_session_idempotency_key"),
+        # HOT PATHS (migración d9f6b4a2c7e0): listado admin y ventana de
+        # consistency ordenan por (started_at, id) dentro de un tenant/usuario;
+        # los compuestos sirven el ORDER BY desde el índice.
+        Index("ix_sim_sessions_company_started", "company_id", "started_at", "id"),
+        Index("ix_sim_sessions_user_started", "user_id", "started_at", "id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

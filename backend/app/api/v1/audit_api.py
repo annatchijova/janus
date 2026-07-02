@@ -134,8 +134,13 @@ async def verify_integrity(
     )
 
 
+_EXPORT_MAX_LIMIT = 10_000
+
+
 @router.get("/export")
 async def export_chain(
+    from_seq: int = Query(default=1, ge=1),
+    limit: int = Query(default=_EXPORT_MAX_LIMIT, ge=1, le=_EXPORT_MAX_LIMIT),
     company: Company = Depends(require_org_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
@@ -149,13 +154,23 @@ async def export_chain(
     el contenido y valida linkage + continuidad (+ HMAC si tiene la clave),
     sin confiar en este backend. Si el backend está comprometido, la
     verificación externa lo detecta.
+
+    Paginación (cadenas largas): `from_seq` + `limit` (máx 10 000 por página).
+    La respuesta incluye `next_from_seq` cuando quedan registros. El verificador
+    externo acepta segmentos (arranca en records[0].seq); para verificación
+    completa, concatenar las páginas en orden o verificar cada segmento y
+    encadenar manualmente el prev_hash del primero contra la página anterior.
     """
     chain_key = chain_key_for(company.id)
     events = (await db.execute(
         select(AuditEvent)
-        .where(AuditEvent.chain_key == chain_key)
+        .where(AuditEvent.chain_key == chain_key, AuditEvent.seq >= from_seq)
         .order_by(AuditEvent.seq.asc())
+        .limit(limit + 1)  # +1 para saber si hay página siguiente
     )).scalars().all()
+
+    has_more = len(events) > limit
+    events = events[:limit]
 
     records = []
     for e in events:
@@ -185,4 +200,5 @@ async def export_chain(
         "genesis_hash": "0" * 64,
         "length": len(records),
         "records": records,
+        "next_from_seq": (records[-1]["seq"] + 1) if (has_more and records) else None,
     }

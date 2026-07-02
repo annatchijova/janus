@@ -745,7 +745,9 @@ async def list_sessions(
     rows_result = await db.execute(
         select(SimulationSession)
         .where(*filters)
-        .order_by(SimulationSession.started_at.desc())
+        # id como desempate: sin él, empates de started_at hacen el orden
+        # inestable entre páginas → filas salteadas o duplicadas al paginar.
+        .order_by(SimulationSession.started_at.desc(), SimulationSession.id.desc())
         .offset(offset)
         .limit(page_size)
     )

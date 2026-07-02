@@ -372,6 +372,41 @@ class TestChainKey:
 
 
 # ---------------------------------------------------------------------------
+# Endpoint GET /audit/export — paginación
+# ---------------------------------------------------------------------------
+
+class TestExportPagination:
+    """
+    El export debe paginar cadenas largas (from_seq/limit) sin romper el
+    contrato del verificador externo, que acepta segmentos (arranca en
+    records[0].seq). El mock devuelve todos los eventos; el slicing en Python
+    (limit+1 → has_more → [:limit]) es lo que se verifica acá.
+    """
+
+    def teardown_method(self):
+        app.dependency_overrides.pop(get_db, None)
+
+    def test_default_full_export_no_next(self):
+        client = _integrity_client(_chained_audit_events(3))
+        body = client.get("/api/v1/audit/export").json()
+        assert body["length"] == 3
+        assert [r["seq"] for r in body["records"]] == [1, 2, 3]
+        assert body["next_from_seq"] is None
+
+    def test_limit_slices_and_reports_next(self):
+        client = _integrity_client(_chained_audit_events(5))
+        body = client.get("/api/v1/audit/export?limit=2").json()
+        assert body["length"] == 2
+        assert [r["seq"] for r in body["records"]] == [1, 2]
+        assert body["next_from_seq"] == 3
+
+    def test_limit_zero_rejected(self):
+        client = _integrity_client(_chained_audit_events(1))
+        assert client.get("/api/v1/audit/export?limit=0").status_code == 422
+
+
+
+# ---------------------------------------------------------------------------
 # Verificador externo standalone (scripts/verify_audit_chain.py)
 # ---------------------------------------------------------------------------
 
@@ -458,3 +493,25 @@ class TestExternalVerifier:
         # Sin clave, la estructura recomputada pasa (límite documentado).
         r2 = _run_external_verifier(export, tmp_path)
         assert r2.returncode == 0
+
+    def test_paginated_segment_verifies(self, tmp_path):
+        """Un segmento exportado con from_seq>1 (paginación) verifica OK:
+        el script ancla expected_prev en el prev_hash declarado del primer
+        registro y lo reporta como NOTE (el linkage inter-página se chequea
+        comparando contra el entry_hash final de la página anterior)."""
+        events = _chained_audit_events(5)
+        export = _export_from_events(events[2:])   # seq 3..5
+        r = _run_external_verifier(export, tmp_path)
+        assert r.returncode == 0, r.stdout
+        assert "Segmento desde seq=3" in r.stdout
+        assert "CHAIN VERIFIED" in r.stdout
+
+    def test_paginated_segment_tamper_detected(self, tmp_path):
+        """Tampering DENTRO del segmento se detecta igual que en la cadena
+        completa — el anclaje del primer prev_hash no debilita el contenido."""
+        events = _chained_audit_events(5)
+        export = _export_from_events(events[2:])
+        export["records"][1]["payload"]["event_type"] = "event.ALTERADO"
+        r = _run_external_verifier(export, tmp_path)
+        assert r.returncode == 1
+        assert "tampered_content" in r.stdout

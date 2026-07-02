@@ -92,8 +92,24 @@ def verify(export_path: str, args) -> int:
     print()
 
     ok = True
-    expected_prev = GENESIS_HASH
     expected_seq = records[0].get("seq", 1)
+    if expected_seq == 1:
+        expected_prev = GENESIS_HASH
+    else:
+        # Segmento paginado (GET /audit/export?from_seq=N): el linkage del
+        # primer eslabón apunta a la página anterior, que no está en este
+        # archivo. Se ancla en su prev_hash declarado — el contenido del
+        # segmento sigue verificándose por completo (entry_hash recomputa
+        # sobre seq+prev_hash+payload). Para verificación de la cadena
+        # ENTERA, comparar este prev_hash con el entry_hash final de la
+        # página anterior, o concatenar las páginas en un solo archivo.
+        expected_prev = records[0].get("prev_hash", "")
+        print(
+            f"  [NOTE] Segmento desde seq={expected_seq}: el linkage con la "
+            f"página anterior no es verificable en esta corrida. Comparar "
+            f"prev_hash={expected_prev[:16]}... con el entry_hash final de "
+            f"la página previa."
+        )
 
     for rec in records:
         seq = rec.get("seq")

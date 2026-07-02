@@ -23,6 +23,12 @@ class Settings(BaseSettings):
 
     # Database
     database_url: str = "postgresql+asyncpg://janus:janus_dev@localhost:5432/janus"
+    # Connection pool (per instance). Cloud Run: pool_size × max_instances debe
+    # quedar por debajo del max_connections de la Cloud SQL instance.
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
+    # Recicla conexiones antes del idle timeout del proxy/Cloud SQL (segundos).
+    db_pool_recycle: int = 1800
 
     # LLM backend — "gemini" | "claude" | "ollama"
     # Default gemini (target de producción/hackathon; deploy.sh lo fija igual).
@@ -43,6 +49,14 @@ class Settings(BaseSettings):
     # JWKS endpoint for JWT verification — set to your Clerk Frontend API URL:
     # https://<your-clerk-frontend-api>.clerk.accounts.dev/.well-known/jwks.json
     clerk_jwks_url: str = ""
+    # Hardening opcional del JWT (defensa en profundidad, P2 de SECURITY_REVIEW):
+    # - clerk_issuer: si se setea, el claim `iss` debe coincidir exactamente
+    #   (https://<tu-frontend-api>.clerk.accounts.dev). Vacío = no se valida.
+    # - clerk_authorized_parties: si se setea, el claim `azp` debe estar en la
+    #   lista (orígenes del frontend, p.ej. https://app.tudominio.com).
+    #   Vacío = no se valida. Ambos son fail-closed una vez configurados.
+    clerk_issuer: str = ""
+    clerk_authorized_parties: list[str] = []
 
     # Auth — interim admin guard for forensic reads.
     # Single shared secret presented as `Authorization: Bearer <key>` on all
@@ -61,6 +75,13 @@ class Settings(BaseSettings):
     # Telemetry — PostHog
     posthog_key: str = ""
     posthog_host: str = "https://app.posthog.com"
+
+    # Rate limiting — storage backend (slowapi/limits URI).
+    # Default memory:// (por instancia). En Cloud Run con más de una instancia
+    # los límites por-IP se multiplican por N instancias y se resetean en cada
+    # deploy: para límites reales usar Redis/Memorystore:
+    #   JANUS_RATELIMIT_STORAGE_URI=redis://<host>:6379
+    ratelimit_storage_uri: str = "memory://"
 
     # Payments
     mercadopago_access_token: str = ""

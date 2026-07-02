@@ -179,6 +179,50 @@ contenedor y setea X-Forwarded-For con la IP real).
 
 ---
 
+## Escala (pasada 3 — "miles de usuarios")
+
+### E1 · Rate limiter por instancia
+`Limiter` sin `storage_uri` → contadores en memoria POR INSTANCIA: en Cloud Run
+con N instancias los límites por-IP se multiplican por N y se resetean en cada
+deploy. **Fix:** `JANUS_RATELIMIT_STORAGE_URI` (default `memory://`, sin cambio
+de comportamiento); producción multi-instancia debe apuntar a
+Redis/Memorystore (`redis://<host>:6379`).
+
+### E2 · Pool de DB sin pre-ping ni recycle
+Conexiones cortadas por el idle timeout de Cloud SQL producían 500s aleatorios
+bajo tráfico real. **Fix:** `pool_pre_ping=True`, `pool_recycle` (default 1800s)
+y pool dimensionable vía `JANUS_DB_POOL_SIZE`/`JANUS_DB_MAX_OVERFLOW`.
+Regla: `pool_size × max_instances < max_connections` de la Cloud SQL instance.
+
+### E3 · Paginación inestable en `GET /sessions`
+`ORDER BY started_at DESC` sin desempate → bajo empates de timestamp, filas
+salteadas o duplicadas entre páginas. **Fix:** `id DESC` como clave secundaria
+(la misma clase de bug que D1).
+
+### E4 · Índices compuestos para los hot paths
+Los índices simples (company_id, user_id) obligaban a un sort de todas las
+filas del tenant en cada página del listado y en cada ventana de consistency.
+**Fix:** migración `d9f6b4a2c7e0`: `(company_id, started_at, id)` y
+`(user_id, started_at, id)` — el ORDER BY se sirve desde el índice. El path por
+token ya estaba cubierto por el UNIQUE `(token_id, case_id)`.
+
+### E5 · `GET /audit/export` sin límite
+Cargaba la cadena completa de la empresa en una sola respuesta. **Fix:**
+paginación `from_seq`/`limit` (máx 10 000/página) + `next_from_seq`; el
+verificador externo ahora acepta segmentos (ancla el `prev_hash` declarado del
+primer registro y lo reporta como NOTE — el contenido del segmento se verifica
+completo, y el linkage inter-página se chequea comparando contra el
+`entry_hash` final de la página anterior).
+
+### P2 · Validación de `iss`/`azp` — IMPLEMENTADO (opt-in)
+`JANUS_CLERK_ISSUER` (valida `iss` vía PyJWT, fail-closed una vez configurado)
+y `JANUS_CLERK_AUTHORIZED_PARTIES` (el claim `azp` debe estar en la lista —
+mitiga tokens legítimos de Clerk emitidos para otra aplicación). Vacíos por
+default: cero cambio de comportamiento hasta que se configuren.
+Tests: `tests/test_clerk_auth_hardening.py`.
+
+---
+
 ## Pendiente — requiere decisión
 
 ### P1 · Historial de usuario autenticado en `/sessions` (producto)
@@ -186,7 +230,3 @@ H2 dejó el demo `POST /sessions` estrictamente anónimo. Si se quiere que
 usuarios autenticados construyan historial (para `behavioral_consistency`), debe
 exponerse por un endpoint CON auth Clerk que use la identidad del JWT — nunca un
 `user_id` del body en un endpoint sin auth. Decisión de producto pendiente.
-
-### P2 · Validación de `iss`/`azp` en el JWT de Clerk (hardening)
-Defensa en profundidad. Hoy redundante (clave pineada al JWKS), pero recomendable
-si en el futuro se aceptan tokens de más de un emisor.

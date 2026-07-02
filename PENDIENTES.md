@@ -56,7 +56,14 @@ H1–H5, C1 y D1–D4 en `SECURITY_REVIEW.md`.
   (`localcontext(prec=28)` en toda la computación), y API muerta retirada de
   `calibration.weight_sensitivity`. `context_graph.py` y `noise_model.py`
   revisados: limpios.
-- Suite: **688 passed**.
+- **Escala + hardening (E1–E5 + P2, ver SECURITY_REVIEW.md)**: rate limiter con
+  storage configurable (Redis para multi-instancia), pool de DB con
+  pre-ping/recycle/dimensionable, paginación estable en `GET /sessions`,
+  índices compuestos para los hot paths (migración `d9f6b4a2c7e0`),
+  `GET /audit/export` paginado (verificador externo acepta segmentos), y
+  validación opt-in de `iss`/`azp` en el JWT de Clerk
+  (`JANUS_CLERK_ISSUER`/`JANUS_CLERK_AUTHORIZED_PARTIES`).
+- Suite: **700 passed**.
 
 ---
 
@@ -69,9 +76,9 @@ Todo lo de "esta tanda" vive ahí. CI corre pytest + tsc + build.
 ### 1b. DB dev sin `alembic_version`
 
 El esquema dev se construyó a mano; las migraciones ya están consolidadas.
-**Ojo:** `upgrade head` ahora aplica TRES migraciones nuevas, no una:
+**Ojo:** `upgrade head` ahora aplica CUATRO migraciones nuevas, no una:
 `a9c1d3e5f7b2` (hash chain + backfill) → `b7d4f2a9c1e8` (entry_hmac) →
-`c8e5a3b1d9f4` (backfill de company_id desde token→assignment→company).
+`c8e5a3b1d9f4` (backfill de company_id) → `d9f6b4a2c7e0` (índices compuestos).
 
 **Acción (elegir una):**
 
@@ -79,7 +86,7 @@ El esquema dev se construyó a mano; las migraciones ya están consolidadas.
 # a) conservar datos actuales: marcar la base como migrada hasta la revisión
 #    previa al hash chain y aplicar solo las nuevas
 alembic stamp f1a3b5c9d02e
-alembic upgrade head          # aplica a9c1d3e5f7b2 + b7d4f2a9c1e8 + c8e5a3b1d9f4
+alembic upgrade head          # a9c1d3e5f7b2 + b7d4f2a9c1e8 + c8e5a3b1d9f4 + d9f6b4a2c7e0
 
 # b) rebuild limpio (descarta datos dev)
 alembic upgrade head
@@ -96,6 +103,24 @@ Sin la clave, `entry_hmac` no se emite y la cadena queda solo-SHA-256
 (recomputable por un atacante con escritura en la DB). Generar:
 `python3 -c "import secrets; print(secrets.token_hex(32))"` y exportar
 `JANUS_HMAC_KEY` (o `JANUS_HMAC_KEY_FILE`) en el entorno de Cloud Run.
+
+### 1d. Config de producción para escala (nuevas env vars, todas opt-in)
+
+```bash
+# Rate limiting real con >1 instancia de Cloud Run (default: memory://,
+# que multiplica los límites por N instancias):
+JANUS_RATELIMIT_STORAGE_URI=redis://<memorystore-host>:6379
+
+# Hardening JWT (activar con los valores del tenant de Clerk):
+JANUS_CLERK_ISSUER=https://<frontend-api>.clerk.accounts.dev
+JANUS_CLERK_AUTHORIZED_PARTIES=["https://app.<dominio>"]
+
+# Pool de DB (defaults: 10/20/1800; regla: pool_size × max_instances
+# < max_connections de Cloud SQL):
+JANUS_DB_POOL_SIZE=10
+JANUS_DB_MAX_OVERFLOW=20
+JANUS_DB_POOL_RECYCLE=1800
+```
 
 ---
 
