@@ -13,7 +13,7 @@ import uuid
 import enum
 from datetime import datetime
 
-from sqlalchemy import String, Integer, DateTime, Text, func
+from sqlalchemy import String, Integer, DateTime, Text, ForeignKey, func
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -32,6 +32,16 @@ class Assignment(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
+
+    # Tenant — cada assignment pertenece a una empresa.
+    # Nullable en DB para compatibilidad de migración; la app siempre lo setea.
+    company_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("companies.id", name="fk_assignments_company_id"),
+        nullable=True,
+        index=True,
+    )
+
     name: Mapped[str] = mapped_column(Text, nullable=False)
 
     # Ordered list of case IDs to run in sequence.

@@ -45,7 +45,8 @@ from ...core.schema_version import DIUCP_SPEC_VERSION
 from ...core.scoring import EventRecord
 from ...core.state_machine import apply_transition
 from ...db import get_db
-from .admin_auth import require_admin
+from .clerk_auth import require_org_admin
+from ...models.company import Company
 from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import DecisionPath, SessionStatus, SimulationSession, SessionEvent, EventType
 from ...models.user import User
@@ -604,9 +605,10 @@ def _iso(dt) -> str | None:  # type: ignore[type-arg]
 # GET /sessions/{session_id}
 # ---------------------------------------------------------------------------
 
-@router.get("/{session_id}", response_model=PublicSessionV1, dependencies=[Depends(require_admin)])
+@router.get("/{session_id}", response_model=PublicSessionV1)
 async def get_session(
     session_id: str,
+    company: Company = Depends(require_org_admin),
     db: AsyncSession = Depends(get_db),
 ) -> PublicSessionV1:
     """
@@ -627,7 +629,9 @@ async def get_session(
         raise HTTPException(status_code=422, detail=f"Invalid session_id: '{session_id}'")
 
     result = await db.execute(
-        select(SimulationSession).where(SimulationSession.id == sid)
+        select(SimulationSession)
+        .where(SimulationSession.id == sid)
+        .where(SimulationSession.company_id == company.id)
     )
     session = result.scalar_one_or_none()
     if session is None:
@@ -676,20 +680,22 @@ _DEFAULT_PAGE_SIZE = 20
 _MAX_PAGE_SIZE = 100
 
 
-@router.get("", response_model=SessionListV1Response, dependencies=[Depends(require_admin)])
+@router.get("", response_model=SessionListV1Response)
 async def list_sessions(
-    company_id: str | None = None,
     user_id: str | None = None,
     status: str | None = None,
     page: int = 1,
     page_size: int = _DEFAULT_PAGE_SIZE,
+    company: Company = Depends(require_org_admin),
     db: AsyncSession = Depends(get_db),
 ) -> SessionListV1Response:
     """
     Paginated list of sessions.
 
+    Company is determined from the authenticated JWT — admins see only their own
+    company's sessions.
+
     Filters:
-    - company_id (UUID string): restrict to one company tenant
     - user_id (UUID string): restrict to one participant's sessions
     - status: filter by SessionStatus value (e.g. "scored", "reported")
     - page / page_size: 1-based pagination, page_size capped at 100
@@ -700,17 +706,8 @@ async def list_sessions(
     page_size = min(max(1, page_size), _MAX_PAGE_SIZE)
     offset = (page - 1) * page_size
 
-    # Build base filter conditions
-    filters = []
-
-    if company_id is not None:
-        try:
-            cid = uuid.UUID(company_id)
-        except ValueError:
-            raise HTTPException(
-                status_code=422, detail=f"Invalid company_id: '{company_id}'"
-            )
-        filters.append(SimulationSession.company_id == cid)
+    # Base filter: always scoped to the authenticated company (IDOR prevention)
+    filters = [SimulationSession.company_id == company.id]
 
     if user_id is not None:
         try:

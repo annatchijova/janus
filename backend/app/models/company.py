@@ -22,6 +22,11 @@ class Company(Base):
     name: Mapped[str] = mapped_column(String(256), nullable=False)
     slug: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
 
+    # Stripe integration
+    stripe_customer_id: Mapped[str | None] = mapped_column(
+        String(128), unique=True, nullable=True
+    )
+
     # Seat-based billing
     seats_purchased: Mapped[int] = mapped_column(Integer, default=0)
     seats_active: Mapped[int] = mapped_column(Integer, default=0)

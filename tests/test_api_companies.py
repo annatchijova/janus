@@ -29,6 +29,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.main import app
 from backend.app.db import get_db
+from backend.app.api.v1.clerk_auth import require_org_admin
+from backend.app.models.company import Company
 from backend.app.models.session import BehavioralProfile, SessionStatus, SimulationSession
 
 
@@ -37,6 +39,15 @@ from backend.app.models.session import BehavioralProfile, SessionStatus, Simulat
 # ---------------------------------------------------------------------------
 
 COMPANY_ID = str(uuid.uuid4())
+_COMPANY_UUID = uuid.UUID(COMPANY_ID)
+
+
+def _mock_company() -> Company:
+    """Mock Company con id=COMPANY_ID para el IDOR check."""
+    c = MagicMock(spec=Company)
+    c.id = _COMPANY_UUID
+    c.is_active = True
+    return c
 
 
 # ---------------------------------------------------------------------------
@@ -126,6 +137,7 @@ def client_with_sessions():
     ]
     mock_db = _make_mock_db(sessions)
     app.dependency_overrides[get_db] = lambda: mock_db
+    app.dependency_overrides[require_org_admin] = lambda: _mock_company()
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -135,6 +147,7 @@ def client_empty():
     """Client with 0 sessions."""
     mock_db = _make_mock_db([])
     app.dependency_overrides[get_db] = lambda: mock_db
+    app.dependency_overrides[require_org_admin] = lambda: _mock_company()
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -149,6 +162,7 @@ def client_below_min():
     ]
     mock_db = _make_mock_db(sessions)
     app.dependency_overrides[get_db] = lambda: mock_db
+    app.dependency_overrides[require_org_admin] = lambda: _mock_company()
     yield TestClient(app)
     app.dependency_overrides.clear()
 

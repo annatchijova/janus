@@ -45,7 +45,8 @@ from ...core.consistency import compute_behavioral_consistency, N_SESSIONS_WINDO
 from ...core.diucp_config import DEFAULT_CONFIG
 from ...core.risk_tier import tier_from_diucp
 from ...db import get_db
-from .admin_auth import require_admin
+from .clerk_auth import require_org_admin
+from ...models.company import Company
 from ...models.session import BehavioralProfile, SessionStatus, SimulationSession
 from .schemas import DiucpTrendEntry, UserProfileResponse
 
@@ -104,9 +105,10 @@ def _iso(dt) -> str:  # type: ignore[type-arg]
 # Route
 # ---------------------------------------------------------------------------
 
-@router.get("/{user_id}/profile", response_model=UserProfileResponse, dependencies=[Depends(require_admin)])
+@router.get("/{user_id}/profile", response_model=UserProfileResponse)
 async def get_user_profile(
     user_id: str,
+    company: Company = Depends(require_org_admin),
     db: AsyncSession = Depends(get_db),
 ) -> UserProfileResponse:
     """
@@ -130,6 +132,7 @@ async def get_user_profile(
         select(SimulationSession)
         .where(
             SimulationSession.user_id == uid,
+            SimulationSession.company_id == company.id,
             SimulationSession.status.in_([
                 SessionStatus.SCORED,
                 SessionStatus.REPORTED,

@@ -16,6 +16,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from ...rate_limit import limiter
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -112,7 +113,9 @@ async def get_sim_token(
 # ---------------------------------------------------------------------------
 
 @router.post("/auth", response_model=SimAuthResponse)
+@limiter.limit("10/minute")
 async def sim_auth(
+    request: Request,
     body: SimAuthRequest,
     response: Response,
     db: AsyncSession = Depends(get_db),

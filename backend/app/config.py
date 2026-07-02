@@ -30,11 +30,15 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     anthropic_api_key: str = ""
     gemini_api_key: str = ""
+    gemini_model: str = "gemini-1.5-flash"
 
     # Auth — Clerk
     clerk_secret_key: str = ""
     clerk_publishable_key: str = ""
     clerk_webhook_secret: str = ""
+    # JWKS endpoint for JWT verification — set to your Clerk Frontend API URL:
+    # https://<your-clerk-frontend-api>.clerk.accounts.dev/.well-known/jwks.json
+    clerk_jwks_url: str = ""
 
     # Auth — interim admin guard for forensic reads.
     # Single shared secret presented as `Authorization: Bearer <key>` on all
@@ -43,6 +47,13 @@ class Settings(BaseSettings):
     # endpoints reject every request. Set JANUS_ADMIN_API_KEY in production.
     admin_api_key: str = ""
 
+    # URL base del frontend (usada en assignments_api.py para generar token URLs)
+    frontend_url: str = ""
+
+    # CORS — allowed origins for browser requests.
+    # In production: JANUS_ALLOWED_ORIGINS=https://your-app.web.app,https://your-app.firebaseapp.com
+    allowed_origins: list[str] = ["http://localhost:5173"]
+
     # Telemetry — PostHog
     posthog_key: str = ""
     posthog_host: str = "https://app.posthog.com"
@@ -50,6 +61,7 @@ class Settings(BaseSettings):
     # Payments
     mercadopago_access_token: str = ""
     stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""  # whsec_... from Stripe dashboard
 
     # Scoring thresholds — Decimal, never float
     # Minimum behavioral deviation to flag as notable in report

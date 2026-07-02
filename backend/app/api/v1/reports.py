@@ -37,8 +37,9 @@ from ...core.risk_tier import tier_from_diucp
 from ...core.scoring import DiucpResult, EventRecord
 from ...core.schema_version import DIUCP_SPEC_VERSION
 from ...core.state_machine import apply_transition, require_status
-from .admin_auth import require_admin
+from .clerk_auth import require_org_admin
 from ...db import get_db
+from ...models.company import Company
 from ...llm import generate_narrative
 from ...llm.dispatcher import REPORT_PROMPT_VERSION
 from ...models.session import BehavioralProfile, SessionStatus, SimulationSession, SessionEvent
@@ -63,7 +64,7 @@ def get_cases() -> dict[str, JanusCase]:
 # Narrative generation — dispatches to configured LLM backend
 # ---------------------------------------------------------------------------
 
-def _generate_narrative(
+async def _generate_narrative(
     section_key: str,
     context_es: str,
     context_en: str,
@@ -72,16 +73,10 @@ def _generate_narrative(
     emphasis_en: str = "",
 ) -> tuple[str, str]:
     """
-    Generate bilingual narrative for one report section.
-
-    Routes to the backend configured by JANUS_LLM_BACKEND:
-      "claude"  → Anthropic API
-      "ollama"  → local Ollama
-      fallback  → returns structured input unchanged (deterministic)
-
-    Never raises — on LLM failure, falls back to deterministic text.
+    Delegación async al dispatcher.
+    generate_narrative es ahora async — await necesario.
     """
-    return generate_narrative(
+    return await generate_narrative(
         section_key, context_es, context_en,
         forbidden_words=forbidden_words,
         emphasis_es=emphasis_es,
@@ -93,9 +88,10 @@ def _generate_narrative(
 # Route
 # ---------------------------------------------------------------------------
 
-@router.post("/{session_id}/report", response_model=ReportResponse, dependencies=[Depends(require_admin)])
+@router.post("/{session_id}/report", response_model=ReportResponse)
 async def generate_session_report(
     session_id: str,
+    company: Company = Depends(require_org_admin),
     cases: dict[str, JanusCase] = Depends(get_cases),
     db: AsyncSession = Depends(get_db),
 ) -> ReportResponse:
@@ -114,7 +110,9 @@ async def generate_session_report(
 
     # 2. Load session from DB
     result = await db.execute(
-        select(SimulationSession).where(SimulationSession.id == sid)
+        select(SimulationSession)
+        .where(SimulationSession.id == sid)
+        .where(SimulationSession.company_id == company.id)
     )
     session: SimulationSession | None = result.scalar_one_or_none()
     if session is None:
@@ -211,22 +209,6 @@ async def generate_session_report(
     _report_policy_es = case.report_emphasis.es
     _report_policy_en = case.report_emphasis.en
 
-    def _finding_to_section(title_es: str, title_en: str, finding_es: str, finding_en: str) -> ReportSection:
-        content_es, content_en = _generate_narrative(
-            section_key=title_es,
-            context_es=finding_es,
-            context_en=finding_en,
-            forbidden_words=_report_policy_fw,
-            emphasis_es=_report_policy_es,
-            emphasis_en=_report_policy_en,
-        )
-        return ReportSection(
-            title_es=title_es,
-            title_en=title_en,
-            content_es=content_es,
-            content_en=content_en,
-        )
-
     # Extract findings text from explanation
     findings_text: list[tuple[str, str, str, str]] = []  # (title_es, title_en, body_es, body_en)
     for f in explanation.findings:
@@ -294,6 +276,8 @@ async def generate_session_report(
         ("Calidad de decisión", "Decision quality"),
         ("Gaps de proceso", "Process gaps"),
     ]
+    # ── Secciones 2-4: generadas en paralelo ──────────────────────────────
+    section_inputs: list[tuple[str, str, str, str]] = []
     for idx, (title_es, title_en) in enumerate(section_titles):
         slot_findings = section_slots[idx]
         if slot_findings:
@@ -302,7 +286,33 @@ async def generate_session_report(
         else:
             body_es = "Sin hallazgos adicionales en este eje."
             body_en = "No additional findings on this axis."
-        sections[f"section_{idx + 2}"] = _finding_to_section(title_es, title_en, body_es, body_en)
+        section_inputs.append((title_es, title_en, body_es, body_en))
+
+    async def _build_section(
+        title_es: str, title_en: str, body_es: str, body_en: str
+    ) -> ReportSection:
+        content_es, content_en = await _generate_narrative(
+            section_key=title_es,
+            context_es=body_es,
+            context_en=body_en,
+            forbidden_words=_report_policy_fw,
+            emphasis_es=_report_policy_es,
+            emphasis_en=_report_policy_en,
+        )
+        return ReportSection(
+            title_es=title_es,
+            title_en=title_en,
+            content_es=content_es,
+            content_en=content_en,
+        )
+
+    import asyncio
+    section_results: list[ReportSection] = list(
+        await asyncio.gather(*[_build_section(*args) for args in section_inputs])
+    )
+
+    for idx, section in enumerate(section_results):
+        sections[f"section_{idx + 2}"] = section
 
     # Section 5: Development direction (always section_5, stable key)
     process_gaps_es = "; ".join(

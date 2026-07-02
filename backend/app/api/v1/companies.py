@@ -28,7 +28,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...config import settings
 from ...core.risk_tier import tier_from_diucp
 from ...db import get_db
-from .admin_auth import require_admin
+from .clerk_auth import require_org_admin
+from ...models.company import Company
 from ...models.session import BehavioralProfile, SessionStatus, SimulationSession
 from .schemas import OrgInsightsResponse
 
@@ -158,22 +159,27 @@ def _compute_primary_gap(sessions: list[SimulationSession]) -> tuple[str, str]:
 # Route
 # ---------------------------------------------------------------------------
 
-@router.get("/{company_id}/insights", response_model=OrgInsightsResponse, dependencies=[Depends(require_admin)])
+@router.get("/{company_id}/insights", response_model=OrgInsightsResponse)
 async def get_company_insights(
     company_id: str,
+    caller: Company = Depends(require_org_admin),
     db: AsyncSession = Depends(get_db),
 ) -> OrgInsightsResponse:
     """
     Return aggregated behavioral intelligence for a company's session cohort.
 
-    Requires company_id to be a valid UUID.
-    Returns cohort_valid=False if below minimum cohort size but still populates fields.
+    Requires Clerk JWT with org:admin role. The caller can only access
+    insights for their own company — IDOR prevention via company_id check.
     """
     # 1. Parse company_id
     try:
         company_uuid = uuid.UUID(company_id)
     except ValueError:
         raise HTTPException(status_code=422, detail=f"Invalid company_id: '{company_id}'")
+
+    # IDOR guard — the caller can only access their own company
+    if company_uuid != caller.id:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
     # 2. Load all scored/reported sessions for this company
     result = await db.execute(

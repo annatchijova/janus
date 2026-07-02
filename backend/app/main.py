@@ -2,8 +2,11 @@
 Janus API — FastAPI entry point.
 """
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +15,7 @@ from .core.diucp_config import DEFAULT_CONFIG
 from .core.schema_version import DIUCP_SPEC_VERSION
 from .db import engine, get_db
 from .models import Base  # imports all models so SQLAlchemy resolves relationships
+from .rate_limit import limiter
 
 
 @asynccontextmanager
@@ -33,16 +37,45 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"] if settings.env == "development" else [],
+    allow_origins=settings.allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+# ---------------------------------------------------------------------------
+# Security headers — applied to every response
+# ---------------------------------------------------------------------------
+
+_SECURITY_HEADERS: dict[str, str] = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-XSS-Protection": "0",  # disable legacy XSS filter; CSP is the correct control
+}
+# HSTS is only meaningful over HTTPS — skip in development
+if settings.env != "development":
+    _SECURITY_HEADERS["Strict-Transport-Security"] = (
+        "max-age=63072000; includeSubDomains; preload"
+    )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for header, value in _SECURITY_HEADERS.items():
+        response.headers[header] = value
+    return response
+
 from .api.v1 import bundle, cases, config, sessions, reports, replay, companies, users
 from .api.v1 import sim_auth, sim_sessions, surface
+from .api.v1 import assignments_api, sim_report, insights, webhooks, stripe_webhook, me
 app.include_router(cases.router, prefix="/api/v1")
 app.include_router(sessions.router, prefix="/api/v1")
 app.include_router(reports.router, prefix="/api/v1")
@@ -53,8 +86,14 @@ app.include_router(companies.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")
 # Simulation flow — privacy-preserving (cookie auth, no identity)
 app.include_router(sim_auth.router, prefix="/api/v1")
+app.include_router(sim_report.router, prefix="/api/v1")
 app.include_router(sim_sessions.router, prefix="/api/v1")
 app.include_router(surface.router, prefix="/api/v1")
+app.include_router(assignments_api.router, prefix="/api/v1")
+app.include_router(insights.router, prefix="/api/v1")
+app.include_router(webhooks.router, prefix="/api/v1")
+app.include_router(stripe_webhook.router, prefix="/api/v1")
+app.include_router(me.router, prefix="/api/v1")
 
 
 # ---------------------------------------------------------------------------
@@ -80,8 +119,6 @@ async def health() -> dict:
 # Used by Cloud Run startup/readiness check and operator dashboards.
 # Returns 503 if DB is unreachable.
 # ---------------------------------------------------------------------------
-
-from fastapi.responses import JSONResponse
 
 @app.get("/api/v1/status", tags=["ops"])
 async def status(db: AsyncSession = Depends(get_db)) -> JSONResponse:

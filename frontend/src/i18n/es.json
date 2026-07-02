@@ -1,12 +1,25 @@
 {
+  "welcome": {
+    "eyebrow": "Janus · Plataforma de entrenamiento",
+    "title": "Vas a ver algunos mensajes de trabajo",
+    "subtitle_1": "Leé cada uno con calma. No hay tiempo límite.",
+    "subtitle_2": "Usá los controles para indicar qué harías con cada mensaje.",
+    "start": "Comenzar"
+  },
   "simulation": {
     "title": "Simulación",
     "start": "Comenzar",
-    "submit_decision": "Enviar decisión",
-    "review_email": "Revisá el mensaje y tomá una decisión"
+    "submit_decision": "Procesando…",
+    "review_email": "Revisá el mensaje y tomá una decisión",
+    "ctx_label": "Antes de decidir, podés verificar",
+    "action_label": "¿Qué hacés con este email?"
   },
   "report": {
     "title": "Análisis Forense",
+    "eyebrow": "Janus · Análisis forense",
+    "heading": "Análisis de comportamiento",
+    "footer": "Las métricas agregadas se reportan por separado al administrador.",
+    "loading": "Cargando análisis…",
     "section_what_happened": "Qué pasó",
     "section_detected": "Qué detectó el sistema",
     "section_profile": "Perfil cognitivo de esta sesión",
@@ -21,6 +34,9 @@
     "MIMESIS_INSTITUCIONAL": "Mimesis institucional"
   },
   "errors": {
+    "load_case": "No se pudo cargar el caso.",
+    "submit": "No se pudo registrar la decisión.",
+    "load_report": "No se pudo cargar el análisis.",
     "cohort_too_small": "La cohorte mínima para reporte agregado es de {{min}} participantes."
   }
 }

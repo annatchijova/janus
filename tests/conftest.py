@@ -1,20 +1,39 @@
 """
 Shared pytest fixtures for the Janus test suite.
 
-Forensic/admin read endpoints are gated by require_admin (interim shared-secret
-guard, see backend/app/api/v1/admin_auth.py). The business-logic tests assert
-behavior, not authorization, so this autouse fixture neutralizes the guard for
-every test that goes through the app. The guard itself is covered directly in
-test_admin_auth.py.
+Forensic/admin endpoints are gated by require_admin (legacy shared-secret) or
+require_org_admin (Clerk JWT). The business-logic tests assert behavior, not
+authorization, so this autouse fixture neutralizes both guards for every test
+that goes through the app. The guards themselves are covered directly in
+test_admin_auth.py and test_clerk_auth.py.
 """
+import uuid
+from unittest.mock import MagicMock
+
 import pytest
 
 from backend.app.main import app
 from backend.app.api.v1.admin_auth import require_admin
+from backend.app.api.v1.clerk_auth import require_org_admin
+from backend.app.models.company import Company
+
+# Fixed company UUID used by the autouse fixture.
+# Tests that need a specific company UUID (e.g. IDOR checks) must override
+# require_org_admin in their own fixtures.
+AUTOUSE_COMPANY_UUID = uuid.UUID("00000000-0000-0000-0000-000000000001")
+
+
+def _mock_autouse_company() -> Company:
+    c = MagicMock(spec=Company)
+    c.id = AUTOUSE_COMPANY_UUID
+    c.is_active = True
+    return c
 
 
 @pytest.fixture(autouse=True)
 def _bypass_admin_auth():
     app.dependency_overrides[require_admin] = lambda: None
+    app.dependency_overrides[require_org_admin] = _mock_autouse_company
     yield
     app.dependency_overrides.pop(require_admin, None)
+    app.dependency_overrides.pop(require_org_admin, None)

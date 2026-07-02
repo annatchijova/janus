@@ -1,92 +1,114 @@
 /**
- * App — top-level state machine.
+ * App — máquina de estados de nivel superior.
  *
- * Phase transitions:
- *   simulation → (onComplete) → report
- *
- * URL parameters:
- *   ?case=<case_id>   — required
- *   ?user=<user_id>   — required (UUID of the participant)
- *   ?lang=es|en       — optional, default "es"
+ * URL params:
+ *   ?token=<uuid>                              — participante (via SimulationToken)
+ *   ?view=hr&assignment=<id>&key=<admin_key>   — HR dashboard
+ *   ?view=admin&key=<admin_key>                — gestión de assignments
+ *   ?case=<case_id>&user=<user_id>             — demo/admin directo
+ *   ?lang=es|en                                — opcional, default "es"
  */
 
 import { useState, useEffect } from "react";
 import { useI18n, setLocale } from "./i18n";
+import { JANUS_STYLES } from "./tokens";
+import WelcomeView from "./components/welcome/WelcomeView";
 import SimulationView from "./components/simulation/SimulationView";
 import ReportView from "./components/report/ReportView";
-
-type Phase = "simulation" | "report";
+import TokenFlow from "./components/token/TokenFlow";
+import AssignmentFlow from "./components/admin/AssignmentFlow";
+import HRDashboard from "./components/dashboard/HRDashboard";
 
 function readParams(): {
   caseId: string | null;
   userId: string | null;
   lang: "es" | "en";
+  token: string | null;
+  view: string | null;
+  assignmentId: string | null;
+  adminKey: string | null;
 } {
   const p = new URLSearchParams(window.location.search);
   const lang = p.get("lang");
   return {
-    caseId: p.get("case"),
-    userId: p.get("user"),
-    lang: lang === "en" ? "en" : "es",
+    caseId:       p.get("case"),
+    userId:       p.get("user"),
+    lang:         lang === "en" ? "en" : "es",
+    token:        p.get("token"),
+    view:         p.get("view"),
+    assignmentId: p.get("assignment"),
+    adminKey:     p.get("key"),
   };
 }
 
 export default function App() {
-  const { locale, t } = useI18n();
-  const [phase, setPhase] = useState<Phase>("simulation");
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const { locale } = useI18n();
+  const { caseId, userId, lang, token, view, assignmentId, adminKey } = readParams();
 
-  const { caseId, userId, lang } = readParams();
-
-  // Apply lang from URL once on mount.
   useEffect(() => {
     setLocale(lang);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!caseId || !userId) {
-    return (
-      <div style={{ padding: "2rem", fontFamily: "monospace" }}>
-        <p>
-          <strong>Janus — Simulador</strong>
-        </p>
-        <p>Parámetros requeridos en la URL:</p>
-        <pre>?case=&lt;case_id&gt;&amp;user=&lt;user_id&gt;</pre>
-        <p>Opcional: <code>&amp;lang=en</code></p>
-      </div>
-    );
-  }
-
-  function handleSimulationComplete(sid: string) {
-    setSessionId(sid);
-    setPhase("report");
-  }
+  const [phase, setPhase] = useState<"welcome" | "simulation" | "report">("welcome");
+  const [sessionId, setSessionId] = useState<string | null>(null);
 
   function handleLocaleToggle() {
     setLocale(locale === "es" ? "en" : "es");
   }
 
   return (
-    <div style={{ maxWidth: "800px", margin: "0 auto", padding: "1.5rem", fontFamily: "sans-serif" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-        <h1 style={{ margin: 0, fontSize: "1.25rem" }}>
-          Janus — {t(phase === "simulation" ? "simulation.title" : "report.title")}
-        </h1>
-        <button onClick={handleLocaleToggle} style={{ fontSize: "0.85rem", cursor: "pointer" }}>
+    <>
+      <style>{JANUS_STYLES}</style>
+
+      {/* Toggle de idioma — flotante */}
+      <div style={{ position: "fixed", top: "1rem", right: "1rem", zIndex: 100 }}>
+        <button className="janus-locale-btn" onClick={handleLocaleToggle}>
           {locale === "es" ? "EN" : "ES"}
         </button>
-      </header>
+      </div>
 
-      {phase === "simulation" && (
-        <SimulationView
-          caseId={caseId}
-          userId={userId}
-          onComplete={handleSimulationComplete}
-        />
+      {/* ── Participante: entrada por token ─────────────────────────────── */}
+      {token && <TokenFlow token={token} />}
+
+      {/* ── HR: dashboard de resultados ─────────────────────────────────── */}
+      {!token && view === "hr" && assignmentId && adminKey && (
+        <HRDashboard assignmentId={assignmentId} adminKey={adminKey} />
       )}
 
-      {phase === "report" && sessionId && (
-        <ReportView sessionId={sessionId} />
+      {/* ── Admin: gestión de assignments ────────────────────────────────── */}
+      {!token && view === "admin" && adminKey && (
+        <AssignmentFlow adminKey={adminKey} />
       )}
-    </div>
+
+      {/* ── Flujo de simulación (admin/demo) ─────────────────────────────── */}
+      {!token && !view && caseId && userId && (
+        <>
+          {phase === "welcome" && (
+            <WelcomeView onStart={() => setPhase("simulation")} />
+          )}
+          {phase === "simulation" && (
+            <SimulationView
+              caseId={caseId}
+              userId={userId}
+              onComplete={(sid) => { setSessionId(sid); setPhase("report"); }}
+            />
+          )}
+          {phase === "report" && sessionId && (
+            <ReportView sessionId={sessionId} caseId={caseId} />
+          )}
+        </>
+      )}
+
+      {/* ── Fallback: parámetros faltantes ─────────────────────────────────── */}
+      {!token && !view && (!caseId || !userId) && (
+        <div style={{ padding: "2rem", fontFamily: "var(--f-mono)", fontSize: "0.85rem", color: "#374151" }}>
+          <p style={{ fontWeight: 500, marginBottom: "0.75rem" }}>Janus</p>
+          <p>Participante: <code>?token=&lt;uuid&gt;</code></p>
+          <p>HR Dashboard: <code>?view=hr&amp;assignment=&lt;id&gt;&amp;key=&lt;admin_key&gt;</code></p>
+          <p>Admin: <code>?view=admin&amp;key=&lt;admin_key&gt;</code></p>
+          <p>Demo: <code>?case=&lt;case_id&gt;&amp;user=&lt;user_id&gt;</code></p>
+        </div>
+      )}
+    </>
   );
 }

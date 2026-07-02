@@ -40,8 +40,9 @@ from ...core.diucp_config import DEFAULT_CONFIG
 from ...core.explanation_trace import build_explanation_trace
 from ...core.scoring import EventRecord
 from ...core.state_machine import require_status
-from .admin_auth import require_admin
+from .clerk_auth import require_org_admin
 from ...db import get_db
+from ...models.company import Company
 from ...models.session import SessionStatus, SimulationSession, SessionEvent, BehavioralProfile
 from ...config import settings
 from .schemas import ConfigVerification, HashVerification, ReplayResponse
@@ -64,9 +65,10 @@ def get_cases() -> dict[str, JanusCase]:
 # Route
 # ---------------------------------------------------------------------------
 
-@router.post("/{session_id}/replay", response_model=ReplayResponse, dependencies=[Depends(require_admin)])
+@router.post("/{session_id}/replay", response_model=ReplayResponse)
 async def replay_session(
     session_id: str,
+    company: Company = Depends(require_org_admin),
     cases: dict[str, JanusCase] = Depends(get_cases),
     db: AsyncSession = Depends(get_db),
 ) -> ReplayResponse:
@@ -84,7 +86,9 @@ async def replay_session(
 
     # 2. Load session from DB
     result = await db.execute(
-        select(SimulationSession).where(SimulationSession.id == sid)
+        select(SimulationSession)
+        .where(SimulationSession.id == sid)
+        .where(SimulationSession.company_id == company.id)
     )
     session: SimulationSession | None = result.scalar_one_or_none()
     if session is None:

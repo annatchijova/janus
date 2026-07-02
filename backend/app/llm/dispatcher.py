@@ -1,34 +1,45 @@
 """
-LLM dispatcher — routes generate_narrative() calls to the configured backend.
+LLM dispatcher — versión async.
 
-Backend selection: JANUS_LLM_BACKEND env var (via settings).
-    "claude"  → Anthropic API
-    "ollama"  → local Ollama
-    anything else → FALLBACK (deterministic, always works)
+Cambios respecto al original:
+  - generate_narrative pasa de def a async def
+  - Gemini usa gemini_backend_async (nativo async, no bloquea event loop)
+  - Claude y Ollama usan asyncio.to_thread (run sync en thread pool)
+  - Fallback sigue siendo síncrono (instantáneo, sin I/O)
+
+La interfaz pública no cambia: misma firma, mismo contrato de degradación.
+__init__.py re-exporta generate_narrative sin cambios.
+
+Backend selection: JANUS_LLM_BACKEND env var.
+    "gemini"  → Google Gemini API (async nativo)
+    "claude"  → Anthropic API (sync en thread pool)
+    "ollama"  → local Ollama (sync en thread pool)
+    cualquier otro → FALLBACK determinista
 
 Degradation policy:
-    If the selected backend fails (connection error, API error, parse error),
-    the dispatcher catches the exception, logs a WARNING, and falls back to
-    the deterministic stub. The report endpoint never raises due to LLM failure.
-
-This is the ONLY place that reads settings.llm_backend.
-Backends (backends.py) are pure functions — no settings import.
+    Si el backend falla, retorna (context_es, context_en) sin modificar.
+    El endpoint de reporte nunca levanta excepción por fallo de LLM.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from ..config import settings
-from .backends import claude_backend, fallback_backend, ollama_backend
+from .backends import (
+    claude_backend,
+    fallback_backend,
+    gemini_backend_async,
+    ollama_backend,
+)
 from .prompt import REPORT_PROMPT_VERSION, build_prompt
 
 logger = logging.getLogger(__name__)
 
-# Re-export version so reports.py can reference it
 __all__ = ["generate_narrative", "REPORT_PROMPT_VERSION"]
 
 
-def generate_narrative(
+async def generate_narrative(
     section_key: str,
     context_es: str,
     context_en: str,
@@ -37,13 +48,13 @@ def generate_narrative(
     emphasis_en: str = "",
 ) -> tuple[str, str]:
     """
-    Generate a bilingual narrative for one report section.
+    Genera la narrativa bilingüe para una sección del reporte.
 
-    Returns (es_narrative, en_narrative).
-    On LLM failure, returns (context_es, context_en) unchanged.
-    Never raises — degradation is silent and logged.
+    Retorna (es_narrative, en_narrative).
+    En cualquier fallo de LLM, retorna (context_es, context_en) sin modificar.
+    Nunca levanta excepción — la degradación es silenciosa y logeada.
 
-    Called only from reports.py. Never touches scoring output.
+    Llamada desde reports.py. Nunca toca el output de scoring.
     """
     system_prompt, user_prompt = build_prompt(
         section_key, context_es, context_en,
@@ -54,31 +65,53 @@ def generate_narrative(
     backend = settings.llm_backend.lower()
 
     try:
-        if backend == "claude":
-            if not settings.anthropic_api_key:
+        # ── Gemini — async nativo ────────────────────────────────────────────
+        if backend == "gemini":
+            if not settings.gemini_api_key:
                 logger.warning(
-                    "LLM backend=claude but JANUS_ANTHROPIC_API_KEY is empty — using fallback"
+                    "LLM backend=gemini pero JANUS_GEMINI_API_KEY está vacío — usando fallback"
                 )
                 return fallback_backend(system_prompt, user_prompt, context_es, context_en)
 
-            model = getattr(settings, "anthropic_model", "claude-haiku-4-5-20251001")
-            return claude_backend(
+            model = getattr(settings, "gemini_model", "gemini-1.5-flash")
+            return await gemini_backend_async(
+                system_prompt,
+                user_prompt,
+                context_es,
+                context_en,
+                api_key=settings.gemini_api_key,
+                model=model,
+            )
+
+        # ── Claude — sync en thread pool ─────────────────────────────────────
+        elif backend == "claude":
+            if not settings.anthropic_api_key:
+                logger.warning(
+                    "LLM backend=claude pero JANUS_ANTHROPIC_API_KEY está vacío — usando fallback"
+                )
+                return fallback_backend(system_prompt, user_prompt, context_es, context_en)
+
+            claude_model = getattr(settings, "anthropic_model", "claude-haiku-4-5-20251001")
+            return await asyncio.to_thread(
+                claude_backend,
                 system_prompt,
                 user_prompt,
                 context_es,
                 context_en,
                 api_key=settings.anthropic_api_key,
-                model=model,
+                model=claude_model,
             )
 
+        # ── Ollama — sync en thread pool ─────────────────────────────────────
         elif backend == "ollama":
             if not settings.ollama_base_url:
                 logger.warning(
-                    "LLM backend=ollama but JANUS_OLLAMA_BASE_URL is empty — using fallback"
+                    "LLM backend=ollama pero JANUS_OLLAMA_BASE_URL está vacío — usando fallback"
                 )
                 return fallback_backend(system_prompt, user_prompt, context_es, context_en)
 
-            return ollama_backend(
+            return await asyncio.to_thread(
+                ollama_backend,
                 system_prompt,
                 user_prompt,
                 context_es,
@@ -87,16 +120,17 @@ def generate_narrative(
                 model=settings.ollama_model,
             )
 
+        # ── Fallback determinista ────────────────────────────────────────────
         else:
             if backend not in ("fallback", "stub", ""):
                 logger.info(
-                    "LLM backend '%s' not recognized — using deterministic fallback", backend
+                    "LLM backend '%s' no reconocido — usando fallback determinista", backend
                 )
             return fallback_backend(system_prompt, user_prompt, context_es, context_en)
 
     except Exception as exc:  # pylint: disable=broad-except
         logger.warning(
-            "LLM backend '%s' failed (%s: %s) — using deterministic fallback",
+            "LLM backend '%s' falló (%s: %s) — usando fallback determinista",
             backend,
             type(exc).__name__,
             exc,

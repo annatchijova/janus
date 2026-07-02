@@ -335,15 +335,6 @@ class TestListSessions:
         assert body["items"] == []
         assert body["has_next"] is False
 
-    def test_422_invalid_company_id(self):
-        """Invalid UUID company_id returns 422."""
-        mock_db = AsyncMock(spec=AsyncSession)
-        app.dependency_overrides[get_db] = lambda: mock_db
-        app.dependency_overrides[get_cases] = lambda: {}
-        client = TestClient(app)
-        resp = client.get("/api/v1/sessions?company_id=not-a-uuid")
-        assert resp.status_code == 422
-
     def test_422_invalid_status(self):
         """Invalid status string returns 422."""
         mock_db = AsyncMock(spec=AsyncSession)

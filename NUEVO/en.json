@@ -1,0 +1,42 @@
+{
+  "welcome": {
+    "eyebrow": "Janus · Security Training Platform",
+    "title": "You'll see some work messages",
+    "subtitle_1": "Read each one carefully. There's no time limit.",
+    "subtitle_2": "Use the controls to indicate what you would do with each message.",
+    "start": "Begin"
+  },
+  "simulation": {
+    "title": "Simulation",
+    "start": "Begin",
+    "submit_decision": "Processing…",
+    "review_email": "Review the message and make a decision",
+    "ctx_label": "Before deciding, you can verify",
+    "action_label": "What do you do with this email?"
+  },
+  "report": {
+    "title": "Forensic Analysis",
+    "eyebrow": "Janus · Forensic Analysis",
+    "heading": "Behavioral analysis",
+    "footer": "Aggregate metrics are reported separately to the administrator.",
+    "loading": "Loading analysis…",
+    "section_what_happened": "What happened",
+    "section_detected": "What the system detected",
+    "section_profile": "Cognitive profile for this session",
+    "section_why_works": "Why this vector works",
+    "section_next_time": "What you can do differently"
+  },
+  "vectors": {
+    "RECIPROCIDAD_DIFERIDA": "Deferred reciprocity",
+    "AUTORIDAD_FALSA": "False authority",
+    "URGENCIA_ARTIFICIAL": "Artificial urgency",
+    "FAMILIARIDAD_FABRICADA": "Fabricated familiarity",
+    "MIMESIS_INSTITUCIONAL": "Institutional mimicry"
+  },
+  "errors": {
+    "load_case": "Could not load the case.",
+    "submit": "Could not submit the decision.",
+    "load_report": "Could not load the analysis.",
+    "cohort_too_small": "Minimum cohort for aggregate report is {{min}} participants."
+  }
+}

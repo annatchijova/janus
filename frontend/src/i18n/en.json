@@ -1,12 +1,25 @@
 {
+  "welcome": {
+    "eyebrow": "Janus · Security Training Platform",
+    "title": "You'll see some work messages",
+    "subtitle_1": "Read each one carefully. There's no time limit.",
+    "subtitle_2": "Use the controls to indicate what you would do with each message.",
+    "start": "Begin"
+  },
   "simulation": {
     "title": "Simulation",
-    "start": "Start",
-    "submit_decision": "Submit decision",
-    "review_email": "Review the message and make a decision"
+    "start": "Begin",
+    "submit_decision": "Processing…",
+    "review_email": "Review the message and make a decision",
+    "ctx_label": "Before deciding, you can verify",
+    "action_label": "What do you do with this email?"
   },
   "report": {
     "title": "Forensic Analysis",
+    "eyebrow": "Janus · Forensic Analysis",
+    "heading": "Behavioral analysis",
+    "footer": "Aggregate metrics are reported separately to the administrator.",
+    "loading": "Loading analysis…",
     "section_what_happened": "What happened",
     "section_detected": "What the system detected",
     "section_profile": "Cognitive profile for this session",
@@ -21,6 +34,9 @@
     "MIMESIS_INSTITUCIONAL": "Institutional mimicry"
   },
   "errors": {
-    "cohort_too_small": "Minimum cohort size for aggregate report is {{min}} participants."
+    "load_case": "Could not load the case.",
+    "submit": "Could not submit the decision.",
+    "load_report": "Could not load the analysis.",
+    "cohort_too_small": "Minimum cohort for aggregate report is {{min}} participants."
   }
 }
