@@ -164,6 +164,9 @@ async def _narrate_sections(
             forbidden_words=ORG_FORBIDDEN_WORDS,
             emphasis_es=ORG_EMPHASIS_ES,
             emphasis_en=ORG_EMPHASIS_EN,
+            # Cohorte: comparar casos entre sí es legítimo; lo prohibido
+            # (comparar personas) no puede ocurrir — no hay datos individuales.
+            check_comparisons=False,
         )
         return ctx.key, ReportSection(
             title_es=ctx.title_es,

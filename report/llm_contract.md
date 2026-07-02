@@ -98,6 +98,13 @@ El LLM devuelve un string con exactamente estas secciones, en este orden:
 
 ## 4. Reglas duras (el auditor verifica estas antes de entregar el reporte)
 
+> **Implementado** en `backend/app/llm/audit.py` (`audit_narrative`), aplicado por
+> el dispatcher a cada sección y cada idioma. Reglas activas: palabras prohibidas
+> (match por límite de palabra, cubre conjugaciones), números no presentes en el
+> contexto determinista, comparaciones interpersonales (solo reportes individuales;
+> los de cohorte comparan casos legítimamente), longitud máxima y texto vacío.
+> Cualquier violación degrada esa sección/idioma al contexto determinista, logeado.
+
 El texto generado por el LLM pasa por `audit_report_output()` antes de llegar
 al usuario. Si falla cualquier regla, el reporte cae a la plantilla fija.
 
@@ -133,6 +140,12 @@ Si `cohort_size < 5`: no generar reporte de RRHH. Devolver error explícito:
 ---
 
 ## 6. Caché
+
+> **Implementado** en `backend/app/llm/dispatcher.py`: LRU en memoria (512 entradas)
+> por hash de (versión de prompt, backend, sección, contextos, forbidden_words,
+> emphasis). Mismo input estructurado → misma prosa sin re-llamar al LLM. Los
+> fallbacks no se cachean, para que el backend pueda recuperarse en el siguiente
+> request. Efímero por proceso, como especifica este contrato.
 
 El texto narrativo generado se cachea por `(case_id, decision_path, cognitive_profile_tags_hash)`.
 Si el mismo usuario repite el mismo caso con el mismo path, se sirve desde caché.
