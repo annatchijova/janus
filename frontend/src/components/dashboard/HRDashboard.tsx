@@ -18,6 +18,7 @@
 
 import { useState, useEffect } from "react";
 import OrgReportPanel from "./OrgReportPanel";
+import TrendPanel from "./TrendPanel";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -547,6 +548,9 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
             {data.case_insights.length > 0 && (
               <CaseTable cases={data.case_insights} />
             )}
+
+            {/* Evolución entre evaluaciones de la empresa */}
+            <TrendPanel adminKey={adminKey} currentAssignmentId={assignmentId} />
 
             {/* Informe narrativo (borrador LLM sobre métricas deterministas) */}
             <OrgReportPanel assignmentId={assignmentId} adminKey={adminKey} />

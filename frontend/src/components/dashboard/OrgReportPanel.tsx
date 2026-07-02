@@ -78,21 +78,41 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
       .filter((s): s is ReportSection => Boolean(s));
   }
 
-  async function copyReport(data: OrgReportData) {
-    const text = sections(data)
-      .map((s) =>
-        lang === "es"
-          ? `${s.title_es}\n\n${s.content_es}`
-          : `${s.title_en}\n\n${s.content_en}`,
-      )
-      .join("\n\n---\n\n");
-    const header =
+  function reportAsMarkdown(data: OrgReportData): string {
+    const title =
       lang === "es"
-        ? `INFORME ORGANIZACIONAL — ${data.assignment_name}\nGenerado: ${data.generated_at}\n${data.privacy_note}\n\n`
-        : `ORGANIZATIONAL REPORT — ${data.assignment_name}\nGenerated: ${data.generated_at}\n\n`;
-    await navigator.clipboard.writeText(header + text);
+        ? `# Informe organizacional — ${data.assignment_name}`
+        : `# Organizational report — ${data.assignment_name}`;
+    const meta =
+      lang === "es"
+        ? `> Generado: ${data.generated_at} · Narrado por: ${data.narrative_backend} · prompt v${data.report_prompt_version}\n>\n> ${data.privacy_note}`
+        : `> Generated: ${data.generated_at} · Narrated by: ${data.narrative_backend} · prompt v${data.report_prompt_version}`;
+    const body = sections(data)
+      .map((s, i) =>
+        lang === "es"
+          ? `## §${i + 1} ${s.title_es}\n\n${s.content_es}`
+          : `## §${i + 1} ${s.title_en}\n\n${s.content_en}`,
+      )
+      .join("\n\n");
+    return `${title}\n\n${meta}\n\n${body}\n`;
+  }
+
+  async function copyReport(data: OrgReportData) {
+    await navigator.clipboard.writeText(reportAsMarkdown(data));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  function downloadReport(data: OrgReportData) {
+    const blob = new Blob([reportAsMarkdown(data)], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `informe-${data.assignment_name.replace(/\s+/g, "-").toLowerCase()}-${lang}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -127,6 +147,9 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
             </button>
             <button onClick={() => copyReport(state.data)} style={btnSecondary}>
               {copied ? "Copiado ✓" : "Copiar informe"}
+            </button>
+            <button onClick={() => downloadReport(state.data)} style={btnSecondary}>
+              Descargar .md
             </button>
           </div>
         )}

@@ -27,7 +27,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,6 +46,7 @@ from ...llm import generate_narrative
 from ...llm.dispatcher import REPORT_PROMPT_VERSION
 from ...models.assignment import Assignment
 from ...models.company import Company
+from ...rate_limit import limiter
 from .assignment_metrics import collect_assignment_metrics
 from .clerk_auth import require_org_admin
 from .schemas import ReportSection
@@ -182,7 +183,9 @@ async def _narrate_sections(
 # ─── Endpoint ────────────────────────────────────────────────────────────────
 
 @router.get("/{assignment_id}/org-report", response_model=OrgReportResponse)
+@limiter.limit("10/minute")
 async def get_org_report(
+    request: Request,
     assignment_id: str,
     company: Company = Depends(require_org_admin),
     cases: dict[str, JanusCase] = Depends(get_cases),

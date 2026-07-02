@@ -1,81 +1,62 @@
 # Pendientes — Janus
 
-Estado al 2026-06-26. Auditoría de arquitectura previa al frontend ("ajustar arquitectura
-e inconsistencias antes de pasar a la web/visible").
+Estado al 2026-07-02. (Histórico de la auditoría del 2026-06-26 abajo, ya resuelto en su mayoría.)
 
 ---
 
-## 0. Listo para commitear (P1 — hecho y verificado, 527 tests passing)
+## Hecho desde la última auditoría (commits en main)
 
-Cambios en working tree, **sin commitear todavía**. Hacer UN commit con los tres:
-
-- **P1.5 — state machine evitada.** `sessions.py:408` y `sim_sessions.py:353` ya no
-  setean `status = SessionStatus.SCORED` directo; ahora pasan por
-  `apply_transition(session_record, SessionStatus.SCORED)`. SUBMITTED→SCORED es válido →
-  comportamiento idéntico, pero la mutación queda centralizada/validada.
-  Imports de `apply_transition` agregados en ambos archivos.
-- **P1.6 — `report_generated_at` nunca escrito.** `reports.py` ahora setea
-  `session.report_generated_at = datetime.now(timezone.utc)` dentro de la transición
-  SCORED→REPORTED (idempotente: solo en el primer reporte, no se pisa al regenerar).
-  Import de `datetime, timezone` agregado.
-- **P1.4 — pesos DIUCP duplicados.** Eliminados los defaults `0.35/0.30/0.20/0.15` del
-  dataclass `DiucpWeightSet` (`scoring.py:56-60`); ahora campos requeridos. `config.py`
-  (`JANUS_DIUCP_W_*`) queda como única fuente. `calibration_id` conserva su default.
-
-**Acción:** revisar `git diff`, correr `python -m pytest -q` (baseline 527) y commitear.
-
----
-
-## 1. Decisión pendiente — P1.7 SOBRE_REACCION
-
-**No es bug. Recomendación: no tocar el heurístico.**
-
-- El fallback heurístico (`scoring.py:452-469`) produce solo 5 de 6 perfiles;
-  SOBRE_REACCION nunca sale de ahí.
-- Motivo estructural: SOBRE_REACCION = sobrerreaccionar a un mensaje **legítimo**.
-  Detectarlo exige el ground truth de legitimidad del caso, que el fallback **no recibe**
-  (solo ve `verification_depth`, `action_safety`, `events`).
-- El perfil **sí es alcanzable por el camino primario** (`case_branches`, líneas 443-450):
-  un caso benigno define una rama con `behavioral_profile: SOBRE_REACCION`. El fallback
-  solo corre cuando faltan datos de rama.
-
-**Opciones para la noche:**
-- (a) Dejarlo como está (recomendado).
-- (b) Documentar en un comentario que el fallback es deliberadamente parcial
-  (no puede inferir legitimidad).
+- **Reporte organizacional narrado** — `GET /assignments/{id}/org-report`: métricas
+  extendidas de cohorte + 5 secciones narradas (Gemini), guardia de cohorte,
+  framing proceso-no-personas. Panel en HRDashboard con copia y descarga .md.
+- **Auditor post-LLM** (`llm/audit.py`, contrato §4) y **caché de narrativa**
+  (dispatcher, contrato §6). Contadores de observabilidad en `/health`.
+- **Hash chain tamper-evident**: `audit_events` (cadena por empresa) y
+  `event_audit_logs` (cadena por sesión). Verificación en `GET /audit/integrity`.
+  Migración `a9c1d3e5f7b2` con backfill.
+- **Gemini como backend por defecto** (`JANUS_LLM_BACKEND`); migración futura a
+  Claude = cambiar env var.
+- **CI en GitHub Actions** (pytest + tsc + vite build) y `pyproject` con
+  build-backend válido (`pip install -e ".[dev]"` funciona).
+- **Flujo demo arreglado**: la demo renderiza el resultado del scoring desde el
+  propio POST /sessions (DemoResultView); ReportView es presentación pura y el
+  flujo de participante ya no hace doble fetch al endpoint equivocado.
+- **Rate limits** en los endpoints con LLM (org-report, reports, sim_report).
+- **Tendencias**: `GET /insights/trends` + TrendPanel — evolución de tasas entre
+  assignments sucesivos de la empresa.
+- P1.4/P1.5/P1.6/P1.7 y los P2 de la tanda anterior (state machine, pesos DIUCP,
+  report_generated_at, wiring report-policy, tests directory-wide).
 
 ---
 
-## 2. Follow-up de infraestructura (P0, no bloqueante)
+## 1. Infraestructura (P0, no bloqueante) — DB dev sin alembic_version
 
-- **Dev DB `janus` sin tabla `alembic_version`.** El esquema dev se construyó a mano con
-  scripts standalone, no vía Alembic. Las migraciones ya están consolidadas en
-  `alembic/versions/` (split-brain resuelto, verificado end-to-end en DB throwaway).
-  **Acción:** rebuild limpio con `alembic upgrade head`, o `alembic stamp head` si se
-  quiere conservar los datos actuales. Decidir cuál.
+El esquema dev se construyó a mano; las migraciones ya están consolidadas.
+**Acción (elegir una):**
 
----
+```bash
+# a) conservar datos actuales: marcar la base como migrada hasta la revisión
+#    previa al hash chain y aplicar solo la nueva
+alembic stamp f1a3b5c9d02e
+alembic upgrade head          # aplica a9c1d3e5f7b2 (hash chain + backfill)
 
-## 3. P2 — diferido (calidad/arquitectura, no urgente)
+# b) rebuild limpio (descarta datos dev)
+alembic upgrade head
+```
 
-- **Uniformidad de `forbidden_words`** entre casos (revisar formato/convención consistente).
-- **Test directory-wide de casos**: cargar y validar todo el directorio de casos en un solo
-  test (hoy se prueban casos sueltos).
-- **Wiring de la capa report-policy**: conectar la política de reporte (capa 5) que hoy está
-  parcialmente desacoplada.
-
----
-
-## 4. Excluido explícitamente (decidido, NO hacer salvo cambio de criterio)
-
-- **#8 — dedup de los dos flujos de creación de sesión** (`sessions.py` create_session vs
-  `sim_sessions.py`, ~250 líneas duplicadas). Fuera de scope de esta tanda. Si se retoma,
-  evaluar costo/beneficio: son dos identidades distintas (user_id vs token anónimo) con
-  CHECK constraint XOR, no es copy-paste trivial.
+La migración del hash chain (`a9c1d3e5f7b2`) backfillea las cadenas para las
+filas existentes — el orden es created_at/id por cadena.
 
 ---
 
-## 5. Después de cerrar arquitectura — frontend ("web/visible")
+## 2. Diferido (P2 — calidad, no urgente)
 
-Recién acá arranca lo visible (la UI se dejó deliberadamente para el final). No detallado
-todavía; definir alcance cuando lo anterior esté cerrado.
+- **i18n del frontend**: HRDashboard y paneles nuevos están hardcodeados en ES
+  (el flujo de participante sí usa i18n). Los directorios `backend/app/i18n/es|en`
+  están vacíos.
+- **Dedup de flujos de creación de sesión** (`sessions.py` vs `sim_sessions.py`,
+  ~250 líneas) — **excluido explícitamente** en la tanda anterior; mantener la
+  decisión salvo cambio de criterio. Son dos identidades distintas (user_id vs
+  token) con CHECK constraint XOR.
+- **Export PDF** del informe organizacional (hoy: Markdown descargable).
+- **Telemetría producto** (posthog está en dependencias, sin eventos emitidos).

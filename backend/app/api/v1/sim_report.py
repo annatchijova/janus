@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,6 +36,7 @@ from ...core.schema_version import DIUCP_SPEC_VERSION
 from ...core.state_machine import apply_transition, require_status
 from ...db import get_db
 from ...llm import generate_narrative
+from ...rate_limit import limiter
 from ...llm.dispatcher import REPORT_PROMPT_VERSION
 from ...models.session import (
     BehavioralProfile, SessionStatus, SimulationSession, SessionEvent,
@@ -55,7 +56,9 @@ def get_cases() -> dict[str, JanusCase]:
 
 
 @router.get("/sessions/{session_id}/report", response_model=ReportResponse)
+@limiter.limit("20/minute")
 async def get_participant_report(
+    request: Request,
     session_id: str,
     token: SimulationToken = Depends(get_sim_token),
     cases: dict[str, JanusCase] = Depends(get_cases),

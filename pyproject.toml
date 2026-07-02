@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "janus"
@@ -61,6 +61,11 @@ dev = [
     "mypy",
     "types-babel",
 ]
+
+# El repo no distribuye un paquete: `backend.app` se importa desde la raíz
+# (pytest rootdir). `pip install -e .` instala solo dependencias + metadata.
+[tool.setuptools]
+packages = []
 
 [tool.ruff]
 line-length = 100

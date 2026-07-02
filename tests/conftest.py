@@ -37,3 +37,17 @@ def _bypass_admin_auth():
     yield
     app.dependency_overrides.pop(require_admin, None)
     app.dependency_overrides.pop(require_org_admin, None)
+
+
+@pytest.fixture(autouse=True)
+def _disable_rate_limit():
+    """
+    El TestClient comparte IP ("testclient") entre todos los tests, así que
+    los límites de producción harían flakear la suite. El limiter en sí se
+    cubre en tests dedicados si hace falta — acá se apaga globalmente.
+    """
+    from backend.app.rate_limit import limiter
+
+    limiter.enabled = False
+    yield
+    limiter.enabled = True

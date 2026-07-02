@@ -14,7 +14,8 @@ import { useI18n, setLocale } from "./i18n";
 import { JANUS_STYLES } from "./tokens";
 import WelcomeView from "./components/welcome/WelcomeView";
 import SimulationView from "./components/simulation/SimulationView";
-import ReportView from "./components/report/ReportView";
+import DemoResultView from "./components/report/DemoResultView";
+import type { SessionCreateResponse } from "./api/types";
 import TokenFlow from "./components/token/TokenFlow";
 import AssignmentFlow from "./components/admin/AssignmentFlow";
 import HRDashboard from "./components/dashboard/HRDashboard";
@@ -50,7 +51,7 @@ export default function App() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [phase, setPhase] = useState<"welcome" | "simulation" | "report">("welcome");
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [result, setResult] = useState<SessionCreateResponse | null>(null);
 
   function handleLocaleToggle() {
     setLocale(locale === "es" ? "en" : "es");
@@ -90,11 +91,11 @@ export default function App() {
             <SimulationView
               caseId={caseId}
               userId={userId}
-              onComplete={(sid) => { setSessionId(sid); setPhase("report"); }}
+              onComplete={(resp) => { setResult(resp); setPhase("report"); }}
             />
           )}
-          {phase === "report" && sessionId && (
-            <ReportView sessionId={sessionId} caseId={caseId} />
+          {phase === "report" && result && (
+            <DemoResultView result={result} />
           )}
         </>
       )}

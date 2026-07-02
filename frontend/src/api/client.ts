@@ -7,7 +7,6 @@
 
 import type {
   CaseResponse,
-  ReportResponse,
   SessionCreateRequest,
   SessionCreateResponse,
   PublicSessionV1,
@@ -90,10 +89,7 @@ export function getSession(sessionId: string): Promise<PublicSessionV1> {
 // ---------------------------------------------------------------------------
 // Reports
 // ---------------------------------------------------------------------------
-
-export function getReport(sessionId: string): Promise<ReportResponse> {
-  return _fetch<ReportResponse>(
-    "GET",
-    `/sessions/${encodeURIComponent(sessionId)}/report`,
-  );
-}
+// El reporte narrado se obtiene según el rol del caller:
+//   - Participante: GET /sim/sessions/{id}/report (cookie) — ver TokenFlow.
+//   - Admin: POST /sessions/{id}/report (Clerk org admin).
+// No hay helper genérico acá a propósito: cada flujo usa su auth.

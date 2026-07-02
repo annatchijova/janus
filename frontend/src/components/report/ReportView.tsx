@@ -1,5 +1,10 @@
 /**
- * ReportView — documento forense para el participante.
+ * ReportView — documento forense para el participante (presentación pura).
+ *
+ * Recibe el ReportResponse ya cargado por el caller — NO hace fetch.
+ * El caller decide el endpoint según su auth:
+ *   - TokenFlow → GET /sim/sessions/{id}/report (cookie del token)
+ *   - Herramientas admin → POST /sessions/{id}/report (Clerk org admin)
  *
  * Lo que ve el usuario:
  *   - Perfil conductual (badge con color semántico)
@@ -10,30 +15,16 @@
  *   - Scores DIUCP (van al dashboard de HR como métricas agregadas)
  *   - El veredicto binario ("acertaste / fallaste")
  *
- * Tipografía del reporte:
- *   - Header: fondo navy institucional (#1B3A6B)
- *   - Títulos de sección: DM Serif Display (autoridad forense)
- *   - Body: Inter (legibilidad)
- *   - Metadatos: IBM Plex Mono (precisión técnica)
- *
  * Ruta: src/components/report/ReportView.tsx
  */
 
-import { useState, useEffect } from "react";
 import { useI18n } from "../../i18n";
-import { getReport } from "../../api/client";
-import { ApiClientError } from "../../api/client";
 import type { ReportResponse, ReportSection } from "../../api/types";
 
 interface Props {
-  sessionId: string;
-  caseId: string;
+  data: ReportResponse;
+  caseId?: string;
 }
-
-type ReportState =
-  | { phase: "loading" }
-  | { phase: "ready";  data: ReportResponse }
-  | { phase: "error";  message: string };
 
 /* ── Estilos de perfil conductual ─────────────────────────────────────────── */
 
@@ -150,74 +141,9 @@ function Section({
 
 /* ── ReportView ───────────────────────────────────────────────────────────── */
 
-export default function ReportView({ sessionId, caseId }: Props) {
+export default function ReportView({ data, caseId }: Props) {
   const { locale, t } = useI18n();
-  const [state, setState] = useState<ReportState>({ phase: "loading" });
 
-  useEffect(() => {
-    let cancelled = false;
-
-    getReport(sessionId)
-      .then((data) => {
-        if (!cancelled) setState({ phase: "ready", data });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        const msg =
-          err instanceof ApiClientError
-            ? `${err.status}: ${err.detail}`
-            : t("errors.load_report");
-        setState({ phase: "error", message: msg });
-      });
-
-    return () => { cancelled = true; };
-  }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  /* ── Loading ─────────────────────────────────────────────────────────── */
-
-  if (state.phase === "loading") {
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          background: "var(--rpt-bg)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "var(--f-mono)",
-          fontSize: "0.8rem",
-          color: "#9CA3AF",
-        }}
-      >
-        {t("report.loading")}
-      </div>
-    );
-  }
-
-  /* ── Error ───────────────────────────────────────────────────────────── */
-
-  if (state.phase === "error") {
-    return (
-      <div
-        style={{
-          padding: "2rem",
-          color: "#B91C1C",
-          fontFamily: "var(--f-mono)",
-          fontSize: "0.85rem",
-          border: "1px solid #FECACA",
-          borderRadius: "4px",
-          margin: "2rem",
-          background: "#FEF2F2",
-        }}
-      >
-        {state.message}
-      </div>
-    );
-  }
-
-  /* ── Reporte ─────────────────────────────────────────────────────────── */
-
-  const { data } = state;
   const profile  = data.behavioral_profile;
   const sections = Object.keys(data.report)
     .sort()
@@ -251,7 +177,7 @@ export default function ReportView({ sessionId, caseId }: Props) {
               marginBottom: "0.75rem",
             }}
           >
-            {t("report.eyebrow")} · {caseId}
+            {t("report.eyebrow")}{caseId ? ` · ${caseId}` : ""}
           </div>
 
           {/* Título */}
@@ -302,7 +228,7 @@ export default function ReportView({ sessionId, caseId }: Props) {
             lineHeight: 1.9,
           }}
         >
-          {caseId} · {sessionId}<br />
+          {caseId ? `${caseId} · ` : ""}{data.session_id}<br />
           {data.system_notes.engine_version}<br />
           {t("report.footer")}
           {data.system_notes.silent_system_failure && (

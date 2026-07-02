@@ -75,7 +75,7 @@ async def add_security_headers(request: Request, call_next):
 
 from .api.v1 import bundle, cases, config, sessions, reports, replay, companies, users
 from .api.v1 import sim_auth, sim_sessions, surface
-from .api.v1 import assignments_api, sim_report, insights, org_report, webhooks, stripe_webhook, me, audit_api
+from .api.v1 import assignments_api, sim_report, insights, org_report, webhooks, stripe_webhook, me, audit_api, trends
 app.include_router(cases.router, prefix="/api/v1")
 app.include_router(sessions.router, prefix="/api/v1")
 app.include_router(reports.router, prefix="/api/v1")
@@ -93,6 +93,7 @@ app.include_router(assignments_api.router, prefix="/api/v1")
 app.include_router(insights.router, prefix="/api/v1")
 app.include_router(org_report.router, prefix="/api/v1")
 app.include_router(audit_api.router, prefix="/api/v1")
+app.include_router(trends.router, prefix="/api/v1")
 app.include_router(webhooks.router, prefix="/api/v1")
 app.include_router(stripe_webhook.router, prefix="/api/v1")
 app.include_router(me.router, prefix="/api/v1")
@@ -109,10 +110,16 @@ async def health() -> dict:
     Liveness probe. Returns 200 as long as the process is alive.
     Does NOT check DB — use /api/v1/status for readiness.
     """
+    from .llm.dispatcher import get_llm_stats
+
     return {
         "status": "ok",
         "engine_version": DIUCP_SPEC_VERSION,
         "config_hash": DEFAULT_CONFIG.config_hash,
+        "llm": {
+            "backend": settings.llm_backend,
+            **get_llm_stats(),
+        },
     }
 
 

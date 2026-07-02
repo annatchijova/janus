@@ -24,7 +24,7 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +39,7 @@ from ...core.schema_version import DIUCP_SPEC_VERSION
 from ...core.state_machine import apply_transition, require_status
 from .clerk_auth import require_org_admin
 from ...db import get_db
+from ...rate_limit import limiter
 from ...models.company import Company
 from ...llm import generate_narrative
 from ...llm.dispatcher import REPORT_PROMPT_VERSION
@@ -89,7 +90,9 @@ async def _generate_narrative(
 # ---------------------------------------------------------------------------
 
 @router.post("/{session_id}/report", response_model=ReportResponse)
+@limiter.limit("20/minute")
 async def generate_session_report(
+    request: Request,
     session_id: str,
     company: Company = Depends(require_org_admin),
     cases: dict[str, JanusCase] = Depends(get_cases),

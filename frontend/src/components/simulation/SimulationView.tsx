@@ -20,14 +20,14 @@ import { useState, useEffect, useRef } from "react";
 import { useI18n } from "../../i18n";
 import { getCase, createSession } from "../../api/client";
 import { ApiClientError } from "../../api/client";
-import type { CaseResponse, RawEventIn } from "../../api/types";
+import type { CaseResponse, RawEventIn, SessionCreateResponse } from "../../api/types";
 import SimulationEmail from "./SimulationEmail";
 import ButtonSet from "./ButtonSet";
 
 interface Props {
   caseId: string;
   userId: string;
-  onComplete: (sessionId: string) => void;
+  onComplete: (result: SessionCreateResponse) => void;
 }
 
 type SimState =
@@ -115,7 +115,7 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
         decision_path: decisionPath,
         events:        events.current,
       });
-      onComplete(resp.session_id);
+      onComplete(resp);
     } catch (err) {
       const msg =
         err instanceof ApiClientError

@@ -259,9 +259,8 @@ export default function TokenFlow({ token }: Props) {
   }
 
   if (phase.kind === "reporting" && phase.sessionId) {
-    // ReportView espera sessionId y usa GET /sessions/{id}/report (admin).
-    // Para token-flow, usamos el endpoint de participante.
-    // Pasamos un prop para que use el endpoint correcto.
+    // Carga desde el endpoint de participante (cookie) y renderiza el
+    // ReportView de presentación pura con los datos ya cargados.
     return (
       <ParticipantReportView
         sessionId={phase.sessionId}
@@ -416,10 +415,6 @@ function ParticipantReportView({
     return () => { cancelled = true; };
   }, [sessionId]);
 
-  // Reutilizar ReportView pasando los datos directamente
-  // (ReportView acepta sessionId y hace el fetch interno — pero acá ya tenemos los datos)
-  // Por simplicidad: renderizamos el reporte inline con el mismo diseño.
-
   if (state.phase === "loading") {
     return (
       <div style={{
@@ -450,15 +445,5 @@ function ParticipantReportView({
     );
   }
 
-  // Usar el ReportView real con los datos ya cargados.
-  // Como ReportView hace su propio fetch internamente, lo reusamos
-  // pasándole el sessionId. El endpoint que usa internamente es el admin.
-  // Para el token flow, el reporte ya fue cargado — lo pasamos a través
-  // de un context o lo renderizamos directamente.
-  //
-  // NOTA: En una refactorización limpia, ReportView debería aceptar
-  // un prop `data?: ReportResponse` para evitar el doble fetch.
-  // Para el MVP, el participante llama al endpoint correcto arriba
-  // y muestra el resultado aquí.
-  return <ReportView sessionId={sessionId} caseId="" />;
+  return <ReportView data={state.data} />;
 }

@@ -41,7 +41,28 @@ from .prompt import REPORT_PROMPT_VERSION, build_prompt
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["generate_narrative", "clear_narrative_cache", "REPORT_PROMPT_VERSION"]
+__all__ = [
+    "generate_narrative", "clear_narrative_cache",
+    "get_llm_stats", "REPORT_PROMPT_VERSION",
+]
+
+
+# ---------------------------------------------------------------------------
+# Observabilidad — contadores por proceso (efímeros, como el caché)
+# ---------------------------------------------------------------------------
+
+_stats: dict[str, int] = {
+    "narratives_generated": 0,   # prosa LLM entregada (pasó auditoría)
+    "cache_hits": 0,
+    "audit_rejections": 0,       # secciones/idiomas degradados por el auditor
+    "backend_errors": 0,         # excepciones del backend → fallback
+    "fallbacks_served": 0,       # respuestas que terminaron en contexto sin LLM
+}
+
+
+def get_llm_stats() -> dict[str, int]:
+    """Snapshot de contadores del pipeline de narrativa (por proceso)."""
+    return dict(_stats)
 
 
 # ---------------------------------------------------------------------------
@@ -182,6 +203,7 @@ async def generate_narrative(
     )
     cached = _cache_get(key)
     if cached is not None:
+        _stats["cache_hits"] += 1
         return cached
 
     system_prompt, user_prompt = build_prompt(
@@ -200,6 +222,8 @@ async def generate_narrative(
             "LLM backend '%s' falló (%s: %s) — usando fallback determinista",
             backend, type(exc).__name__, exc,
         )
+        _stats["backend_errors"] += 1
+        _stats["fallbacks_served"] += 1
         return context_es, context_en
 
     # Auditoría §4 — por idioma. Los números permitidos vienen de todo el
@@ -221,6 +245,7 @@ async def generate_narrative(
             "Auditoría de narrativa rechazó '%s' (%s): %s — usando contexto determinista",
             section_key, lang, ", ".join(result.violations),
         )
+        _stats["audit_rejections"] += 1
         return context
 
     final_es = _audited(raw_es, context_es, "es")
@@ -229,6 +254,9 @@ async def generate_narrative(
     # Cachear solo narrativa real: los fallbacks no se cachean para que el
     # backend pueda recuperarse en el próximo request.
     if (final_es, final_en) != (context_es, context_en):
+        _stats["narratives_generated"] += 1
         _cache_put(key, (final_es, final_en))
+    else:
+        _stats["fallbacks_served"] += 1
 
     return final_es, final_en
