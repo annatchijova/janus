@@ -44,4 +44,10 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"
 
 # Entrada
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --workers 2"]
+# --proxy-headers + --forwarded-allow-ips: en Cloud Run el contenedor vive
+# detrás del frontend de Google, que setea X-Forwarded-For con la IP real del
+# cliente (y es el único peer que alcanza el contenedor, así que confiar en "*"
+# es seguro acá). Sin esto, request.client.host es la IP del balanceador y el
+# rate limiter (get_remote_address, por IP) trata TODO el tráfico como un solo
+# cliente → los límites por-IP de los endpoints LLM se vuelven globales.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --workers 2 --proxy-headers --forwarded-allow-ips='*'"]

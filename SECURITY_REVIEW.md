@@ -1,0 +1,120 @@
+# Revisión de Seguridad — Janus
+
+**Fecha:** 2026-07-02
+**Alcance:** capa de autenticación, aislamiento multi-tenant, webhooks de
+facturación, capa LLM y determinismo del scoring del backend
+(`backend/app/`, ~15k líneas).
+**Método:** revisión de código endpoint por endpoint (subagente + verificación
+manual) + reproducción de cada bug antes de arreglarlo. Todo lo corregido tiene
+test de regresión.
+
+> **Conclusión:** el backend está bien construido. La capa de auth (Clerk RS256),
+> los webhooks (Stripe/svix con firma verificada), la capa LLM (fail-closed,
+> auditada, sin PII) y el determinismo del scoring (`Decimal`, `trace_hash` con
+> `sort_keys`) son sólidos. Se encontraron y corrigieron **4 bugs reales** (uno
+> de aislamiento multi-tenant de severidad ALTA) y **1 de configuración**;
+> quedan **2 ítems** que requieren decisión de producto/despliegue.
+
+---
+
+## Corregido
+
+### H1 · Aislamiento multi-tenant: `company_id` nunca se escribía (ALTO)
+**`sim_sessions.py`, `sessions.py`, migración `c8e5a3b1d9f4`**
+
+Los dos flujos de creación de `SimulationSession` nunca seteaban `company_id`,
+pero SEIS endpoints de admin filtran por `SimulationSession.company_id ==
+company.id` (GET /sessions, GET /sessions/{id}, reports, replay, bundle,
+companies, users). Con la columna siempre NULL, el aislamiento era **ilusorio**
+(atado a una columna desconectada del tenant real) y **funcionalmente roto**
+(fail-closed: los admins no veían ninguna sesión).
+
+**Fix:** el flujo token setea `company_id = assignment.company_id`; migración de
+backfill para filas existentes desde la relación real (token→assignment→company
+o user→company). `company_id` es el tenant, no identifica al participante — no
+viola la privacidad token-based (el CHECK constraint es token_id XOR user_id).
+Tests: `tests/test_session_tenant_isolation.py`.
+
+### H2 · Demo `POST /sessions` sin auth: fuga cross-user + idempotency replay (ALTO)
+**`sessions.py`, `schemas.py`**
+
+El endpoint del demo público NO tiene autenticación, pero confiaba en el
+`user_id` del body:
+- **Fuga cross-user**: un caller no autenticado pasaba el `user_id` de una
+  víctima registrada y recibía su `behavioral_consistency` derivada del historial.
+- **Envenenamiento**: la sesión se atribuía al `user_id` de la víctima,
+  corrompiendo su historial de consistencia futuro.
+- **Idempotency replay cross-tenant**: el lookup por `Idempotency-Key` era
+  global; reusar/adivinar un key ajeno devolvía el resultado completo de otra
+  sesión (diucp, profile, hashes).
+
+**Fix (opción demo-público, no rompe el frontend):** el endpoint ya no confía
+en el `user_id` del cliente — toda sesión creada acá es anónima (user_id/
+company_id NULL, sin consistencia por historial). El tráfico legítimo del demo
+usa UUIDs aleatorios (ya anónimos); solo se neutraliza la impersonación. El
+replay de `Idempotency-Key` se ata al `case_id` del request.
+Tests: `tests/test_session_tenant_isolation.py::TestDemoSessionIsAnonymous`,
+`::TestIdempotencyFingerprint`.
+
+### H3 · Audit de Stripe: `previous_seats` siempre 0
+**`stripe_webhook.py`**
+
+`_handle_subscription_deleted` leía `company.seats_purchased` para el audit
+DESPUÉS de ponerlo en 0 → `meta.previous_seats` era siempre 0, perdiendo cuántos
+asientos se cancelaban. **Fix:** capturar el valor antes de resetearlo.
+Tests: `tests/test_stripe_webhook.py`.
+
+### H4 · Docstring engañoso en `users.py` (riesgo latente de IDOR)
+El docstring decía "No company_id scoping" pero el código SÍ filtra por company
+(correcto). Un refactor que confiara en el docstring convertiría
+`GET /users/{id}/profile` en un IDOR de perfiles cross-empresa. **Fix:**
+docstring corregido para marcar el filtro como control de acceso obligatorio.
+
+### C1 · Rate limiting global detrás del load balancer (Cloud Run)
+**`backend/Dockerfile`**
+
+El rate limiter usa `get_remote_address` (por IP). El Dockerfile corría uvicorn
+sin `--proxy-headers`, así que detrás del frontend de Cloud Run
+`request.client.host` era la IP del balanceador → TODO el tráfico se trataba
+como un solo cliente y los límites por-IP de los endpoints LLM se volvían
+globales. **Fix:** `--proxy-headers --forwarded-allow-ips='*'` en el CMD de
+producción (seguro en Cloud Run: solo el frontend de Google alcanza el
+contenedor y setea X-Forwarded-For con la IP real).
+
+---
+
+## Verificado como sólido (sin cambios)
+
+- **Auth Clerk** (`clerk_auth.py`): JWT RS256 con firma verificada contra el
+  JWKS, `org_role == "org:admin"` y `is_active` chequeados; `require_super_admin`
+  usa `hmac.compare_digest` para la key legacy. (Nota menor: no valida `iss`,
+  pero la clave está pineada al JWKS de un único Clerk → redundante.)
+- **Webhooks**: Stripe (`stripe.Webhook.construct_event`) y Clerk (svix
+  `Webhook.verify`) verifican firma y son fail-closed si falta el secret.
+- **IDOR de sesiones**: replay/bundle/reports scopean por `company_id`;
+  sim_report valida ownership por `token_id`; audit_api usa el JOIN
+  token→assignment→company. Todos correctos.
+- **Endpoints de agregación** (insights/org_report/trends): verifican
+  `Assignment.company_id == company.id` antes de agregar; el helper
+  `collect_assignment_metrics` solo recibe assignments ya verificados.
+- **Capa LLM** (`llm/`): fail-closed al contexto determinista, auditoría post-LLM
+  (números inventados, palabras prohibidas, comparaciones), y el contexto es
+  **agregado de cohorte** — sin PII individual. Las sesiones son anónimas
+  (token-based), así que no fluyen nombres/emails/IDs al proveedor externo.
+- **Determinismo del scoring** (`scoring.py`, `decision_trace.py`): `Decimal`
+  en todo el pipeline (sin float), `trace_hash` sobre JSON canónico con
+  `sort_keys=True`. La reproducibilidad que sostiene el hash chain se mantiene.
+
+---
+
+## Pendiente — requiere decisión
+
+### P1 · Historial de usuario autenticado en `/sessions` (producto)
+H2 dejó el demo `POST /sessions` estrictamente anónimo. Si se quiere que
+usuarios autenticados construyan historial (para `behavioral_consistency`), debe
+exponerse por un endpoint CON auth Clerk que use la identidad del JWT — nunca un
+`user_id` del body en un endpoint sin auth. Decisión de producto pendiente.
+
+### P2 · Validación de `iss`/`azp` en el JWT de Clerk (hardening)
+Defensa en profundidad. Hoy redundante (clave pineada al JWKS), pero recomendable
+si en el futuro se aceptan tokens de más de un emisor.
