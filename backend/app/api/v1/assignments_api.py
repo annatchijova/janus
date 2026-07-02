@@ -161,7 +161,7 @@ async def create_assignment(
         recipient_emails=None,  # distribución manual
     )
     db.add(assignment)
-    audit(db, "assignment.created", actor_type="org_admin",
+    await audit(db, "assignment.created", actor_type="org_admin",
           actor_id=str(company.id),
           company_id=company.id,
           resource_type="assignment", resource_id=str(assignment.id),
@@ -328,7 +328,7 @@ async def generate_tokens(
         db.add(t)
         new_tokens.append(t)
 
-    audit(db, "tokens.generated", actor_type="org_admin",
+    await audit(db, "tokens.generated", actor_type="org_admin",
           actor_id=str(company.id),
           company_id=company.id,
           resource_type="assignment", resource_id=assignment_id,

@@ -75,3 +75,10 @@ class EventAuditLog(Base):
     recorded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+    # ── Hash chain (tamper-evident) ──────────────────────────────────────────
+    # Una cadena por sesión, ordenada por event_index (seq = event_index).
+    # Se escribe completa en la misma transacción que la sesión — un solo
+    # escritor por cadena, sin concurrencia. Ver core/audit.py.
+    prev_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    entry_hash: Mapped[str] = mapped_column(String(64), nullable=False)

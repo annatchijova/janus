@@ -99,7 +99,7 @@ async def _handle_organization_created(data: dict, db: AsyncSession) -> None:
         existing.name = name
         existing.slug = slug
         existing.is_active = True
-        audit(db, "company.updated", actor_type="webhook",
+        await audit(db, "company.updated", actor_type="webhook",
               company_id=existing.id,
               resource_type="company", resource_id=str(existing.id),
               meta={"name": name, "slug": slug, "reason": "replay"})
@@ -112,7 +112,7 @@ async def _handle_organization_created(data: dict, db: AsyncSession) -> None:
             is_active=True,
         )
         db.add(company)
-        audit(db, "company.provisioned", actor_type="webhook",
+        await audit(db, "company.provisioned", actor_type="webhook",
               company_id=company.id,
               resource_type="company", resource_id=str(company.id),
               meta={"name": name, "slug": slug, "clerk_org_id": clerk_org_id})
@@ -140,7 +140,7 @@ async def _handle_organization_updated(data: dict, db: AsyncSession) -> None:
     slug: str = data.get("slug", existing.slug) or existing.slug
     existing.name = name
     existing.slug = slug
-    audit(db, "company.updated", actor_type="webhook",
+    await audit(db, "company.updated", actor_type="webhook",
           company_id=existing.id,
           resource_type="company", resource_id=str(existing.id),
           meta={"name": name, "slug": slug})
@@ -178,7 +178,7 @@ async def _handle_membership_created(data: dict, db: AsyncSession) -> None:
         # Reactivate (e.g. user was removed and re-added)
         existing.is_active = True
         existing.company_id = company.id
-        audit(db, "user.reactivated", actor_type="webhook",
+        await audit(db, "user.reactivated", actor_type="webhook",
               company_id=company.id,
               resource_type="user", resource_id=str(existing.id),
               meta={"clerk_user_id": clerk_user_id})
@@ -190,7 +190,7 @@ async def _handle_membership_created(data: dict, db: AsyncSession) -> None:
             is_active=True,
         )
         db.add(user)
-        audit(db, "user.provisioned", actor_type="webhook",
+        await audit(db, "user.provisioned", actor_type="webhook",
               company_id=company.id,
               resource_type="user", resource_id=str(user.id),
               meta={"clerk_user_id": clerk_user_id})
@@ -220,7 +220,7 @@ async def _handle_membership_deleted(data: dict, db: AsyncSession) -> None:
         return  # Already gone or never provisioned
 
     user.is_active = False
-    audit(db, "user.deactivated", actor_type="webhook",
+    await audit(db, "user.deactivated", actor_type="webhook",
           company_id=user.company_id,
           resource_type="user", resource_id=str(user.id),
           meta={"clerk_user_id": clerk_user_id})

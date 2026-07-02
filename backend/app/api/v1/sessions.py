@@ -38,6 +38,7 @@ from ...core.context_graph import parse_context_graph, ContextGraphSchemaError, 
 from ...core.consistency import compute_behavioral_consistency, N_SESSIONS_WINDOW
 from ...core.decision_trace import DecisionTrace
 from ...core.diucp_config import DEFAULT_CONFIG
+from ...core.audit import chain_event_audit_hashes
 from ...core.event_processing import normalize_events, AuditEntry
 from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
@@ -394,7 +395,11 @@ async def create_session(
                     payload=event.payload,
                 ))
 
-            for entry in audit_entries:
+            # Hash chain por sesión: la cadena nace completa en esta transacción
+            chain_hashes = chain_event_audit_hashes(
+                session_id, audit_entries, context_snapshot_hash
+            )
+            for entry, (prev_hash, entry_hash) in zip(audit_entries, chain_hashes):
                 db.add(EventAuditLog(
                     session_id=session_id,
                     event_index=entry.event_index,
@@ -404,6 +409,8 @@ async def create_session(
                     payload_json=entry.payload,
                     offset_ms=entry.offset_ms,
                     context_snapshot_hash=context_snapshot_hash,
+                    prev_hash=prev_hash,
+                    entry_hash=entry_hash,
                 ))
 
             # All inserts succeeded — transition SUBMITTED → SCORED.

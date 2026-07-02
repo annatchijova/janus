@@ -311,6 +311,26 @@ Backend: `JANUS_LLM_BACKEND=gemini|claude|ollama`
 
 ---
 
+## Integridad — hash chain tamper-evident
+
+Tres niveles de integridad criptográfica, complementarios:
+
+| Nivel | Mecanismo | Qué prueba |
+|-------|-----------|------------|
+| Sesión | `trace_hash` (+ `config_hash`, `case_hash`) | Los inputs y scores de UNA sesión no cambiaron (replay verifica) |
+| Log forense de eventos | Hash chain por sesión en `event_audit_logs` (`prev_hash` → `entry_hash`, seq = `event_index`) | La secuencia de eventos crudos de la sesión está completa y sin alterar |
+| Log de auditoría | Hash chain por empresa en `audit_events` (`chain_key`, `seq`, `prev_hash`, `entry_hash`) | Ninguna acción administrativa fue modificada, borrada ni insertada |
+
+- Cada eslabón: `entry_hash = sha256(contenido canónico + seq + prev_hash)`;
+  el primero ancla en `GENESIS_HASH`. Implementación: `core/hash_chain.py`
+  (puro) + `core/audit.py` (append y verificación).
+- Concurrencia: advisory lock por cadena (Postgres) + `UNIQUE(chain_key, seq)`.
+- Verificación: `GET /api/v1/audit/integrity` (org admin) recorre la cadena
+  de la empresa y reporta el primer eslabón inválido y el motivo;
+  `?session_id=` verifica además la cadena de eventos de esa sesión.
+
+---
+
 ## Diferenciadores frente a herramientas existentes
 
 | Ellos | Janus |

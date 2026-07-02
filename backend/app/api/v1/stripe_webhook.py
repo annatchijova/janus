@@ -159,7 +159,7 @@ async def _handle_subscription_upsert(
         return
 
     company.seats_purchased = seats
-    audit(db, f"billing.{event_type}", actor_type="stripe",
+    await audit(db, f"billing.{event_type}", actor_type="stripe",
           actor_id=customer_id,
           company_id=company.id,
           resource_type="subscription", resource_id=subscription.get("id"),
@@ -190,7 +190,7 @@ async def _handle_subscription_deleted(
         return
 
     company.seats_purchased = 0
-    audit(db, "billing.subscription.deleted", actor_type="stripe",
+    await audit(db, "billing.subscription.deleted", actor_type="stripe",
           actor_id=customer_id,
           company_id=company.id,
           resource_type="subscription", resource_id=subscription.get("id"),
