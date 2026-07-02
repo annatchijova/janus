@@ -189,12 +189,15 @@ async def _handle_subscription_deleted(
         )
         return
 
+    # Capturar el valor ANTES de ponerlo en 0 — si no, el audit registra
+    # siempre previous_seats=0 y se pierde cuántos asientos se cancelaron.
+    previous_seats = company.seats_purchased
     company.seats_purchased = 0
     await audit(db, "billing.subscription.deleted", actor_type="stripe",
           actor_id=customer_id,
           company_id=company.id,
           resource_type="subscription", resource_id=subscription.get("id"),
-          meta={"previous_seats": company.seats_purchased})
+          meta={"previous_seats": previous_seats})
     await db.commit()
     logger.info("Subscription cancelled: company=%s seats_purchased set to 0", company.id)
 
