@@ -70,6 +70,31 @@ El docstring decía "No company_id scoping" pero el código SÍ filtra por compa
 `GET /users/{id}/profile` en un IDOR de perfiles cross-empresa. **Fix:**
 docstring corregido para marcar el filtro como control de acceso obligatorio.
 
+### H5 · Determinismo: replay no reproducía el `trace_hash` para eventos fuera de orden (ALTO)
+**`event_normalizer.py`**
+
+El path de creación (`event_processing.normalize_events`) ordena los eventos
+canónicos por `offset_ms` (sort estable) antes de scorear/hashear. El path de
+replay desde raw_events (`event_normalizer.normalize_batch`) NO ordenaba —
+preservaba el orden de entrada. Para cualquier sesión cuyos eventos raw no
+llegaron en orden cronológico, el replay producía una secuencia distinta →
+**distinto `trace_hash` y distinto score DIUCP** → el replay NO reproducía la
+sesión original, rompiendo la invariante de reproducibilidad forense que
+sostiene todo el hash chain (un caso re-scoreado no cuadraría con su sello).
+
+Los tests de replay existentes no lo cazaban porque usaban eventos ya
+ordenados. **Fix:** `normalize_batch` ordena por `offset_ms` con sort estable
+(empates preservan orden de entrada, igual que la creación). Test de regresión:
+`tests/test_replay.py::test_replay_desde_raw_ordena_por_offset_como_creacion`
+(verifica igualdad de `trace_hash` y `diucp` entre creación y replay con
+eventos fuera de orden).
+
+Nota relacionada (no bug hoy): `normalize_events` (creación) tiene un path de
+passthrough para strings de `EventType` canónicos y un path de "unknown→dropped"
+que `normalize_batch` (replay) no tiene — pero replay opera sobre `RawEvent`
+tipados, así que esos paths no se ejercitan en replay. Documentar si el formato
+de raw almacenado cambia.
+
 ### C1 · Rate limiting global detrás del load balancer (Cloud Run)
 **`backend/Dockerfile`**
 
