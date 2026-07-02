@@ -193,6 +193,60 @@ class TestBehavioralConsistency:
         d = Decimal(v)
         assert Decimal("0") <= d <= Decimal("1")
 
+    def test_window_matches_creation_path_with_null_diucp_rows(self):
+        """
+        Regresión: la ventana de consistency del perfil debe ser la MISMA que
+        la del path de creación — las últimas N sesiones CON diucp.
+
+        Bug histórico: el perfil cortaba las últimas N sesiones y recién
+        después descartaba las de diucp NULL (filas legacy COMPLETED). Con una
+        fila NULL reciente, la ventana quedaba de N-1 scores y además expulsaba
+        un score viejo que el path de creación SÍ incluye → el perfil mostraba
+        una consistency distinta de la que se inyecta en la próxima sesión.
+        """
+        from backend.app.core.consistency import compute_behavioral_consistency
+
+        # 12 sesiones ascendentes por fecha. La #2 es un outlier (0.10) que
+        # SOLO entra en la ventana correcta (últimas 10 CON diucp). La #11 es
+        # legacy con diucp NULL.
+        values = [
+            Decimal("0.5000"), Decimal("0.1000"),  # v1, v2 (outlier)
+            Decimal("0.7000"), Decimal("0.7100"), Decimal("0.7200"),
+            Decimal("0.7300"), Decimal("0.7400"), Decimal("0.7500"),
+            Decimal("0.7600"), Decimal("0.7700"),  # v3..v10
+            None,                                   # v11 legacy sin score
+            Decimal("0.8000"),                      # v12
+        ]
+        sessions = []
+        for i, v in enumerate(values):
+            s = _make_session(
+                diucp=v,
+                started_at=datetime(2026, 1, 1 + i, tzinfo=timezone.utc),
+            )
+            if v is None:
+                s.status = SessionStatus.COMPLETED
+            sessions.append(s)
+
+        # Ventana correcta (= path de creación): últimas 10 no-NULL, más
+        # reciente primero → [v12, v10, v9, ..., v2]. Incluye el outlier.
+        scored = [v for v in values if v is not None]
+        expected = compute_behavioral_consistency(list(reversed(scored[-10:])))
+        # Ventana del bug: últimas 10 sesiones, descartando la NULL → 9 scores
+        # sin el outlier.
+        buggy_window = [v for v in values[-10:] if v is not None]
+        buggy = compute_behavioral_consistency(list(reversed(buggy_window)))
+        assert expected != buggy, "el fixture debe distinguir ambas ventanas"
+
+        mock_db = _make_db_returning(sessions)
+        app.dependency_overrides[get_db] = lambda: mock_db
+        try:
+            client = TestClient(app)
+            resp = client.get(f"/api/v1/users/{USER_ID_STR}/profile")
+            assert resp.status_code == 200
+            assert resp.json()["behavioral_consistency"] == str(expected)
+        finally:
+            app.dependency_overrides.clear()
+
 
 # ---------------------------------------------------------------------------
 # risk_tier_distribution

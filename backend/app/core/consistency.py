@@ -100,17 +100,22 @@ def compute_behavioral_consistency(
     if len(scores) < 2:
         return None
 
-    n = Decimal(len(scores))
-    mean = sum(scores) / n
-
-    # Population variance (not sample variance — we use all available sessions)
-    variance = sum((s - mean) ** 2 for s in scores) / n
-
-    # Decimal.sqrt() with explicit precision — no float conversion anywhere.
+    # The ENTIRE computation runs under an explicit prec=28 context, not just
+    # sqrt(): mean, variance and the final division are all context-sensitive.
+    # Without this, a caller (or library) that mutates the global Decimal
+    # context would silently change the result — a determinism violation.
     with localcontext() as ctx:
         ctx.prec = 28
+
+        n = Decimal(len(scores))
+        mean = sum(scores) / n
+
+        # Population variance (not sample variance — we use all available sessions)
+        variance = sum((s - mean) ** 2 for s in scores) / n
+
+        # Decimal.sqrt() — no float conversion anywhere.
         std = variance.sqrt()
 
-    # Clamp to [0, 1] before quantizing
-    raw = Decimal("1") - min(Decimal("1"), std / reference_std)
-    return raw.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        # Clamp to [0, 1] before quantizing
+        raw = Decimal("1") - min(Decimal("1"), std / reference_std)
+        return raw.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)

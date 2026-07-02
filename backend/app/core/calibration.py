@@ -42,7 +42,7 @@ from .ground_truth import (
     JUDGMENT_EXPECTED_DIUCP_RANGE,
     ValidatedTrace,
 )
-from .scoring import DiucpResult, DiucpWeightSet, DEFAULT_WEIGHT_SET, score_session, EventRecord
+from .scoring import DiucpResult
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -219,11 +219,6 @@ def weight_sensitivity(
     results: Sequence[DiucpResult],
     *,
     delta: Decimal = Decimal("0.05"),
-    base_weight_set: DiucpWeightSet | None = None,
-    events_list: Sequence[Sequence[EventRecord]] | None = None,
-    contexts: Sequence[dict] | None = None,
-    decisions: Sequence[str] | None = None,
-    branches_list: Sequence[dict] | None = None,
 ) -> WeightSensitivity:
     """
     Compute the sensitivity of mean DIUCP to each weight.
@@ -231,12 +226,11 @@ def weight_sensitivity(
     This is pure mathematical analysis — requires no labeled ground truth.
     It tells you which weights matter most and should be calibrated first.
 
-    Two modes:
-    1. Simple approximation (results only): estimates sensitivity from DiucpResult
-       components. Fast but approximate (ignores weight redistribution when
-       behavioral_consistency is None).
-    2. Full re-score (all params provided): re-runs score_session() with perturbed
-       weights. Exact but slower.
+    Estimates sensitivity from DiucpResult components (fast approximation;
+    ignores weight redistribution when behavioral_consistency is None).
+    A full re-score mode (re-running score_session() with perturbed weights)
+    is future work — the previous signature accepted events/contexts/decisions
+    parameters for it but silently ignored them, which was misleading.
 
     For the approximation:
       ΔDIUCP ≈ Δw × component_value
@@ -246,16 +240,17 @@ def weight_sensitivity(
     Args:
         results: DiucpResult sequence to analyze.
         delta: Weight perturbation magnitude.
-        base_weight_set: Base weights (default: DEFAULT_WEIGHT_SET).
 
     Returns:
         WeightSensitivity with per-weight sensitivity coefficients.
+
+    Note: the first-order approximation is independent of the base weights
+    (ΔDIUCP/Δw = component value), so no base_weight_set parameter exists.
     """
     results_list = list(results)
     if not results_list:
         raise ValueError("weight_sensitivity requires at least one DiucpResult.")
 
-    base = base_weight_set or DEFAULT_WEIGHT_SET
     n = Decimal(len(results_list))
 
     # Approximate component values from existing DiucpResults

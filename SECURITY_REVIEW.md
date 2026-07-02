@@ -13,7 +13,9 @@ test de regresión.
 > auditada, sin PII) y el determinismo del scoring (`Decimal`, `trace_hash` con
 > `sort_keys`) son sólidos. Se encontraron y corrigieron **4 bugs reales** (uno
 > de aislamiento multi-tenant de severidad ALTA) y **1 de configuración**;
-> quedan **2 ítems** que requieren decisión de producto/despliegue.
+> una segunda pasada de determinismo sobre el core (consistency, context_graph,
+> noise_model, calibration) corrigió **4 hallazgos más (D1–D4)**. Quedan
+> **2 ítems** que requieren decisión de producto/despliegue.
 
 ---
 
@@ -94,6 +96,51 @@ passthrough para strings de `EventType` canónicos y un path de "unknown→dropp
 que `normalize_batch` (replay) no tiene — pero replay opera sobre `RawEvent`
 tipados, así que esos paths no se ejercitan en replay. Documentar si el formato
 de raw almacenado cambia.
+
+### D1 · Ventana de consistency no determinista bajo empates de `started_at`
+**`sessions.py`, `sim_sessions.py`, `users.py`, `me.py`**
+
+Las cuatro queries de la ventana de `behavioral_consistency` ordenaban solo por
+`started_at`, sin desempate. Dos sesiones con el mismo timestamp (import batch,
+resolución gruesa del reloj) hacían no determinista tanto la membresía en el
+borde del `LIMIT 10` como el orden dentro de la ventana → la misma historia
+podía producir consistencies distintas entre lecturas. **Fix:** `id` como clave
+secundaria de orden en los cuatro sitios (determinista, sin significado
+semántico).
+
+### D2 · El perfil calculaba la ventana de consistency distinto que la creación
+**`users.py`, `me.py`**
+
+El path de creación (`sim_sessions.py`) toma las últimas N sesiones **con
+diucp** (filtro `IS NOT NULL` en SQL antes del `LIMIT`). Los endpoints de
+perfil cortaban las últimas N sesiones y recién después descartaban las de
+`diucp` NULL (posibles en filas legacy `COMPLETED`). Con una fila NULL
+reciente: ventana de N-1 scores que además expulsa un score viejo que la
+creación SÍ incluye → el perfil mostraba una consistency **distinta de la que
+se inyecta en la próxima sesión del participante**, contradiciendo su propio
+contrato documentado. **Fix:** ambos endpoints filtran primero las sesiones
+scoreadas y toman las últimas N de esa lista. Test:
+`tests/test_api_users.py::TestBehavioralConsistency::test_window_matches_creation_path_with_null_diucp_rows`.
+
+### D3 · `compute_behavioral_consistency` dependía del contexto Decimal global
+**`consistency.py`**
+
+Solo `sqrt()` corría bajo `localcontext(prec=28)`; mean, varianza y la división
+final usaban el contexto ambiente. Cualquier código (o librería) que mutara
+`getcontext()` cambiaba silenciosamente el resultado para los mismos scores —
+violación de determinismo. **Fix:** toda la computación corre bajo el contexto
+explícito prec=28. Test:
+`tests/test_consistency.py::test_immune_to_global_decimal_context_mutation`.
+
+### D4 · `weight_sensitivity` aceptaba e ignoraba parámetros del modo "full re-score"
+**`calibration.py`** (tooling offline, no está en el path sellado)
+
+La firma aceptaba `events_list`/`contexts`/`decisions`/`branches_list` para un
+modo "full re-score" documentado pero jamás implementado — los parámetros se
+ignoraban en silencio. También `base_weight_set` se asignaba y nunca se usaba
+(la aproximación de primer orden es independiente de los pesos base). **Fix:**
+parámetros muertos retirados; el docstring declara el re-score como trabajo
+futuro en lugar de prometerlo.
 
 ### C1 · Rate limiting global detrás del load balancer (Cloud Run)
 **`backend/Dockerfile`**

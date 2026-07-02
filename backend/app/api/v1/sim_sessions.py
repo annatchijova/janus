@@ -225,7 +225,9 @@ async def create_sim_session(
             ]),
             SimulationSession.diucp.is_not(None),
         )
-        .order_by(SimulationSession.started_at.desc())
+        # id como desempate: ver nota en sessions.py — la ventana de consistency
+        # debe ser determinista también bajo empates de started_at.
+        .order_by(SimulationSession.started_at.desc(), SimulationSession.id.desc())
         .limit(N_SESSIONS_WINDOW)
     )
     prior_scores = [

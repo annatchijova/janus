@@ -142,7 +142,7 @@ async def get_user_profile(
                 SessionStatus.COMPLETED,
             ]),
         )
-        .order_by(SimulationSession.started_at.asc())
+        .order_by(SimulationSession.started_at.asc(), SimulationSession.id.asc())
     )
     all_sessions: list[SimulationSession] = all_result.scalars().all()
 
@@ -157,10 +157,16 @@ async def get_user_profile(
     # 3. Trend window — last N_SESSIONS_WINDOW sessions (chronological: oldest first)
     trend_sessions = all_sessions[-N_SESSIONS_WINDOW:]
 
-    # 4. Behavioral consistency — same formula and window as POST /sessions
+    # 4. Behavioral consistency — same formula and window as session creation.
+    #    La ventana son las últimas N sesiones CON diucp (el path de creación
+    #    filtra diucp IS NOT NULL en SQL antes del LIMIT). Cortar las últimas N
+    #    sesiones y recién después descartar diucp NULL (filas legacy COMPLETED)
+    #    produciría una ventana más chica → una consistency distinta de la que
+    #    se inyecta en la próxima sesión del participante.
+    scored_sessions = [s for s in all_sessions if s.diucp is not None]
     prior_scores = [
-        Decimal(str(s.diucp)) for s in reversed(all_sessions[-N_SESSIONS_WINDOW:])
-        if s.diucp is not None
+        Decimal(str(s.diucp))
+        for s in reversed(scored_sessions[-N_SESSIONS_WINDOW:])
     ]
     raw_consistency = compute_behavioral_consistency(
         prior_scores,

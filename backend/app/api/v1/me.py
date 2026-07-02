@@ -112,7 +112,7 @@ async def get_my_profile(
                 SessionStatus.COMPLETED,
             ]),
         )
-        .order_by(SimulationSession.started_at.asc())
+        .order_by(SimulationSession.started_at.asc(), SimulationSession.id.asc())
     )
     all_sessions: list[SimulationSession] = all_result.scalars().all()
 
@@ -124,9 +124,12 @@ async def get_my_profile(
 
     trend_sessions = all_sessions[-N_SESSIONS_WINDOW:]
 
+    # Misma ventana que el path de creación: últimas N sesiones CON diucp
+    # (ver nota en users.py — cortar antes de filtrar NULL divergiría).
+    scored_sessions = [s for s in all_sessions if s.diucp is not None]
     prior_scores = [
-        Decimal(str(s.diucp)) for s in reversed(all_sessions[-N_SESSIONS_WINDOW:])
-        if s.diucp is not None
+        Decimal(str(s.diucp))
+        for s in reversed(scored_sessions[-N_SESSIONS_WINDOW:])
     ]
     raw_consistency = compute_behavioral_consistency(
         prior_scores,

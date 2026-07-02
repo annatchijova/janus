@@ -305,7 +305,10 @@ async def create_session(
                 ]),
                 SimulationSession.diucp.is_not(None),
             )
-            .order_by(SimulationSession.started_at.desc())
+            # id como desempate: dos sesiones con el mismo started_at no deben
+            # hacer la ventana (membresía en el borde del LIMIT + orden) no
+            # determinista — behavioral_consistency debe ser reproducible.
+            .order_by(SimulationSession.started_at.desc(), SimulationSession.id.desc())
             .limit(N_SESSIONS_WINDOW)
         )
         prior_scores = [
