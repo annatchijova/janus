@@ -50,7 +50,6 @@ from .clerk_auth import require_org_admin
 from ...models.company import Company
 from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import DecisionPath, SessionStatus, SimulationSession, SessionEvent, EventType
-from ...models.user import User
 from .schemas import (
     DiucpAxes, NoiseMetrics, RawEventIn,
     SessionCreateRequest, SessionCreateResponse,
@@ -193,7 +192,11 @@ async def create_session(
             )
         )
         existing = existing_result.scalar_one_or_none()
-        if existing is not None:
+        # SEGURIDAD (Hallazgo 2): solo se replica si el request coincide con la
+        # sesión almacenada (mismo case_id). Sin este binding, un caller que
+        # reutilice/adivine un Idempotency-Key ajeno recibiría el resultado de
+        # OTRA sesión. Si no coincide, se ignora el replay y se procesa fresco.
+        if existing is not None and existing.case_id == request.case_id:
             # Replay original response — no re-scoring.
             # Reconstruct noise metrics from audit logs (not fabricated zeros).
             replay_noise = await _noise_from_audit_logs(db, existing.id)
@@ -274,26 +277,20 @@ async def create_session(
     # 7. Build case_branches in scoring format
     case_branches = case.to_scoring_branches()
 
-    # 8. Derive behavioral_consistency from DB history (Fase 4-A.3).
-    #    Query the user's most recent N scored sessions and compute consistency
-    #    from their DIUCP spread. Returns None for anonymous sessions (user_id=None)
-    #    or users with fewer than 2 prior sessions (no variance to measure).
+    # 8. SEGURIDAD (revisión multi-tenant, Hallazgo 2): este endpoint NO tiene
+    #    autenticación (flujo demo público). Por eso NO se puede confiar en el
+    #    user_id del body para enlazar la sesión a un usuario registrado ni para
+    #    leer su historial: un caller no autenticado podría pasar el user_id de
+    #    una víctima registrada y (a) filtrar su behavioral_consistency derivada
+    #    del historial, y (b) envenenar su historial atribuyéndole esta sesión.
+    #    El tráfico legítimo del demo usa UUIDs aleatorios (no registrados), que
+    #    ya resultaban anónimos; solo se neutraliza el caso de impersonación.
+    #    → Toda sesión creada acá es ANÓNIMA (sin user_id, sin company_id, sin
+    #    consistencia por historial). El historial de usuario autenticado, si se
+    #    quiere, debe ir por un endpoint con auth (Clerk) que use la identidad
+    #    del JWT, no un id del body.
     user_uuid: uuid.UUID | None = None
     user_company_id: uuid.UUID | None = None
-    if request.user_id and _is_uuid(request.user_id):
-        candidate = uuid.UUID(request.user_id)
-        # Only set user_uuid if the user actually exists in the DB (FK constraint).
-        # Unregistered UUIDs produce anonymous sessions (user_id=None) while still
-        # allowing the consistency query to run (it will return 0 rows).
-        exists = await db.execute(
-            select(User.id, User.company_id).where(User.id == candidate).limit(1)
-        )
-        row = exists.first()
-        if row is not None:
-            user_uuid = candidate
-            # Tenant tag para aislamiento — la empresa del usuario. None para
-            # sesiones anónimas (no aparecen en los endpoints de admin, correcto).
-            user_company_id = row.company_id
 
     prior_consistency: Decimal | None = None
     if user_uuid is not None:
@@ -507,14 +504,6 @@ async def create_session(
         invalid_event_count=invalid_event_count,
         noise_metrics=noise_response,
     )
-
-
-def _is_uuid(value: str) -> bool:
-    try:
-        uuid.UUID(value)
-        return True
-    except ValueError:
-        return False
 
 
 # ---------------------------------------------------------------------------

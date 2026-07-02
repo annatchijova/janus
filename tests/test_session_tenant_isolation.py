@@ -86,8 +86,16 @@ def _client_factory():
     app.dependency_overrides.clear()
 
 
-class TestUserFlowCompanyId:
-    def test_company_id_propagated_from_user(self, _client_factory):
+class TestDemoSessionIsAnonymous:
+    """
+    POST /api/v1/sessions es el demo público SIN auth (Hallazgo 2): NO puede
+    confiar en el user_id del body. Toda sesión creada acá es anónima —
+    incluso si el user_id apunta a un usuario registrado (impersonación).
+    """
+
+    def test_registered_user_id_still_anonymous(self, _client_factory):
+        # Aunque la query de usuario devolvería un registrado, NO se enlaza:
+        # el endpoint no autenticado no debe confiar en el user_id del cliente.
         make, created = _client_factory
         client = make(COMPANY_ID)
         resp = client.post("/api/v1/sessions", json={
@@ -97,32 +105,70 @@ class TestUserFlowCompanyId:
         assert resp.status_code == 201, resp.text
         session = _added_session(created["db"])
         assert session is not None
-        assert session.company_id == COMPANY_ID
-        assert session.user_id == USER_ID
+        assert session.user_id is None          # sin enlace a usuario
+        assert session.company_id is None        # sin tenant → no leak, no poison
 
-    def test_anonymous_session_has_null_company_id(self, _client_factory):
-        # user_id no registrado (la query de usuario no matchea) → anónima.
+    def test_unregistered_user_id_anonymous(self, _client_factory):
         make, created = _client_factory
+        client = make(None)
+        resp = client.post("/api/v1/sessions", json={
+            "case_id": "JAN-TEST", "user_id": str(uuid.uuid4()),
+            "decision_path": "A", "events": [],
+        })
+        assert resp.status_code == 201, resp.text
+        session = _added_session(created["db"])
+        assert session is not None
+        assert session.company_id is None
+        assert session.user_id is None
+
+
+class TestIdempotencyFingerprint:
+    """
+    Hallazgo 2: el replay por Idempotency-Key se ata al case_id del request.
+    Un key reusado con OTRO case_id no debe devolver la sesión ajena.
+    """
+
+    def test_mismatched_case_id_does_not_replay(self):
+        from decimal import Decimal
+        from backend.app.models.session import BehavioralProfile
+
+        # Sesión almacenada bajo el key, pero de OTRO caso.
+        existing = MagicMock()
+        existing.id = uuid.UUID("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+        existing.case_id = "OTHER-CASE-999"
+        existing.diucp = Decimal("0.3")
+        existing.behavioral_profile = BehavioralProfile.COMPROMETIDO
+
         db = AsyncMock()
         db.add = MagicMock(); db.commit = AsyncMock(); db.flush = AsyncMock()
         nested = AsyncMock()
         nested.__aenter__ = AsyncMock(return_value=None)
         nested.__aexit__ = AsyncMock(return_value=False)
         db.begin_nested = MagicMock(return_value=nested)
-        empty = MagicMock()
-        empty.first.return_value = None
-        empty.scalars.return_value.all.return_value = []
-        empty.scalar_one_or_none.return_value = None
-        db.execute = AsyncMock(return_value=empty)
+
+        async def _execute(stmt, *a, **k):
+            result = MagicMock()
+            if "idempotency_key" in str(stmt).lower():
+                result.scalar_one_or_none.return_value = existing
+            else:
+                result.scalar_one_or_none.return_value = None
+                result.scalars.return_value.all.return_value = []
+                result.first.return_value = None
+            return result
+
+        db.execute = AsyncMock(side_effect=_execute)
         app.dependency_overrides[get_cases] = lambda: FIXTURE_REGISTRY
         app.dependency_overrides[get_db] = lambda: db
-
-        resp = client = TestClient(app).post("/api/v1/sessions", json={
-            "case_id": "JAN-TEST", "user_id": str(uuid.uuid4()),
-            "decision_path": "A", "events": [],
-        })
-        assert resp.status_code == 201, resp.text
-        session = _added_session(db)
-        assert session is not None
-        assert session.company_id is None      # anónima → sin tenant
-        assert session.user_id is None
+        try:
+            resp = TestClient(app).post(
+                "/api/v1/sessions",
+                json={"case_id": "JAN-TEST", "user_id": str(uuid.uuid4()),
+                      "decision_path": "A", "events": []},
+                headers={"Idempotency-Key": "reused-key"},
+            )
+            assert resp.status_code == 201, resp.text
+            # NO devolvió la sesión ajena — procesó fresco (nuevo session_id).
+            assert resp.json()["session_id"] != str(existing.id)
+            assert resp.json()["case_id"] == "JAN-TEST"
+        finally:
+            app.dependency_overrides.clear()

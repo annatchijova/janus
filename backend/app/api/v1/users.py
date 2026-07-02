@@ -29,8 +29,11 @@ DESIGN DECISIONS
 - 404 if the user_id has no scored sessions. This avoids leaking user existence
   for users who have only submitted sessions that didn't reach SCORED status.
 - user_id must be a valid UUID. Non-UUID user_ids are 422.
-- No company_id scoping here — user analytics is user-scoped, not org-scoped.
-  Cross-company access control is an auth concern, not an API schema concern.
+- AISLAMIENTO MULTI-TENANT (obligatorio): la query filtra por
+  `SimulationSession.company_id == company.id` (require_org_admin). Sin ese
+  filtro, un org_admin podría leer el perfil conductual de un user_id de OTRA
+  empresa (IDOR). NO eliminar el filtro de company_id — es control de acceso,
+  no solo un detalle de schema.
 """
 from __future__ import annotations
 
