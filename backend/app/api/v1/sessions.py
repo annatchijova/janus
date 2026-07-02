@@ -279,16 +279,21 @@ async def create_session(
     #    from their DIUCP spread. Returns None for anonymous sessions (user_id=None)
     #    or users with fewer than 2 prior sessions (no variance to measure).
     user_uuid: uuid.UUID | None = None
+    user_company_id: uuid.UUID | None = None
     if request.user_id and _is_uuid(request.user_id):
         candidate = uuid.UUID(request.user_id)
         # Only set user_uuid if the user actually exists in the DB (FK constraint).
         # Unregistered UUIDs produce anonymous sessions (user_id=None) while still
         # allowing the consistency query to run (it will return 0 rows).
         exists = await db.execute(
-            select(User.id).where(User.id == candidate).limit(1)
+            select(User.id, User.company_id).where(User.id == candidate).limit(1)
         )
-        if exists.scalar_one_or_none() is not None:
+        row = exists.first()
+        if row is not None:
             user_uuid = candidate
+            # Tenant tag para aislamiento — la empresa del usuario. None para
+            # sesiones anónimas (no aparecen en los endpoints de admin, correcto).
+            user_company_id = row.company_id
 
     prior_consistency: Decimal | None = None
     if user_uuid is not None:
@@ -357,6 +362,7 @@ async def create_session(
     session_record = SimulationSession(
         id=session_id,
         user_id=user_uuid,
+        company_id=user_company_id,  # tenant tag para aislamiento (None si anónima)
         case_id=case.case_id,
         case_hash=case.sha256,
         status=SessionStatus.SUBMITTED,

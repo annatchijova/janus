@@ -274,6 +274,12 @@ async def create_sim_session(
         id=session_id,
         token_id=token.token,       # anonymous token identity
         user_id=None,               # privacy: no user linkage
+        # Tenant tag para aislamiento multi-tenant. company_id NO identifica al
+        # participante (es la empresa, no la persona) — no viola la privacidad
+        # token-based. Sin esto, los endpoints de admin que filtran por
+        # company_id (GET /sessions, reports, replay, bundle) aíslan contra una
+        # columna siempre-NULL: control ilusorio y funcionalmente roto.
+        company_id=assignment.company_id,
         case_id=case.case_id,
         case_hash=case.sha256,
         status=SessionStatus.SUBMITTED,
