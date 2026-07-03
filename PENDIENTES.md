@@ -124,29 +124,28 @@ JANUS_DB_POOL_RECYCLE=1800
 
 ---
 
-## 2. Decisiones de producto pendientes (P1/P2 de SECURITY_REVIEW.md)
+## 2. Decisiones de producto — RESUELTAS (2026-07)
 
-- **P1 · Historial de usuario autenticado**: el demo `POST /sessions` quedó
-  estrictamente anónimo (fix H2). Si se quiere que usuarios autenticados
-  construyan historial para `behavioral_consistency`, hace falta un endpoint
-  CON auth Clerk que use la identidad del JWT — nunca un `user_id` del body en
-  un endpoint sin auth. Decidir si el producto lo necesita.
-- **P2 · Validación de `iss`/`azp` en el JWT de Clerk**: defensa en profundidad,
-  hoy redundante (clave pineada al JWKS de un único Clerk). Recomendable solo
-  si en el futuro se aceptan tokens de más de un emisor.
+- **P1 · Historial autenticado**: ✅ implementado — `POST /api/v1/me/sessions`
+  (identidad del JWT, jamás del body; ver SECURITY_REVIEW.md).
+- **P2 · `iss`/`azp`**: ✅ implementado opt-in
+  (`JANUS_CLERK_ISSUER`/`JANUS_CLERK_AUTHORIZED_PARTIES`).
+- **PDF**: ✅ server-side WeasyPrint — `GET /assignments/{id}/org-report.pdf?lang=es|en`
+  (Dockerfile con libpango; sin la lib → 501, no rompe el boot).
+- **Telemetría**: ✅ PostHog server-side sin PII (`backend/app/telemetry.py`,
+  no-op sin `JANUS_POSTHOG_KEY`; distinct_id = tenant, nunca persona; sin
+  autocapture de frontend por el pilar de anonimato).
+- **i18n**: decisión ES + EN. Backend: las secciones narrativas ya son
+  bilingües y el PDF acepta `?lang`. Frontend: dashboard extraído a
+  `useI18n()` (esta rama).
 
 ---
 
-## 3. Diferido (P2 — calidad, no urgente) — sin cambios
+## 3. Diferido (P2 — calidad, no urgente)
 
-- **i18n del frontend**: HRDashboard y paneles nuevos están hardcodeados en ES
-  (el flujo de participante sí usa i18n). Los directorios `backend/app/i18n/es|en`
-  siguen vacíos (solo `__init__.py`).
-- **Dedup de flujos de creación de sesión** (`sessions.py` vs `sim_sessions.py`,
-  ~250 líneas) — **excluido explícitamente** en la tanda anterior; mantener la
-  decisión salvo cambio de criterio. Son dos identidades distintas (user_id vs
-  token) con CHECK constraint XOR. Nota: la lógica compartida nueva ya se
-  extrajo a `event_processing.py`; el dedup restante es el cuerpo del endpoint.
-- **Export PDF** del informe organizacional (hoy: Markdown descargable).
-- **Telemetría producto** (posthog está en config/dependencias, sin eventos
-  emitidos).
+- **Dedup de flujos de creación de sesión** (`sessions.py` vs `sim_sessions.py`
+  vs `me_sessions.py`) — **excluido explícitamente**; mantener la decisión
+  salvo cambio de criterio. Son identidades distintas (user_id vs token) con
+  CHECK constraint XOR. La lógica compartida ya vive en `event_processing.py`.
+- **i18n backend de reportes individuales** (sim_report): el org-report ya es
+  bilingüe; el reporte individual narrado sigue ES-only.

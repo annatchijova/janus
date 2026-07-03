@@ -59,6 +59,12 @@ PRIVACY_NOTE_ES = (
     "Este reporte contiene exclusivamente métricas agregadas de cohorte. "
     "No identifica participantes y no debe usarse para evaluar desempeño individual."
 )
+PRIVACY_NOTE_EN = (
+    "This report contains cohort-level aggregate metrics only. "
+    "It does not identify participants and must not be used to evaluate "
+    "individual performance."
+)
+PRIVACY_NOTE = {"es": PRIVACY_NOTE_ES, "en": PRIVACY_NOTE_EN}
 
 
 # ─── Schemas ─────────────────────────────────────────────────────────────────
@@ -332,6 +338,9 @@ async def get_org_report_pdf(
     501 si WeasyPrint no está instalado en la imagen (ver Dockerfile).
     """
     report = await _build_org_report(assignment_id, company, cases, db)
+    # La nota de privacidad del PDF sigue el idioma pedido (el JSON queda en
+    # ES por compatibilidad; las secciones narrativas ya son bilingües).
+    report = report.model_copy(update={"privacy_note": PRIVACY_NOTE[lang]})
     try:
         pdf_bytes = render_org_report_pdf(report, lang=lang)
     except PdfRenderUnavailable as exc:

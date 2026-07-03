@@ -221,12 +221,18 @@ mitiga tokens legítimos de Clerk emitidos para otra aplicación). Vacíos por
 default: cero cambio de comportamiento hasta que se configuren.
 Tests: `tests/test_clerk_auth_hardening.py`.
 
+### P1 · Historial de usuario autenticado — IMPLEMENTADO
+Decisión de producto (2026-07): sí. `POST /api/v1/me/sessions`
+(`me_sessions.py`): la identidad sale EXCLUSIVAMENTE del JWT de Clerk
+(`require_clerk_user`) — un `user_id` en el body se ignora (la clase de bug
+H2). `token_id=NULL`, `company_id` del usuario (CHECK `token_xor_user`),
+consistency con la misma ventana/desempate que el resto del sistema (D1/D2),
+`Idempotency-Key` con binding `case_id`+`user_id` (un key ajeno no replica la
+sesión de otro usuario). Repetir un caso está permitido: el re-test
+longitudinal es el objetivo. Tests: `tests/test_me_sessions.py`.
+
 ---
 
 ## Pendiente — requiere decisión
 
-### P1 · Historial de usuario autenticado en `/sessions` (producto)
-H2 dejó el demo `POST /sessions` estrictamente anónimo. Si se quiere que
-usuarios autenticados construyan historial (para `behavioral_consistency`), debe
-exponerse por un endpoint CON auth Clerk que use la identidad del JWT — nunca un
-`user_id` del body en un endpoint sin auth. Decisión de producto pendiente.
+(vacío — P1 y P2 resueltos en 2026-07)

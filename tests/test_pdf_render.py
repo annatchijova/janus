@@ -53,6 +53,12 @@ def _fake_report(**overrides) -> SimpleNamespace:
     )
     for k, v in overrides.items():
         setattr(r, k, v)
+    # El endpoint usa model_copy (Pydantic) para la privacy_note por idioma;
+    # el fake lo emula sobre SimpleNamespace.
+    r.model_copy = lambda update=None: SimpleNamespace(
+        **{**{k: v for k, v in r.__dict__.items() if k != "model_copy"},
+           **(update or {})}
+    )
     return r
 
 
