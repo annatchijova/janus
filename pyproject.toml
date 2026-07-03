@@ -44,6 +44,9 @@ dependencies = [
     # Telemetry
     "posthog>=3.5.0",
 
+    # PDF export (org report) — requiere libpango en el sistema (ver Dockerfile)
+    "weasyprint>=60.0",
+
     # i18n
     "babel>=2.15.0",
 

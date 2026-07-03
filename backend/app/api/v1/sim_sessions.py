@@ -40,6 +40,7 @@ from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
 from ...core.state_machine import apply_transition
 from ...db import get_db
+from ...telemetry import track
 from ...models.assignment import Assignment
 from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import (
@@ -405,6 +406,11 @@ async def create_sim_session(
 
     # Savepoint succeeded — commit the outer transaction.
     await db.commit()
+
+    # Telemetría de negocio sin PII (company = tenant, nunca la persona).
+    track("session.scored", company_id=assignment.company_id, properties={
+        "flow": "token", "case_id": case.case_id, "is_complete": is_complete,
+    })
 
     return SimSessionResponse(
         status="ok",

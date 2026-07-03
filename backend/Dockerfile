@@ -18,6 +18,13 @@ RUN pip install --no-cache-dir --upgrade pip \
 # ─── Stage 2: runtime ───────────────────────────────────────────────────────
 FROM python:3.12-slim AS runtime
 
+# Librerías de sistema para WeasyPrint (export PDF del org report).
+# Sin ellas el endpoint /org-report.pdf responde 501 en vez de romper el boot.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libffi8 fonts-dejavu-core \
+ && rm -rf /var/lib/apt/lists/*
+
 # Usuario no-root (requerido por Cloud Run best practices)
 RUN useradd --create-home --shell /bin/bash janus
 USER janus
