@@ -12,6 +12,7 @@
  */
 
 import { useState } from "react";
+import { useI18n } from "../../i18n";
 
 interface TrendPoint {
   assignment_id: string;
@@ -57,6 +58,7 @@ function delta(curr: string, prev: string | null, lowerIsBetter: boolean): strin
 }
 
 export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
+  const { t } = useI18n();
   const [state, setState] = useState<PanelState>({ phase: "idle" });
 
   async function load() {
@@ -87,7 +89,7 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
         textTransform: "uppercase",
         marginBottom: "0.75rem",
       }}>
-        Evolución entre evaluaciones
+        {t("dashboard.trend.title")}
       </div>
 
       {state.phase === "idle" && (
@@ -101,7 +103,7 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
           fontFamily: "var(--f-ui)",
           cursor: "pointer",
         }}>
-          Ver tendencia
+          {t("dashboard.trend.load")}
         </button>
       )}
 
@@ -119,8 +121,7 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
 
       {state.phase === "ready" && state.data.points.length < 2 && (
         <div style={{ fontSize: "0.85rem", color: "#6B7280", lineHeight: 1.6 }}>
-          Se necesitan al menos dos evaluaciones para ver una tendencia.
-          Hay {state.data.points.length} hasta ahora.
+          {t("dashboard.trend.need_two", { count: String(state.data.points.length) })}
         </div>
       )}
 
@@ -134,7 +135,14 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
           }}>
             <thead>
               <tr style={{ borderBottom: "2px solid #E5E7EB", textAlign: "left" }}>
-                {["Evaluación", "Sesiones", "Caída", "Sobre-reacción", "Silencio", "DIUCP"].map((h) => (
+                {[
+                  t("dashboard.trend.col_assignment"),
+                  t("dashboard.trend.col_sessions"),
+                  t("dashboard.trend.col_fall"),
+                  t("dashboard.trend.col_over_reaction"),
+                  t("dashboard.trend.col_silence"),
+                  t("dashboard.trend.col_diucp"),
+                ].map((h) => (
                   <th key={h} style={{
                     padding: "0.5rem 0.75rem",
                     color: "#6B7280",
@@ -187,7 +195,7 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
                         color: "#9CA3AF",
                         fontSize: "0.75rem",
                       }}>
-                        cohorte insuficiente
+                        {t("dashboard.trend.cohort_insufficient")}
                       </td>
                     )}
                   </tr>
@@ -201,7 +209,7 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
             fontFamily: "var(--f-mono)",
             color: "#9CA3AF",
           }}>
-            ↓ mejora · ↑ empeora · para DIUCP la flecha se invierte (más alto = mejor)
+            {t("dashboard.trend.legend")}
           </div>
         </div>
       )}

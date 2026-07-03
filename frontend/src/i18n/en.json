@@ -33,6 +33,66 @@
     "FAMILIARIDAD_FABRICADA": "Fabricated familiarity",
     "MIMESIS_INSTITUCIONAL": "Institutional mimicry"
   },
+  "dashboard": {
+    "hr": {
+      "eyebrow": "Janus · Organizational Security Dashboard",
+      "metric_invitations": "Invitations",
+      "metric_completed": "Completed",
+      "metric_completed_sub": "{{pct}}% of total",
+      "metric_avg_diucp": "Average DIUCP",
+      "metric_avg_diucp_sub": "0 = full compromise, 1 = maximum integrity",
+      "metric_avg_verification": "Avg. verification",
+      "metric_avg_verification_sub": "0–4 scale",
+      "cohort_guard": "At least {{min}} sessions are required to display aggregate metrics. There are currently {{current}}.",
+      "silence_gap_title": "Silence gap",
+      "silence_gap_strong": "{{count}} participants made the right decision but did not report the incident.",
+      "silence_gap_body": "This gap leaves the security team with no visibility into active attacks. No existing training tool measures this gap.",
+      "profile_distribution": "Behavioral profile distribution",
+      "tier_distribution": "Risk tier distribution (DIUCP)",
+      "footer_privacy": "Aggregate data — no individual identification.",
+      "footer_cohort": "Minimum cohort: {{min}} sessions · Janus Engine v1.0"
+    },
+    "profiles": {
+      "VERIFICA": "Verifier",
+      "CORRECTO_SILENCIOSO": "Silent correct",
+      "COMPROMETIDO": "Compromised",
+      "SOBRE_REACCION": "Over-reaction"
+    },
+    "caseTable": {
+      "title": "Breakdown by case",
+      "col_case": "Case",
+      "col_participants": "Participants",
+      "col_avg_diucp": "Avg. DIUCP",
+      "col_fall_rate": "Fall rate",
+      "col_silence_gap": "Silence gap"
+    },
+    "orgReport": {
+      "title": "Organizational narrative report",
+      "copy": "Copy report",
+      "copied": "Copied ✓",
+      "download": "Download .md",
+      "idle_description": "Generates a narrated draft of the aggregate metrics (summary, process patterns, silence gap, effective vectors, and recommendations). The text is intended for human review and editing before it is shared. It contains no individual data.",
+      "generate": "Generate report",
+      "generating": "Generating narrative…",
+      "retry": "Retry",
+      "cohort_guard": "The narrative report requires at least {{min}} scored sessions (privacy guard).",
+      "draft_banner": "Automatically generated draft — review and edit the text before sharing it.",
+      "narrated_by": "Narrated by"
+    },
+    "trend": {
+      "title": "Evolution across assessments",
+      "load": "View trend",
+      "need_two": "At least two assessments are required to see a trend. There are {{count}} so far.",
+      "col_assignment": "Assessment",
+      "col_sessions": "Sessions",
+      "col_fall": "Fall",
+      "col_over_reaction": "Over-reaction",
+      "col_silence": "Silence",
+      "col_diucp": "DIUCP",
+      "cohort_insufficient": "insufficient cohort",
+      "legend": "↓ improving · ↑ worsening · for DIUCP the arrow is inverted (higher = better)"
+    }
+  },
   "errors": {
     "load_case": "Could not load the case.",
     "submit": "Could not submit the decision.",

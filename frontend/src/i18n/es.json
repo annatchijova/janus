@@ -33,6 +33,66 @@
     "FAMILIARIDAD_FABRICADA": "Familiaridad fabricada",
     "MIMESIS_INSTITUCIONAL": "Mimesis institucional"
   },
+  "dashboard": {
+    "hr": {
+      "eyebrow": "Janus · Dashboard de seguridad organizacional",
+      "metric_invitations": "Invitaciones",
+      "metric_completed": "Completaron",
+      "metric_completed_sub": "{{pct}}% del total",
+      "metric_avg_diucp": "DIUCP promedio",
+      "metric_avg_diucp_sub": "0 = compromiso total, 1 = máxima integridad",
+      "metric_avg_verification": "Verificación prom.",
+      "metric_avg_verification_sub": "escala 0–4",
+      "cohort_guard": "Se necesitan al menos {{min}} sesiones para mostrar métricas agregadas. Actualmente hay {{current}}.",
+      "silence_gap_title": "Brecha de silencio",
+      "silence_gap_strong": "{{count}} participantes tomaron la decisión correcta pero no reportaron el incidente.",
+      "silence_gap_body": "Esta brecha deja al equipo de seguridad sin visibilidad de ataques activos. Ninguna herramienta de entrenamiento existente mide este gap.",
+      "profile_distribution": "Distribución de perfiles conductuales",
+      "tier_distribution": "Distribución de risk tier (DIUCP)",
+      "footer_privacy": "Datos agregados — sin identificación individual.",
+      "footer_cohort": "Cohort mínimo: {{min}} sesiones · Motor Janus v1.0"
+    },
+    "profiles": {
+      "VERIFICA": "Verificador",
+      "CORRECTO_SILENCIOSO": "Correcto silencioso",
+      "COMPROMETIDO": "Comprometido",
+      "SOBRE_REACCION": "Sobre-reacción"
+    },
+    "caseTable": {
+      "title": "Desglose por caso",
+      "col_case": "Caso",
+      "col_participants": "Participantes",
+      "col_avg_diucp": "DIUCP prom.",
+      "col_fall_rate": "Tasa de caída",
+      "col_silence_gap": "Brecha de silencio"
+    },
+    "orgReport": {
+      "title": "Informe narrativo organizacional",
+      "copy": "Copiar informe",
+      "copied": "Copiado ✓",
+      "download": "Descargar .md",
+      "idle_description": "Genera un borrador narrado de las métricas agregadas (resumen, patrones de proceso, brecha de silencio, vectores efectivos y recomendaciones). El texto está pensado para revisión y edición humana antes de compartirse. No contiene datos individuales.",
+      "generate": "Generar informe",
+      "generating": "Generando narrativa…",
+      "retry": "Reintentar",
+      "cohort_guard": "El informe narrativo requiere al menos {{min}} sesiones evaluadas (guardia de privacidad).",
+      "draft_banner": "Borrador generado automáticamente — revisá y corregí el texto antes de compartirlo.",
+      "narrated_by": "Narrado por"
+    },
+    "trend": {
+      "title": "Evolución entre evaluaciones",
+      "load": "Ver tendencia",
+      "need_two": "Se necesitan al menos dos evaluaciones para ver una tendencia. Hay {{count}} hasta ahora.",
+      "col_assignment": "Evaluación",
+      "col_sessions": "Sesiones",
+      "col_fall": "Caída",
+      "col_over_reaction": "Sobre-reacción",
+      "col_silence": "Silencio",
+      "col_diucp": "DIUCP",
+      "cohort_insufficient": "cohorte insuficiente",
+      "legend": "↓ mejora · ↑ empeora · para DIUCP la flecha se invierte (más alto = mejor)"
+    }
+  },
   "errors": {
     "load_case": "No se pudo cargar el caso.",
     "submit": "No se pudo registrar la decisión.",

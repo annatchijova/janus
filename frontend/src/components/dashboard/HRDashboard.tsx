@@ -19,6 +19,7 @@
 import { useState, useEffect } from "react";
 import OrgReportPanel from "./OrgReportPanel";
 import TrendPanel from "./TrendPanel";
+import { useI18n } from "../../i18n";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -59,12 +60,12 @@ const PROFILE_COLOR: Record<string, string> = {
   SOBRE_REACCION:      "#92400E",
 };
 
-const PROFILE_LABEL: Record<string, string> = {
-  VERIFICA:            "Verificador",
-  CORRECTO_SILENCIOSO: "Correcto silencioso",
-  COMPROMETIDO:        "Comprometido",
-  SOBRE_REACCION:      "Sobre-reacción",
-};
+const PROFILE_KEYS = [
+  "VERIFICA",
+  "CORRECTO_SILENCIOSO",
+  "COMPROMETIDO",
+  "SOBRE_REACCION",
+] as const;
 
 const TIER_COLOR: Record<string, string> = {
   RESILIENT:         "#166534",
@@ -228,6 +229,8 @@ function DistributionBar({
 }
 
 function CaseTable({ cases }: { cases: CaseInsight[] }) {
+  const { t } = useI18n();
+
   return (
     <div>
       <div style={{
@@ -238,7 +241,7 @@ function CaseTable({ cases }: { cases: CaseInsight[] }) {
         textTransform: "uppercase",
         marginBottom: "0.75rem",
       }}>
-        Desglose por caso
+        {t("dashboard.caseTable.title")}
       </div>
 
       <div style={{ overflowX: "auto" }}>
@@ -250,7 +253,13 @@ function CaseTable({ cases }: { cases: CaseInsight[] }) {
         }}>
           <thead>
             <tr style={{ borderBottom: "2px solid #E5E7EB" }}>
-              {["Caso", "Participantes", "DIUCP prom.", "Tasa de caída", "Brecha de silencio"].map(h => (
+              {[
+                t("dashboard.caseTable.col_case"),
+                t("dashboard.caseTable.col_participants"),
+                t("dashboard.caseTable.col_avg_diucp"),
+                t("dashboard.caseTable.col_fall_rate"),
+                t("dashboard.caseTable.col_silence_gap"),
+              ].map(h => (
                 <th key={h} style={{
                   padding: "0.5rem 0.75rem",
                   textAlign: "left",
@@ -333,6 +342,7 @@ type DashState =
   | { phase: "error"; message: string };
 
 export default function HRDashboard({ assignmentId, adminKey }: Props) {
+  const { t } = useI18n();
   const [state, setState] = useState<DashState>({ phase: "loading" });
 
   useEffect(() => {
@@ -391,6 +401,10 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
   const totalProfiles = Object.values(data.profile_distribution).reduce((a, b) => a + b, 0);
   const totalTiers    = Object.values(data.risk_tier_distribution).reduce((a, b) => a + b, 0);
 
+  const profileLabel: Record<string, string> = Object.fromEntries(
+    PROFILE_KEYS.map((key) => [key, t(`dashboard.profiles.${key}`)]),
+  );
+
   return (
     <div style={{
       minHeight: "100vh",
@@ -412,7 +426,7 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
             textTransform: "uppercase",
             marginBottom: "0.5rem",
           }}>
-            Janus · Dashboard de seguridad organizacional
+            {t("dashboard.hr.eyebrow")}
           </div>
           <h1 style={{
             fontFamily: "var(--f-doc)",
@@ -447,15 +461,15 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
           gap: "0.75rem",
           marginBottom: "2rem",
         }}>
-          <MetricCard label="Invitaciones" value={String(data.tokens_issued)} />
-          <MetricCard label="Completaron" value={String(data.tokens_completed)}
-            sub={`${pct(data.tokens_completed, data.tokens_issued)}% del total`} />
-          <MetricCard label="DIUCP promedio" value={fmtDiucp(data.avg_diucp)}
-            sub="0 = compromiso total, 1 = máxima integridad" accent />
+          <MetricCard label={t("dashboard.hr.metric_invitations")} value={String(data.tokens_issued)} />
+          <MetricCard label={t("dashboard.hr.metric_completed")} value={String(data.tokens_completed)}
+            sub={t("dashboard.hr.metric_completed_sub", { pct: String(pct(data.tokens_completed, data.tokens_issued)) })} />
+          <MetricCard label={t("dashboard.hr.metric_avg_diucp")} value={fmtDiucp(data.avg_diucp)}
+            sub={t("dashboard.hr.metric_avg_diucp_sub")} accent />
           <MetricCard
-            label="Verificación prom."
+            label={t("dashboard.hr.metric_avg_verification")}
             value={Number(data.avg_verification_depth).toFixed(1)}
-            sub="escala 0–4"
+            sub={t("dashboard.hr.metric_avg_verification_sub")}
           />
         </div>
 
@@ -471,8 +485,10 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
             color: "#92400E",
             fontFamily: "var(--f-ui)",
           }}>
-            Se necesitan al menos {data.cohort_min_size} sesiones para mostrar métricas
-            agregadas. Actualmente hay {data.sessions_scored}.
+            {t("dashboard.hr.cohort_guard", {
+              min: String(data.cohort_min_size),
+              current: String(data.sessions_scored),
+            })}
           </div>
         )}
 
@@ -498,7 +514,7 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
                   textTransform: "uppercase",
                   marginBottom: "0.3rem",
                 }}>
-                  Brecha de silencio
+                  {t("dashboard.hr.silence_gap_title")}
                 </div>
                 <div style={{
                   fontSize: "2.25rem",
@@ -517,10 +533,9 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
                 flex: 1,
               }}>
                 <strong style={{ color: "#111827" }}>
-                  {data.silence_gap_count} participantes tomaron la decisión correcta pero no reportaron el incidente.
+                  {t("dashboard.hr.silence_gap_strong", { count: String(data.silence_gap_count) })}
                 </strong>{" "}
-                Esta brecha deja al equipo de seguridad sin visibilidad de ataques activos.
-                Ninguna herramienta de entrenamiento existente mide este gap.
+                {t("dashboard.hr.silence_gap_body")}
               </div>
             </div>
 
@@ -528,15 +543,15 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
 
             {/* Distribuciones */}
             <DistributionBar
-              label="Distribución de perfiles conductuales"
+              label={t("dashboard.hr.profile_distribution")}
               distribution={data.profile_distribution}
               total={totalProfiles}
               colorMap={PROFILE_COLOR}
-              labelMap={PROFILE_LABEL}
+              labelMap={profileLabel}
             />
 
             <DistributionBar
-              label="Distribución de risk tier (DIUCP)"
+              label={t("dashboard.hr.tier_distribution")}
               distribution={data.risk_tier_distribution}
               total={totalTiers}
               colorMap={TIER_COLOR}
@@ -567,8 +582,8 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
           marginTop: "2rem",
           lineHeight: 1.9,
         }}>
-          Datos agregados — sin identificación individual.<br />
-          Cohort mínimo: {data.cohort_min_size} sesiones · Motor Janus v1.0
+          {t("dashboard.hr.footer_privacy")}<br />
+          {t("dashboard.hr.footer_cohort", { min: String(data.cohort_min_size) })}
         </div>
       </div>
     </div>
