@@ -108,18 +108,22 @@ class SessionCreateRequest(BaseModel):
     """
     Input to POST /api/v1/sessions.
 
-    Determinism contract: same (case_id, decision_path, events) + same DB history
-    always produces the same trace_hash and DIUCP score. The session_id changes
-    per request but the trace_hash over inputs does not.
+    Determinism contract: same (case_id, decision_path, events) always produce
+    the same trace_hash and DIUCP score. The session_id changes per request but
+    the trace_hash over inputs does not.
 
-    behavioral_consistency is NOT accepted from the client — it is derived from
-    the user's prior scored sessions in the DB (Fase 4-A.3). Clients that
-    previously supplied prior_consistency must remove that field.
+    SEGURIDAD (Hallazgo 2): este endpoint NO tiene autenticación (demo público).
+    El user_id se acepta por compatibilidad de schema pero NO se usa para
+    enlazar la sesión ni para leer historial — hacerlo permitiría a un caller no
+    autenticado filtrar/envenenar los datos de un usuario registrado. Toda
+    sesión creada acá es anónima (user_id/company_id NULL). El historial de
+    usuario autenticado, si se requiere, debe ir por un endpoint con auth Clerk.
 
     decision_path: the branch key the participant submitted (e.g. "A", "B", "NONE").
     Validated against the case's decision_tree at request time.
     """
     case_id: str = Field(min_length=1, max_length=64, pattern=r'^[A-Za-z0-9._-]+$')
+    # Aceptado por compatibilidad; IGNORADO para linkage/historial (ver docstring).
     user_id: str = Field(pattern=r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
     decision_path: str = Field(min_length=1, max_length=8)
     events: list[RawEventIn] = Field(default_factory=list)

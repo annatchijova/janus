@@ -204,7 +204,17 @@ def normalize_batch(raws: "list[RawEvent] | tuple[RawEvent, ...]") -> list["Even
     """
     Normalize a sequence of RawEvents, dropping navigation noise (SCROLL etc.).
 
-    Preserves order. Raises NormalizationError on any unknown event.
+    Ordena por offset_ms (sort ESTABLE) — DEBE coincidir con el orden que fija
+    el path de creación (event_processing.normalize_events, que también ordena
+    por offset_ms). Sin esto, un replay desde raw_events cuyos eventos no
+    llegaron en orden cronológico produciría una secuencia distinta → distinto
+    trace_hash y distinto score → el replay NO reproduciría la sesión original,
+    rompiendo la invariante de reproducibilidad forense.
+
+    El sort es estable: los empates (mismo offset_ms) preservan el orden de
+    entrada, igual que en el path de creación.
+
+    Raises NormalizationError on any unknown event.
     """
     from .scoring import EventRecord  # local import to avoid circular
     result: list[EventRecord] = []
@@ -212,6 +222,7 @@ def normalize_batch(raws: "list[RawEvent] | tuple[RawEvent, ...]") -> list["Even
         canonical = _normalize_one(raw)
         if canonical is not None:
             result.append(canonical)
+    result.sort(key=lambda e: e.offset_ms)
     return result
 
 

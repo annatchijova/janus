@@ -75,7 +75,7 @@ async def add_security_headers(request: Request, call_next):
 
 from .api.v1 import bundle, cases, config, sessions, reports, replay, companies, users
 from .api.v1 import sim_auth, sim_sessions, surface
-from .api.v1 import assignments_api, sim_report, insights, org_report, webhooks, stripe_webhook, me, audit_api, trends
+from .api.v1 import assignments_api, sim_report, insights, org_report, webhooks, stripe_webhook, me, me_sessions, audit_api, trends
 app.include_router(cases.router, prefix="/api/v1")
 app.include_router(sessions.router, prefix="/api/v1")
 app.include_router(reports.router, prefix="/api/v1")
@@ -97,6 +97,8 @@ app.include_router(trends.router, prefix="/api/v1")
 app.include_router(webhooks.router, prefix="/api/v1")
 app.include_router(stripe_webhook.router, prefix="/api/v1")
 app.include_router(me.router, prefix="/api/v1")
+# Historial personal autenticado (P1): sesiones identificadas vía JWT de Clerk
+app.include_router(me_sessions.router, prefix="/api/v1")
 
 
 # ---------------------------------------------------------------------------

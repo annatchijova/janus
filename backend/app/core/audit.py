@@ -37,6 +37,8 @@ from .hash_chain import (
     ChainLink,
     ChainVerification,
     compute_entry_hash,
+    compute_entry_hmac,
+    resolve_hmac_key,
     verify_chain,
 )
 
@@ -146,6 +148,8 @@ async def audit(
         created_at=created_at,
     )
     entry_hash = compute_entry_hash(seq, prev_hash, payload)
+    hmac_key = resolve_hmac_key()
+    entry_hmac = compute_entry_hmac(hmac_key, entry_hash) if hmac_key else None
 
     event = AuditEvent(
         id=event_id,
@@ -161,6 +165,7 @@ async def audit(
         seq=seq,
         prev_hash=prev_hash,
         entry_hash=entry_hash,
+        entry_hmac=entry_hmac,
     )
     db.add(event)
     return event
@@ -198,16 +203,18 @@ def chain_event_audit_hashes(
     session_id: uuid.UUID,
     entries: Sequence[Any],
     context_snapshot_hash: str,
-) -> list[tuple[str, str]]:
+) -> list[tuple[str, str, str | None]]:
     """
-    Computa (prev_hash, entry_hash) para cada AuditEntry de una sesión,
-    en orden de event_index. Se llama al crear las filas — la cadena nace
-    completa dentro de la transacción de la sesión.
+    Computa (prev_hash, entry_hash, entry_hmac) para cada AuditEntry de una
+    sesión, en orden de event_index. Se llama al crear las filas — la cadena
+    nace completa dentro de la transacción de la sesión. entry_hmac es None si
+    no hay JANUS_HMAC_KEY configurada.
 
     entries: AuditEntry de event_processing (event_index, raw_event_type,
     normalized_event_type, normalization_status, payload, offset_ms).
     """
-    hashes: list[tuple[str, str]] = []
+    hmac_key = resolve_hmac_key()
+    hashes: list[tuple[str, str, str | None]] = []
     prev = GENESIS_HASH
     for entry in entries:
         payload = event_audit_payload(
@@ -221,7 +228,8 @@ def chain_event_audit_hashes(
             context_snapshot_hash=context_snapshot_hash,
         )
         entry_hash = compute_entry_hash(entry.event_index, prev, payload)
-        hashes.append((prev, entry_hash))
+        entry_hmac = compute_entry_hmac(hmac_key, entry_hash) if hmac_key else None
+        hashes.append((prev, entry_hash, entry_hmac))
         prev = entry_hash
     return hashes
 
@@ -229,13 +237,15 @@ def chain_event_audit_hashes(
 def verify_event_audit_chain(rows: Sequence[Any]) -> ChainVerification:
     """
     Verifica la cadena de EventAuditLog de una sesión, ordenada por
-    event_index asc. rows: instancias de EventAuditLog.
+    event_index asc. rows: instancias de EventAuditLog. Verifica HMAC si hay
+    JANUS_HMAC_KEY configurada.
     """
     links = [
         ChainLink(
             seq=r.event_index,
             prev_hash=r.prev_hash,
             entry_hash=r.entry_hash,
+            entry_hmac=getattr(r, "entry_hmac", None),
             payload=event_audit_payload(
                 session_id=r.session_id,
                 event_index=r.event_index,
@@ -254,7 +264,7 @@ def verify_event_audit_chain(rows: Sequence[Any]) -> ChainVerification:
         for r in rows
     ]
     first_seq = links[0].seq if links else 0
-    return verify_chain(links, first_seq=first_seq)
+    return verify_chain(links, first_seq=first_seq, hmac_key=resolve_hmac_key())
 
 
 def verify_audit_chain(events: Sequence[AuditEvent]) -> ChainVerification:
@@ -262,13 +272,14 @@ def verify_audit_chain(events: Sequence[AuditEvent]) -> ChainVerification:
     Verifica una cadena de AuditEvents ya cargada, ordenada por seq asc.
 
     Recomputa cada entry_hash desde el contenido almacenado y valida
-    linkage + continuidad. Puro — no toca la DB.
+    linkage + continuidad (+ HMAC si hay JANUS_HMAC_KEY). Puro — no toca la DB.
     """
     links = [
         ChainLink(
             seq=e.seq,
             prev_hash=e.prev_hash,
             entry_hash=e.entry_hash,
+            entry_hmac=getattr(e, "entry_hmac", None),
             payload=audit_event_payload(
                 event_id=e.id,
                 chain_key=e.chain_key,
@@ -284,4 +295,4 @@ def verify_audit_chain(events: Sequence[AuditEvent]) -> ChainVerification:
         )
         for e in events
     ]
-    return verify_chain(links)
+    return verify_chain(links, hmac_key=resolve_hmac_key())

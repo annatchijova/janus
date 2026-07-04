@@ -40,6 +40,7 @@ from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
 from ...core.state_machine import apply_transition
 from ...db import get_db
+from ...telemetry import track
 from ...models.assignment import Assignment
 from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import (
@@ -225,7 +226,9 @@ async def create_sim_session(
             ]),
             SimulationSession.diucp.is_not(None),
         )
-        .order_by(SimulationSession.started_at.desc())
+        # id como desempate: ver nota en sessions.py — la ventana de consistency
+        # debe ser determinista también bajo empates de started_at.
+        .order_by(SimulationSession.started_at.desc(), SimulationSession.id.desc())
         .limit(N_SESSIONS_WINDOW)
     )
     prior_scores = [
@@ -274,6 +277,12 @@ async def create_sim_session(
         id=session_id,
         token_id=token.token,       # anonymous token identity
         user_id=None,               # privacy: no user linkage
+        # Tenant tag para aislamiento multi-tenant. company_id NO identifica al
+        # participante (es la empresa, no la persona) — no viola la privacidad
+        # token-based. Sin esto, los endpoints de admin que filtran por
+        # company_id (GET /sessions, reports, replay, bundle) aíslan contra una
+        # columna siempre-NULL: control ilusorio y funcionalmente roto.
+        company_id=assignment.company_id,
         case_id=case.case_id,
         case_hash=case.sha256,
         status=SessionStatus.SUBMITTED,
@@ -317,7 +326,7 @@ async def create_sim_session(
             chain_hashes = chain_event_audit_hashes(
                 session_id, audit_entries, context_snapshot_hash
             )
-            for entry, (prev_hash, entry_hash) in zip(audit_entries, chain_hashes):
+            for entry, (prev_hash, entry_hash, entry_hmac) in zip(audit_entries, chain_hashes):
                 db.add(EventAuditLog(
                     session_id=session_id,
                     event_index=entry.event_index,
@@ -329,6 +338,7 @@ async def create_sim_session(
                     context_snapshot_hash=context_snapshot_hash,
                     prev_hash=prev_hash,
                     entry_hash=entry_hash,
+                    entry_hmac=entry_hmac,
                 ))
 
             # 15. Update token lifecycle — first_used_at (analytics marker).
@@ -396,6 +406,11 @@ async def create_sim_session(
 
     # Savepoint succeeded — commit the outer transaction.
     await db.commit()
+
+    # Telemetría de negocio sin PII (company = tenant, nunca la persona).
+    track("session.scored", company_id=assignment.company_id, properties={
+        "flow": "token", "case_id": case.case_id, "is_complete": is_complete,
+    })
 
     return SimSessionResponse(
         status="ok",

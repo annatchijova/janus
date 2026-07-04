@@ -82,3 +82,5 @@ class EventAuditLog(Base):
     # escritor por cadena, sin concurrencia. Ver core/audit.py.
     prev_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     entry_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    # HMAC-SHA256(JANUS_HMAC_KEY, entry_hash) — anclaje keyed opcional (NULL sin clave).
+    entry_hmac: Mapped[str | None] = mapped_column(String(64), nullable=True)

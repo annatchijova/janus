@@ -10,6 +10,7 @@
  */
 
 import { useState } from "react";
+import { useI18n } from "../../i18n";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -50,6 +51,7 @@ const SECTION_ORDER = [
 // ─── Componente ───────────────────────────────────────────────────────────────
 
 export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
+  const { t } = useI18n();
   const [state, setState]   = useState<PanelState>({ phase: "idle" });
   const [lang, setLang]     = useState<"es" | "en">("es");
   const [copied, setCopied] = useState(false);
@@ -134,7 +136,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
           letterSpacing: "0.1em",
           textTransform: "uppercase",
         }}>
-          Informe narrativo organizacional
+          {t("dashboard.orgReport.title")}
         </div>
 
         {state.phase === "ready" && (
@@ -146,10 +148,10 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
               {lang === "es" ? "EN" : "ES"}
             </button>
             <button onClick={() => copyReport(state.data)} style={btnSecondary}>
-              {copied ? "Copiado ✓" : "Copiar informe"}
+              {copied ? t("dashboard.orgReport.copied") : t("dashboard.orgReport.copy")}
             </button>
             <button onClick={() => downloadReport(state.data)} style={btnSecondary}>
-              Descargar .md
+              {t("dashboard.orgReport.download")}
             </button>
           </div>
         )}
@@ -163,13 +165,10 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
             lineHeight: 1.6,
             marginBottom: "0.75rem",
           }}>
-            Genera un borrador narrado de las métricas agregadas (resumen,
-            patrones de proceso, brecha de silencio, vectores efectivos y
-            recomendaciones). El texto está pensado para revisión y edición
-            humana antes de compartirse. No contiene datos individuales.
+            {t("dashboard.orgReport.idle_description")}
           </p>
           <button onClick={generate} style={btnPrimary}>
-            Generar informe
+            {t("dashboard.orgReport.generate")}
           </button>
         </div>
       )}
@@ -181,7 +180,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
           color: "#9CA3AF",
           padding: "1rem 0",
         }}>
-          Generando narrativa…
+          {t("dashboard.orgReport.generating")}
         </div>
       )}
 
@@ -197,7 +196,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
         }}>
           {state.message}
           <button onClick={generate} style={{ ...btnSecondary, marginLeft: "0.75rem" }}>
-            Reintentar
+            {t("dashboard.orgReport.retry")}
           </button>
         </div>
       )}
@@ -211,8 +210,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
           fontSize: "0.88rem",
           color: "#92400E",
         }}>
-          El informe narrativo requiere al menos {state.data.cohort_min_size} sesiones
-          evaluadas (guardia de privacidad).
+          {t("dashboard.orgReport.cohort_guard", { min: String(state.data.cohort_min_size) })}
         </div>
       )}
 
@@ -227,8 +225,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
             fontSize: "0.78rem",
             color: "#92400E",
           }}>
-            Borrador generado automáticamente — revisá y corregí el texto antes
-            de compartirlo.
+            {t("dashboard.orgReport.draft_banner")}
           </div>
 
           {sections(state.data).map((s, idx) => (
@@ -267,7 +264,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
             lineHeight: 1.8,
           }}>
             {state.data.privacy_note}<br />
-            Narrado por: {state.data.narrative_backend} ·
+            {t("dashboard.orgReport.narrated_by")}: {state.data.narrative_backend} ·
             prompt v{state.data.report_prompt_version} ·
             {" "}{state.data.generated_at}
           </div>

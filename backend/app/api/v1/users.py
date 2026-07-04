@@ -29,8 +29,11 @@ DESIGN DECISIONS
 - 404 if the user_id has no scored sessions. This avoids leaking user existence
   for users who have only submitted sessions that didn't reach SCORED status.
 - user_id must be a valid UUID. Non-UUID user_ids are 422.
-- No company_id scoping here — user analytics is user-scoped, not org-scoped.
-  Cross-company access control is an auth concern, not an API schema concern.
+- AISLAMIENTO MULTI-TENANT (obligatorio): la query filtra por
+  `SimulationSession.company_id == company.id` (require_org_admin). Sin ese
+  filtro, un org_admin podría leer el perfil conductual de un user_id de OTRA
+  empresa (IDOR). NO eliminar el filtro de company_id — es control de acceso,
+  no solo un detalle de schema.
 """
 from __future__ import annotations
 
@@ -139,7 +142,7 @@ async def get_user_profile(
                 SessionStatus.COMPLETED,
             ]),
         )
-        .order_by(SimulationSession.started_at.asc())
+        .order_by(SimulationSession.started_at.asc(), SimulationSession.id.asc())
     )
     all_sessions: list[SimulationSession] = all_result.scalars().all()
 
@@ -154,10 +157,16 @@ async def get_user_profile(
     # 3. Trend window — last N_SESSIONS_WINDOW sessions (chronological: oldest first)
     trend_sessions = all_sessions[-N_SESSIONS_WINDOW:]
 
-    # 4. Behavioral consistency — same formula and window as POST /sessions
+    # 4. Behavioral consistency — same formula and window as session creation.
+    #    La ventana son las últimas N sesiones CON diucp (el path de creación
+    #    filtra diucp IS NOT NULL en SQL antes del LIMIT). Cortar las últimas N
+    #    sesiones y recién después descartar diucp NULL (filas legacy COMPLETED)
+    #    produciría una ventana más chica → una consistency distinta de la que
+    #    se inyecta en la próxima sesión del participante.
+    scored_sessions = [s for s in all_sessions if s.diucp is not None]
     prior_scores = [
-        Decimal(str(s.diucp)) for s in reversed(all_sessions[-N_SESSIONS_WINDOW:])
-        if s.diucp is not None
+        Decimal(str(s.diucp))
+        for s in reversed(scored_sessions[-N_SESSIONS_WINDOW:])
     ]
     raw_consistency = compute_behavioral_consistency(
         prior_scores,

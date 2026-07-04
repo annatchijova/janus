@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...config import settings
 from ...core.audit import audit
 from ...db import get_db
+from ...telemetry import track
 from ...rate_limit import limiter
 from ...models.assignment import Assignment, AssignmentStatus
 from ...models.company import Company
@@ -169,6 +170,11 @@ async def create_assignment(
                 "max_tokens": assignment.max_tokens})
     await db.commit()
     await db.refresh(assignment)
+
+    # Telemetría de negocio sin PII.
+    track("assignment.created", company_id=company.id, properties={
+        "n_cases": len(assignment.case_ids), "max_tokens": assignment.max_tokens,
+    })
 
     return AssignmentResponse(
         assignment_id=str(assignment.id),

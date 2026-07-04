@@ -27,13 +27,14 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...config import settings
 from ...core.case_adapter import JanusCase, load_cases_dir
+from ...core.pdf_render import PdfRenderUnavailable, render_org_report_pdf
 from ...core.org_narrative import (
     ORG_EMPHASIS_EN,
     ORG_EMPHASIS_ES,
@@ -42,6 +43,7 @@ from ...core.org_narrative import (
     build_org_sections,
 )
 from ...db import get_db
+from ...telemetry import track
 from ...llm import generate_narrative
 from ...llm.dispatcher import REPORT_PROMPT_VERSION
 from ...models.assignment import Assignment
@@ -57,6 +59,12 @@ PRIVACY_NOTE_ES = (
     "Este reporte contiene exclusivamente métricas agregadas de cohorte. "
     "No identifica participantes y no debe usarse para evaluar desempeño individual."
 )
+PRIVACY_NOTE_EN = (
+    "This report contains cohort-level aggregate metrics only. "
+    "It does not identify participants and must not be used to evaluate "
+    "individual performance."
+)
+PRIVACY_NOTE = {"es": PRIVACY_NOTE_ES, "en": PRIVACY_NOTE_EN}
 
 
 # ─── Schemas ─────────────────────────────────────────────────────────────────
@@ -182,17 +190,14 @@ async def _narrate_sections(
 
 # ─── Endpoint ────────────────────────────────────────────────────────────────
 
-@router.get("/{assignment_id}/org-report", response_model=OrgReportResponse)
-@limiter.limit("10/minute")
-async def get_org_report(
-    request: Request,
+async def _build_org_report(
     assignment_id: str,
-    company: Company = Depends(require_org_admin),
-    cases: dict[str, JanusCase] = Depends(get_cases),
-    db: AsyncSession = Depends(get_db),
+    company: Company,
+    cases: dict[str, JanusCase],
+    db: AsyncSession,
 ) -> OrgReportResponse:
     """
-    Reporte organizacional narrado para un assignment.
+    Cuerpo compartido de /org-report (JSON) y /org-report.pdf.
 
     Requiere Clerk JWT con rol org:admin, scoped a la empresa del token.
     Aplica guardia de cohorte mínima. Nunca expone datos individuales.
@@ -284,6 +289,11 @@ async def get_org_report(
         ],
     )
 
+    # Telemetría de negocio sin PII (métrica agregada, jamás individual).
+    track("org_report.generated", company_id=company.id, properties={
+        "n_cases": len(m.case_metrics), "backend": settings.llm_backend.lower(),
+    })
+
     return OrgReportResponse(
         assignment_id=assignment_id,
         assignment_name=assignment.name,
@@ -295,4 +305,53 @@ async def get_org_report(
         narrative_backend=settings.llm_backend.lower(),
         report_prompt_version=REPORT_PROMPT_VERSION,
         privacy_note=PRIVACY_NOTE_ES,
+    )
+
+
+@router.get("/{assignment_id}/org-report", response_model=OrgReportResponse)
+@limiter.limit("10/minute")
+async def get_org_report(
+    request: Request,
+    assignment_id: str,
+    company: Company = Depends(require_org_admin),
+    cases: dict[str, JanusCase] = Depends(get_cases),
+    db: AsyncSession = Depends(get_db),
+) -> OrgReportResponse:
+    """Reporte organizacional narrado para un assignment (JSON)."""
+    return await _build_org_report(assignment_id, company, cases, db)
+
+
+@router.get("/{assignment_id}/org-report.pdf")
+@limiter.limit("5/minute")
+async def get_org_report_pdf(
+    request: Request,
+    assignment_id: str,
+    lang: str = Query(default="es", pattern="^(es|en)$"),
+    company: Company = Depends(require_org_admin),
+    cases: dict[str, JanusCase] = Depends(get_cases),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """
+    El mismo reporte organizacional, renderizado a PDF en el servidor
+    (WeasyPrint) — deliverable idéntico para todos, con ?lang=es|en.
+
+    501 si WeasyPrint no está instalado en la imagen (ver Dockerfile).
+    """
+    report = await _build_org_report(assignment_id, company, cases, db)
+    # La nota de privacidad del PDF sigue el idioma pedido (el JSON queda en
+    # ES por compatibilidad; las secciones narrativas ya son bilingües).
+    report = report.model_copy(update={"privacy_note": PRIVACY_NOTE[lang]})
+    try:
+        pdf_bytes = render_org_report_pdf(report, lang=lang)
+    except PdfRenderUnavailable as exc:
+        raise HTTPException(status_code=501, detail=str(exc))
+
+    filename = f"janus-org-report-{assignment_id}.pdf"
+    track("org_report.pdf_downloaded", company_id=company.id, properties={
+        "lang": lang,
+    })
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

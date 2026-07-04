@@ -195,6 +195,60 @@ def test_replay_sin_eventos_levanta():
 
 
 # ---------------------------------------------------------------------------
+# Regresión: replay desde raw ordena por offset_ms igual que la creación
+# ---------------------------------------------------------------------------
+
+def test_replay_desde_raw_ordena_por_offset_como_creacion():
+    """
+    Invariante de reproducibilidad: replay desde raw_events debe producir el
+    MISMO trace_hash que el path de creación (event_processing.normalize_events),
+    incluso si los eventos raw NO llegaron en orden cronológico.
+
+    Bug histórico: normalize_events (creación) ordenaba por offset_ms pero
+    normalize_batch (replay) preservaba el orden de entrada → el replay no
+    reproducía el trace_hash para eventos fuera de orden.
+    """
+    from backend.app.core.event_processing import normalize_events
+
+    class _EvIn:
+        def __init__(self, rt, off):
+            self.raw_type = rt
+            self.offset_ms = off
+            self.payload = {}
+
+    # Eventos raw FUERA de orden cronológico (9000 antes que 500).
+    out_of_order = [
+        _EvIn("form_submit", 9000),
+        _EvIn("sender_hover", 500),
+        _EvIn("channel_switch", 4000),
+    ]
+    raws = tuple(
+        RawEvent(raw_type=RawEventType(e.raw_type), offset_ms=e.offset_ms)
+        for e in out_of_order
+    )
+
+    # Path de creación: normalize_events (ordena) → build.
+    canonical_create, _, _ = normalize_events(out_of_order)
+    trace_create = DecisionTrace.build(
+        session_id=ORIGINAL_SESSION,
+        case_id="JAN-005", case_hash="2ed9cc5a" + "0" * 56,
+        events=canonical_create, decision_path="D",
+        case_branches=BRANCHES, context_graph=parse_context_graph(CG_RAW),
+        engine_version=DIUCP_SPEC_VERSION,
+    )
+
+    # Path de replay desde raw (debe ordenar igual).
+    trace_replay = replay(_make_request(
+        canonical_events=None, raw_events=raws,
+        new_session_id=ORIGINAL_SESSION,
+    ), trace_version=1)
+
+    assert trace_replay.trace_hash == trace_create.trace_hash
+    # Y el score coincide (el orden afecta verification_depth/secuencias).
+    assert trace_replay.axis_values.diucp == trace_create.axis_values.diucp
+
+
+# ---------------------------------------------------------------------------
 # Engine version validation
 # ---------------------------------------------------------------------------
 

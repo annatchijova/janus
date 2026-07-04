@@ -117,3 +117,30 @@ class TestComputeBehavioralConsistency:
         assert c3 is not None and c4 is not None
         # Adding a score at the mean reduces std → consistency can't decrease
         assert c4 >= c3
+
+    def test_immune_to_global_decimal_context_mutation(self):
+        """
+        Regresión de determinismo: el resultado NO puede depender del contexto
+        Decimal global. Bug histórico: solo sqrt() corría bajo prec=28; mean,
+        varianza y la división final usaban el contexto ambiente — un caller
+        (o librería) que mutara getcontext().prec cambiaba silenciosamente la
+        consistency para los mismos scores.
+        """
+        from decimal import getcontext, setcontext, Context
+
+        # Scores con división no exacta (mean = sum/7 no termina) para que la
+        # precisión ambiente afecte el resultado si se filtra.
+        scores = [
+            Decimal("0.71"), Decimal("0.13"), Decimal("0.59"), Decimal("0.97"),
+            Decimal("0.31"), Decimal("0.83"), Decimal("0.47"),
+        ]
+        baseline = compute_behavioral_consistency(scores)
+
+        saved = getcontext()
+        try:
+            setcontext(Context(prec=6))
+            degraded_ctx_result = compute_behavioral_consistency(scores)
+        finally:
+            setcontext(saved)
+
+        assert degraded_ctx_result == baseline

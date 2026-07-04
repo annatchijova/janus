@@ -68,15 +68,37 @@ def _verify_jwt(authorization: str | None) -> dict[str, Any]:
     try:
         client = _get_jwks_client()
         signing_key = client.get_signing_key_from_jwt(token)
+        # Hardening opcional (P2): si JANUS_CLERK_ISSUER está configurado,
+        # PyJWT valida el claim `iss` (fail-closed). Redundante mientras la
+        # clave esté pineada al JWKS de un único Clerk; obligatorio si algún
+        # día se acepta más de un emisor.
+        decode_kwargs: dict[str, Any] = {}
+        if settings.clerk_issuer:
+            decode_kwargs["issuer"] = settings.clerk_issuer
         payload: dict[str, Any] = jwt.decode(
             token,
             signing_key.key,
             algorithms=["RS256"],
-            options={"verify_exp": True},
+            options={
+                "verify_exp": True,
+                "verify_iss": bool(settings.clerk_issuer),
+            },
+            **decode_kwargs,
         )
+        # azp (authorized party): el origen del frontend que pidió el token.
+        # Mitiga tokens legítimos de Clerk emitidos para OTRA aplicación del
+        # mismo tenant. Solo se valida si la lista está configurada.
+        if settings.clerk_authorized_parties:
+            azp = payload.get("azp")
+            if azp not in settings.clerk_authorized_parties:
+                logger.warning("Clerk JWT rejected: azp %r not authorized", azp)
+                raise HTTPException(status_code=401, detail="Invalid token")
         return payload
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidIssuerError:
+        logger.warning("Clerk JWT rejected: issuer mismatch")
+        raise HTTPException(status_code=401, detail="Invalid token")
     except jwt.InvalidTokenError as exc:
         logger.warning("Clerk JWT validation failed: %s", type(exc).__name__)
         raise HTTPException(status_code=401, detail="Invalid token")

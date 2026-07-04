@@ -50,7 +50,6 @@ from .clerk_auth import require_org_admin
 from ...models.company import Company
 from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import DecisionPath, SessionStatus, SimulationSession, SessionEvent, EventType
-from ...models.user import User
 from .schemas import (
     DiucpAxes, NoiseMetrics, RawEventIn,
     SessionCreateRequest, SessionCreateResponse,
@@ -193,7 +192,11 @@ async def create_session(
             )
         )
         existing = existing_result.scalar_one_or_none()
-        if existing is not None:
+        # SEGURIDAD (Hallazgo 2): solo se replica si el request coincide con la
+        # sesión almacenada (mismo case_id). Sin este binding, un caller que
+        # reutilice/adivine un Idempotency-Key ajeno recibiría el resultado de
+        # OTRA sesión. Si no coincide, se ignora el replay y se procesa fresco.
+        if existing is not None and existing.case_id == request.case_id:
             # Replay original response — no re-scoring.
             # Reconstruct noise metrics from audit logs (not fabricated zeros).
             replay_noise = await _noise_from_audit_logs(db, existing.id)
@@ -274,21 +277,20 @@ async def create_session(
     # 7. Build case_branches in scoring format
     case_branches = case.to_scoring_branches()
 
-    # 8. Derive behavioral_consistency from DB history (Fase 4-A.3).
-    #    Query the user's most recent N scored sessions and compute consistency
-    #    from their DIUCP spread. Returns None for anonymous sessions (user_id=None)
-    #    or users with fewer than 2 prior sessions (no variance to measure).
+    # 8. SEGURIDAD (revisión multi-tenant, Hallazgo 2): este endpoint NO tiene
+    #    autenticación (flujo demo público). Por eso NO se puede confiar en el
+    #    user_id del body para enlazar la sesión a un usuario registrado ni para
+    #    leer su historial: un caller no autenticado podría pasar el user_id de
+    #    una víctima registrada y (a) filtrar su behavioral_consistency derivada
+    #    del historial, y (b) envenenar su historial atribuyéndole esta sesión.
+    #    El tráfico legítimo del demo usa UUIDs aleatorios (no registrados), que
+    #    ya resultaban anónimos; solo se neutraliza el caso de impersonación.
+    #    → Toda sesión creada acá es ANÓNIMA (sin user_id, sin company_id, sin
+    #    consistencia por historial). El historial de usuario autenticado, si se
+    #    quiere, debe ir por un endpoint con auth (Clerk) que use la identidad
+    #    del JWT, no un id del body.
     user_uuid: uuid.UUID | None = None
-    if request.user_id and _is_uuid(request.user_id):
-        candidate = uuid.UUID(request.user_id)
-        # Only set user_uuid if the user actually exists in the DB (FK constraint).
-        # Unregistered UUIDs produce anonymous sessions (user_id=None) while still
-        # allowing the consistency query to run (it will return 0 rows).
-        exists = await db.execute(
-            select(User.id).where(User.id == candidate).limit(1)
-        )
-        if exists.scalar_one_or_none() is not None:
-            user_uuid = candidate
+    user_company_id: uuid.UUID | None = None
 
     prior_consistency: Decimal | None = None
     if user_uuid is not None:
@@ -303,7 +305,10 @@ async def create_session(
                 ]),
                 SimulationSession.diucp.is_not(None),
             )
-            .order_by(SimulationSession.started_at.desc())
+            # id como desempate: dos sesiones con el mismo started_at no deben
+            # hacer la ventana (membresía en el borde del LIMIT + orden) no
+            # determinista — behavioral_consistency debe ser reproducible.
+            .order_by(SimulationSession.started_at.desc(), SimulationSession.id.desc())
             .limit(N_SESSIONS_WINDOW)
         )
         prior_scores = [
@@ -357,6 +362,7 @@ async def create_session(
     session_record = SimulationSession(
         id=session_id,
         user_id=user_uuid,
+        company_id=user_company_id,  # tenant tag para aislamiento (None si anónima)
         case_id=case.case_id,
         case_hash=case.sha256,
         status=SessionStatus.SUBMITTED,
@@ -399,7 +405,7 @@ async def create_session(
             chain_hashes = chain_event_audit_hashes(
                 session_id, audit_entries, context_snapshot_hash
             )
-            for entry, (prev_hash, entry_hash) in zip(audit_entries, chain_hashes):
+            for entry, (prev_hash, entry_hash, entry_hmac) in zip(audit_entries, chain_hashes):
                 db.add(EventAuditLog(
                     session_id=session_id,
                     event_index=entry.event_index,
@@ -411,6 +417,7 @@ async def create_session(
                     context_snapshot_hash=context_snapshot_hash,
                     prev_hash=prev_hash,
                     entry_hash=entry_hash,
+                    entry_hmac=entry_hmac,
                 ))
 
             # All inserts succeeded — transition SUBMITTED → SCORED.
@@ -500,14 +507,6 @@ async def create_session(
         invalid_event_count=invalid_event_count,
         noise_metrics=noise_response,
     )
-
-
-def _is_uuid(value: str) -> bool:
-    try:
-        uuid.UUID(value)
-        return True
-    except ValueError:
-        return False
 
 
 # ---------------------------------------------------------------------------
@@ -746,7 +745,9 @@ async def list_sessions(
     rows_result = await db.execute(
         select(SimulationSession)
         .where(*filters)
-        .order_by(SimulationSession.started_at.desc())
+        # id como desempate: sin él, empates de started_at hacen el orden
+        # inestable entre páginas → filas salteadas o duplicadas al paginar.
+        .order_by(SimulationSession.started_at.desc(), SimulationSession.id.desc())
         .offset(offset)
         .limit(page_size)
     )
