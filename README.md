@@ -94,6 +94,13 @@ The LLM (Gemini / Claude / Ollama, selectable via `JANUS_LLM_BACKEND`) only narr
 
 If the LLM backend fails or isn't configured, report generation **fails closed** to a fixed deterministic template rather than blocking delivery.
 
+**Organizational report pipeline (cohort-level, `org_metrics.py` → `org_narrative.py` → LLM → `pdf_render.py`):**
+
+- `org_metrics.py` computes a pure, DB-free `AssignmentMetrics` dataclass from a cohort of sessions — participation counts, behavioral-profile distribution, average DIUCP, verification-depth distribution, silence-gap rate, and per-case breakdown. Everything is `Decimal`, never `float`, and **no field can identify an individual participant** (no `token_id`, no `user_id`).
+- `org_narrative.py` turns those metrics into five bilingual, structured sections (executive summary, process patterns, organizational silence gap, most effective vectors, process recommendations). This is both the deterministic fallback *and* the structured input the LLM paraphrases. It enforces a non-negotiable house style: findings describe **processes and context, never people**; over-reaction and compromise are treated as symmetric failure modes; a fixed list of blame/incompetence words (`ORG_FORBIDDEN_WORDS`, ES+EN) is banned from the narrative in both languages; and diverse cognitive styles (including neurodivergence) are explicitly called out as processing manipulation differently, with no behavioral profile implying a judgment on performance.
+- `pdf_render.py` renders the organizational report to a shareable PDF (WeasyPrint), from a pure, escaped-HTML intermediate (`render_org_report_html`) — safe against LLM-generated content being interpreted as markup. If WeasyPrint / Pango isn't installed, the endpoint degrades to `501` with a clear install hint rather than crashing.
+- A cohort-minimum guard blocks aggregate reporting below a minimum team size: under that threshold, only participation counters are shown, never behavioral aggregates — this protects individual anonymity in small teams.
+
 ---
 
 ## 5. DIUCP — Decision Integrity Under Contextual Pressure
@@ -125,13 +132,46 @@ None of these are moral judgments — they describe a decision *process*, not a 
 
 ---
 
-## 6. Repository layout (high level)
+## 6. Audit integrity & security hardening
+
+Janus's forensic claims (that a report reflects what actually happened, that a session can be replayed and reproduce the same score) are backed by two independent, code-level mechanisms rather than by trust.
+
+### Hash chain — tamper-evident audit log (`hash_chain.py`)
+Every audit entry is chained to the previous one, Bitcoin/Git-style:
+- `entry_hash` = SHA-256 of the canonical JSON payload (`sort_keys`, compact separators) including `seq` and `prev_hash`. Anyone can independently recompute it.
+- An optional **keyed HMAC layer** (`entry_hmac`, `JANUS_HMAC_KEY` / `JANUS_HMAC_KEY_FILE`) catches a stronger threat model: an insider with DB write access who rewrites the whole chain and recomputes every plain SHA-256 in milliseconds still can't forge the HMAC without the key.
+- `verify_chain()` doesn't stop at the first broken link — it **accumulates every failure** (content tampering, broken linkage, deleted/inserted entries, invalid HMAC) so a forensic reviewer sees the full extent of manipulation, not just its first symptom.
+- **`verify_audit_chain.py`** is a standalone, stdlib-only CLI that re-derives the same hashes *without importing any Janus code* — the point being that if the backend itself were compromised, this external verifier (run against `GET /api/v1/audit/export`) would still catch it. Exit codes: `0=VERIFIED 1=BROKEN 2=NO_CHAIN`.
+- The chain complements (doesn't replace) `trace_hash`: `trace_hash` proves the integrity of *one* session's replay; the chain proves the integrity of the *sequence* of audit records over time.
+
+### Product-level telemetry stays outside the sensitive surface (`telemetry.py`)
+PostHog is used **only for backend-emitted business events** — explicitly no frontend autocapture, because a participant's hesitation, timing, and decisions *are* the sensitive data Janus exists to protect. `distinct_id` is always `company:<uuid>` or `system`, never a user id, token, or email; properties are limited to counters/categories. No PostHog key configured → total no-op; a telemetry failure is fail-open and never breaks a request.
+
+### Independent security review (`SECURITY_REVIEW.md`, 2026-07-02)
+A full endpoint-by-endpoint review of the backend (~15k lines: auth, multi-tenant isolation, billing webhooks, LLM layer, scoring determinism) found and fixed **4 real bugs + 1 config issue**, plus **4 more determinism findings** on a second pass. Highlights:
+
+| Finding | Severity | Issue | Fix |
+|---|---|---|---|
+| Tenant isolation gap | **High** | `company_id` was never written on session creation, while 6 admin endpoints filtered by it — isolation was silently broken (fail-closed: admins saw nothing) | Set `company_id` on the token-issuing flow; backfill migration for existing rows |
+| Public demo endpoint | **High** | Unauthenticated `POST /sessions` trusted a client-supplied `user_id` → cross-user data leak, history poisoning, and cross-tenant idempotency-key replay | Demo sessions are now always anonymous (`user_id`/`company_id` NULL); idempotency key bound to `case_id` |
+| Replay non-determinism | **High** | Out-of-order raw events replayed differently than at creation time → different `trace_hash`/DIUCP on replay, breaking the reproducibility the whole hash chain relies on | Replay path now sorts by `offset_ms` with a stable sort, matching creation |
+| Consistency window race | Medium | Ties in `started_at` made the behavioral-consistency window (and its `LIMIT`) non-deterministic | `id` added as a deterministic tiebreaker everywhere the window is computed |
+| Decimal context leakage | Medium | Only `sqrt()` ran under an explicit `Decimal` context; other ops used the ambient global context, which any library could mutate | All of `compute_behavioral_consistency` now runs under an explicit `localcontext(prec=28)` |
+
+Verified as already solid, with no changes needed: Clerk JWT (RS256, JWKS-verified) auth, Stripe/Clerk webhook signature verification (fail-closed if secret missing), per-tenant scoping across replay/bundle/reports/audit endpoints, and the fully-`Decimal`, no-`float` scoring pipeline. The LLM layer is fail-closed to the deterministic template, post-LLM-audited for invented numbers/forbidden words, and only ever receives **cohort-aggregated, anonymous** data — no name, email, or ID reaches the external LLM provider.
+
+Follow-up scale hardening (pass 3, "thousands of users"): per-instance rate limiter → optional Redis-backed storage; DB pool `pool_pre_ping`/`pool_recycle` against Cloud SQL idle-timeout 500s; stable pagination via `id` tiebreakers; composite indexes for hot paths; paginated audit export. As of 2026-07 there are no open items still pending a product decision.
+
+---
+
+## 7. Repository layout (high level)
 
 ```
 backend/
 ├── main.py                  # FastAPI app entrypoint
 ├── config.py                # Settings (env-driven), diucp weights, LLM backend switch
 ├── db.py                    # Async SQLAlchemy engine / session
+├── telemetry.py              # PostHog wiring — backend-only events, no PII, fail-open
 ├── models/                  # user.py, company.py, session.py, assignment.py,
 │                             # simulation_token.py, audit_event.py, event_audit.py
 ├── scoring.py                # DIUCP deterministic scoring engine (pure function)
@@ -142,25 +182,39 @@ backend/
 ├── calibration.py / ground_truth.py
 ├── replay.py                  # Session replay for audits
 ├── state_machine.py            # Session status transitions (validated, not ad-hoc)
+├── hash_chain.py                # Tamper-evident audit log (SHA-256 + optional HMAC chain)
+├── org_metrics.py                # Pure cohort-level aggregation (Decimal, no PII)
+├── org_narrative.py               # Deterministic + LLM-input org report narrative sections
+├── pdf_render.py                   # Org report → PDF (WeasyPrint), escaped HTML intermediate
 ├── dispatcher.py / backends.py # LLM backend routing (gemini | claude | ollama)
+├── llm/audit.py                 # Post-LLM audit: invented numbers, forbidden words
 ├── prompt.py                   # Forensic narration prompt templates
 ├── admin_auth.py / clerk_auth.py / sim_auth.py
 ├── routes: cases.py, sessions.py, sim_sessions.py, users.py, companies.py,
-│           reports.py, bundle.py, me.py, webhooks.py, stripe_webhook.py
+│           reports.py, bundle.py, me.py, me_sessions.py, webhooks.py,
+│           stripe_webhook.py, audit_api.py, org_report.py, trends.py,
+│           assignment_metrics.py
 ├── cases/                     # JAN-0XX_*.json — versioned case definitions
 └── alembic/                   # DB migrations
 
+scripts/
+└── verify_audit_chain.py       # Standalone, stdlib-only external hash-chain verifier
+
 frontend/
 ├── App.tsx, WelcomeView.tsx, SimulationView.tsx, ReportView.tsx,
-│   AssignmentFlow.tsx, HRDashboard.tsx, SimulationEmail.tsx
+│   AssignmentFlow.tsx, HRDashboard.tsx, SimulationEmail.tsx,
+│   OrgReportPanel.tsx, TrendPanel.tsx, DemoResultView.tsx
 ├── tokens.ts                  # Design tokens
 ├── en.json / es.json          # i18n strings
 └── vite.config.ts / tsconfig.json
+
+.github/workflows/ci.yml         # CI pipeline
+SECURITY_REVIEW.md               # Independent security audit (2026-07-02)
 ```
 
 ---
 
-## 7. Tech stack
+## 8. Tech stack
 
 | Layer | Technology |
 |---|---|
@@ -169,8 +223,10 @@ frontend/
 | Auth | Clerk (JWT verification + webhook signature via `svix`) |
 | Rate limiting | `slowapi` |
 | LLM narration | Switchable: Gemini (`google-generativeai` / Vertex AI), Anthropic Claude, or local Ollama — via `JANUS_LLM_BACKEND` |
-| Payments | Stripe |
-| Telemetry | PostHog |
+| Payments | Stripe (webhook signature verified via `svix`) |
+| Telemetry | PostHog — backend-only business events, no PII, fail-open |
+| PDF rendering | WeasyPrint (org report export; requires Pango system libs) |
+| Audit integrity | Custom SHA-256 hash chain + optional keyed HMAC, standalone external verifier |
 | i18n | Babel — Spanish (primary) / English |
 | Frontend | React 18 + TypeScript + Vite |
 | Local dev | Docker Compose |
@@ -178,7 +234,7 @@ frontend/
 
 ---
 
-## 8. Running locally
+## 9. Running locally
 
 ```bash
 # Backend
@@ -208,7 +264,7 @@ JANUS_DIUCP_W_*        # DIUCP axis weights (single source of truth, no duplicat
 
 ---
 
-## 9. Testing
+## 10. Testing
 
 The suite covers scoring purity, event normalization, context graph validation, consistency, calibration, decision tracing, replay, admin auth, and every API route (`test_api_*`). As of the last internal audit: **527 tests passing**. Run with:
 
@@ -218,7 +274,7 @@ python -m pytest -q
 
 ---
 
-## 10. Deployment (target production architecture)
+## 11. Deployment (target production architecture)
 
 Designed for ~50k users without incurring scaling debt:
 
@@ -233,7 +289,7 @@ Designed for ~50k users without incurring scaling debt:
 
 ---
 
-## 11. Known open items (as of last internal audit)
+## 12. Known open items (as of last internal audit)
 
 - Report caching keyed by `(case_id, decision_path, cognitive_profile_tags_hash)`; ephemeral per Cloud Run deploy.
 - `SOBRE_REACCION` profile is reachable only via case-defined branches (not the heuristic fallback) — this is an intentional structural limitation, not a bug: the fallback lacks the case's legitimacy ground truth needed to detect over-reaction to something legitimate.
@@ -242,7 +298,7 @@ Designed for ~50k users without incurring scaling debt:
 
 ---
 
-## 12. Why this is different from existing phishing-training tools
+## 13. Why this is different from existing phishing-training tools
 
 | Existing tools | Janus |
 |---|---|
@@ -252,6 +308,7 @@ Designed for ~50k users without incurring scaling debt:
 | "Passed / failed" | 5 behavioral axes |
 | Individual ranking | Organizational insight |
 | Only detects compromise | Also detects paranoia, paralysis, and silence |
+| Trust the vendor's dashboard | Tamper-evident audit log, independently verifiable without trusting Janus's own backend |
 
 ---
 
