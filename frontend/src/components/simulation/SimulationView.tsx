@@ -23,6 +23,7 @@ import { ApiClientError } from "../../api/client";
 import type { CaseResponse, RawEventIn, SessionCreateResponse } from "../../api/types";
 import SimulationEmail from "./SimulationEmail";
 import ButtonSet from "./ButtonSet";
+import { LoadingScreen, ErrorScreen } from "../common/Status";
 
 interface Props {
   caseId: string;
@@ -40,9 +41,11 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
   const { locale, t } = useI18n();
   const [state, setState]           = useState<SimState>({ phase: "loading" });
   const [checkedCtx, setCheckedCtx] = useState<string[]>([]);
+  const [attempt, setAttempt]       = useState(0);
   const events                      = useRef<RawEventIn[]>([]);
 
   useEffect(() => {
+    setState({ phase: "loading" });
     let cancelled = false;
     events.current = [];
     setCheckedCtx([]);
@@ -64,7 +67,7 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
       });
 
     return () => { cancelled = true; };
-  }, [caseId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [caseId, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── HOVER_BODY (implícito) ─────────────────────────────────────────────── */
 
@@ -128,40 +131,15 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
   /* ── Render ─────────────────────────────────────────────────────────────── */
 
   if (state.phase === "loading") {
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          background: "var(--email-chrome)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "var(--f-mono)",
-          fontSize: "0.8rem",
-          color: "#9CA3AF",
-        }}
-      >
-        …
-      </div>
-    );
+    return <LoadingScreen background="var(--email-chrome)" />;
   }
 
   if (state.phase === "error") {
     return (
-      <div
-        style={{
-          padding: "2rem",
-          color: "#B91C1C",
-          fontFamily: "var(--f-mono)",
-          fontSize: "0.85rem",
-          border: "1px solid #FECACA",
-          borderRadius: "4px",
-          margin: "2rem",
-          background: "#FEF2F2",
-        }}
-      >
-        {state.message}
-      </div>
+      <ErrorScreen
+        message={state.message}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
     );
   }
 

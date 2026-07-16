@@ -88,7 +88,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
     const meta =
       lang === "es"
         ? `> Generado: ${data.generated_at} · Narrado por: ${data.narrative_backend} · prompt v${data.report_prompt_version}\n>\n> ${data.privacy_note}`
-        : `> Generated: ${data.generated_at} · Narrated by: ${data.narrative_backend} · prompt v${data.report_prompt_version}`;
+        : `> Generated: ${data.generated_at} · Narrated by: ${data.narrative_backend} · prompt v${data.report_prompt_version}\n>\n> ${data.privacy_note}`;
     const body = sections(data)
       .map((s, i) =>
         lang === "es"
@@ -100,9 +100,15 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
   }
 
   async function copyReport(data: OrgReportData) {
-    await navigator.clipboard.writeText(reportAsMarkdown(data));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(reportAsMarkdown(data));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard no disponible (contexto no seguro / permiso denegado):
+      // la descarga .md sigue funcionando como alternativa.
+      alert(t("dashboard.orgReport.copy_failed"));
+    }
   }
 
   function downloadReport(data: OrgReportData) {
@@ -140,17 +146,19 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
         </div>
 
         {state.phase === "ready" && (
-          <div style={{ display: "flex", gap: "0.5rem" }}>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             <button
+              className="janus-btn"
               onClick={() => setLang(lang === "es" ? "en" : "es")}
               style={btnSecondary}
+              aria-label={lang === "es" ? "Switch report to English" : "Cambiar informe a español"}
             >
               {lang === "es" ? "EN" : "ES"}
             </button>
-            <button onClick={() => copyReport(state.data)} style={btnSecondary}>
+            <button className="janus-btn" onClick={() => copyReport(state.data)} style={btnSecondary}>
               {copied ? t("dashboard.orgReport.copied") : t("dashboard.orgReport.copy")}
             </button>
-            <button onClick={() => downloadReport(state.data)} style={btnSecondary}>
+            <button className="janus-btn" onClick={() => downloadReport(state.data)} style={btnSecondary}>
               {t("dashboard.orgReport.download")}
             </button>
           </div>
@@ -167,25 +175,29 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
           }}>
             {t("dashboard.orgReport.idle_description")}
           </p>
-          <button onClick={generate} style={btnPrimary}>
+          <button className="janus-btn" onClick={generate} style={btnPrimary}>
             {t("dashboard.orgReport.generate")}
           </button>
         </div>
       )}
 
       {state.phase === "loading" && (
-        <div style={{
+        <div role="status" style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "0.6rem",
           fontSize: "0.8rem",
           fontFamily: "var(--f-mono)",
-          color: "#9CA3AF",
+          color: "#6B7280",
           padding: "1rem 0",
         }}>
+          <div className="janus-spinner" aria-hidden="true" />
           {t("dashboard.orgReport.generating")}
         </div>
       )}
 
       {state.phase === "error" && (
-        <div style={{
+        <div role="alert" style={{
           background: "#FEF2F2",
           border: "1px solid #FECACA",
           borderRadius: "6px",
@@ -195,7 +207,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
           fontFamily: "var(--f-mono)",
         }}>
           {state.message}
-          <button onClick={generate} style={{ ...btnSecondary, marginLeft: "0.75rem" }}>
+          <button className="janus-btn" onClick={generate} style={{ ...btnSecondary, marginLeft: "0.75rem" }}>
             {t("dashboard.orgReport.retry")}
           </button>
         </div>

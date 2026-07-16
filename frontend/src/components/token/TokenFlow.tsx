@@ -20,7 +20,8 @@ import { useI18n } from "../../i18n";
 import SimulationEmail from "../simulation/SimulationEmail";
 import ButtonSet from "../simulation/ButtonSet";
 import ReportView from "../report/ReportView";
-import type { RawEventIn } from "../../api/types";
+import { LoadingScreen, ErrorScreen } from "../common/Status";
+import type { CaseSimulation, RawEventIn } from "../../api/types";
 
 interface Props {
   token: string;
@@ -227,34 +228,17 @@ export default function TokenFlow({ token }: Props) {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   if (phase.kind === "redeeming" || phase.kind === "loading_case") {
-    return (
-      <div style={{
-        minHeight: "100vh",
-        background: "var(--email-chrome)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.8rem",
-        color: "#9CA3AF",
-      }}>
-        …
-      </div>
-    );
+    return <LoadingScreen background="var(--email-chrome)" />;
   }
 
   if (phase.kind === "error") {
     return (
-      <div style={{
-        padding: "2rem",
-        color: "#B91C1C",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.85rem",
-        maxWidth: "480px",
-        margin: "4rem auto",
-      }}>
-        {phase.message}
-      </div>
+      <ErrorScreen
+        message={phase.message}
+        // El canje del token es idempotente en backend: recargar retoma
+        // el flujo donde quedó (próximo caso pendiente).
+        onRetry={() => window.location.reload()}
+      />
     );
   }
 
@@ -321,7 +305,7 @@ export default function TokenFlow({ token }: Props) {
   const submitting = phase.kind === "submitting";
 
   // Adaptar SurfaceResponse al formato que espera SimulationEmail (CaseSimulation)
-  const simulationForEmail = {
+  const simulationForEmail: CaseSimulation = {
     channel: surface.channel,
     timing_context: {},
     sender: {
@@ -337,10 +321,11 @@ export default function TokenFlow({ token }: Props) {
     },
   };
 
-  // Adaptar botones al formato de ButtonSet
+  // Adaptar botones al formato de ButtonSet — `reveals` se conserva:
+  // es la recompensa por verificar (se muestra al hacer clic en el CTX).
   const buttonSet = {
     primary: surface.buttons.primary,
-    context: surface.buttons.context.map(b => ({ code: b.code, label: b.label })),
+    context: surface.buttons.context,
     decoy: surface.buttons.decoy,
   };
 
@@ -356,7 +341,7 @@ export default function TokenFlow({ token }: Props) {
     >
       <div style={{ maxWidth: "680px", margin: "0 auto" }}>
         <SimulationEmail
-          simulation={simulationForEmail as any}
+          simulation={simulationForEmail}
           locale={locale}
           startedAt={startedAt}
           onHover={handleHover}
@@ -417,31 +402,19 @@ function ParticipantReportView({
 
   if (state.phase === "loading") {
     return (
-      <div style={{
-        minHeight: "100vh",
-        background: "#FFFFFF",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.8rem",
-        color: "#9CA3AF",
-      }}>
-        {locale === "es" ? "Cargando análisis…" : "Loading analysis…"}
-      </div>
+      <LoadingScreen
+        background="#FFFFFF"
+        label={locale === "es" ? "Cargando análisis…" : "Loading analysis…"}
+      />
     );
   }
 
   if (state.phase === "error") {
     return (
-      <div style={{
-        padding: "2rem",
-        color: "#B91C1C",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.85rem",
-      }}>
-        {state.message}
-      </div>
+      <ErrorScreen
+        message={state.message}
+        onRetry={() => window.location.reload()}
+      />
     );
   }
 

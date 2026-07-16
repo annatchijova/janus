@@ -145,8 +145,14 @@ export default function ReportView({ data, caseId }: Props) {
   const { locale, t } = useI18n();
 
   const profile  = data.behavioral_profile;
+  // Orden numérico ("section_2" antes que "section_10") — el sort
+  // lexicográfico rompería con 10+ secciones.
   const sections = Object.keys(data.report)
-    .sort()
+    .sort((a, b) => {
+      const na = Number(a.match(/\d+/)?.[0] ?? Infinity);
+      const nb = Number(b.match(/\d+/)?.[0] ?? Infinity);
+      return na === nb ? a.localeCompare(b) : na - nb;
+    })
     .map((k) => data.report[k]);
 
   return (

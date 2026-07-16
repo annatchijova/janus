@@ -51,6 +51,11 @@ export interface ButtonDef {
   label: LocalizedStr;
 }
 
+/** Botón de verificación (CTX): puede revelar información al usarse. */
+export interface ContextButtonDef extends ButtonDef {
+  reveals?: LocalizedStr | null;
+}
+
 export interface CaseResponse {
   case_id: string;
   schema_version: string;
@@ -65,7 +70,7 @@ export interface CaseResponse {
   decision_tree: Record<string, CaseBranch>;
   button_set: {
     primary: ButtonDef[];
-    context: ButtonDef[];
+    context: ContextButtonDef[];
     decoy: ButtonDef[];
   };
   validation: CaseValidation;

@@ -1,0 +1,50 @@
+# Auditoría UI/UX — hallazgos y estado
+
+Fecha: 2026-07-16 · Rama: `claude/ui-ux-improvements-seyeup`
+Alcance: `frontend/src/**` (auditoría completa de los 11 componentes + tokens + i18n).
+Verificación: typecheck + build + E2E con Playwright sobre `vite preview` con API
+mockeada (17 checks: flujo demo con reveals, error+retry, `?lang=en`, dashboard HR,
+tendencias, admin). Paleta del dashboard validada para CVD con
+`dataviz/validate_palette.js`.
+
+## Corregidos en esta rama
+
+| # | Severidad | Hallazgo | Fix |
+|---|---|---|---|
+| B1 | **Alta (funcional)** | El backend envía `reveals` (la información que se obtiene al verificar) en los botones CTX de `GET /cases/{id}` y `GET /surface/{id}`, pero el frontend la descartaba. El mecanismo central del producto —"verificar se recompensa con la respuesta" (README §2, casos ambiguos)— no existía en la UI: verificar solo pintaba un checkmark. | `ButtonSet` muestra la nota revelada bajo el botón tras el clic (`.janus-reveal`); `TokenFlow` deja de filtrar el campo; tipo `ContextButtonDef` en `api/types.ts`. |
+| B2 | Alta | `TokenGenerateButton.generate()` tenía `try/finally` sin `catch`: si el POST de tokens fallaba, la promesa quedaba sin manejar y el admin no veía ningún error (el botón simplemente "no hacía nada"). | `catch` + mensaje de error visible con `role="alert"` + reintento. |
+| B3 | Media (UX) | En `TrendPanel` la flecha codificaba "mejora/empeora", no dirección numérica: DIUCP podía subir 0.61→0.72 mostrando "↓". Detectado mirando el render en la verificación E2E. | La flecha ahora sigue la dirección del número; el color (verde/rojo) codifica la valoración. Leyenda actualizada ES/EN. |
+| B4 | Media (a11y) | La pareja ámbar `#92400E` / rojo `#991B1B` de las barras de distribución es casi indistinguible (ΔE 2.9 deutan, 6.7 visión normal — falla el validador de paleta). VERIFICA verde vs COMPROMETIDO rojo también fallaba en deutan (ΔE 4.0). | Marcas de gráfico re-escalonadas a `#15803D`/`#D97706` (todas las parejas pasan; par en banda 6–8 cubierto con gaps de 2px entre segmentos + leyenda). Los textos conservan los tonos oscuros (contraste 4.5:1). |
+| B5 | Media | `OrgReportPanel.reportAsMarkdown` omitía la `privacy_note` en la exportación EN (solo la incluía en ES). | Incluida en ambos idiomas. |
+| B6 | Media (a11y) | `outline: none` en los inputs del admin eliminaba el indicador de foco; ningún botón tenía `:focus-visible`. | Clases `.janus-input`/`.janus-btn` + anillo de foco global en `tokens.ts`. |
+| B7 | Media | Errores de clipboard sin manejar (`copyReport`, `copyAll`): en contexto no seguro o permiso denegado → unhandled rejection sin feedback. | `catch` con mensaje y alternativa (descarga .md / copia manual). |
+| B8 | Media (i18n) | `AssignmentFlow` estaba hardcodeado en español: con el toggle EN el panel admin no cambiaba. | Extraído a `useI18n()` (claves `admin.*` en `es.json`/`en.json`); fecha con locale correspondiente. |
+| B9 | Baja | `ReportView` ordenaba secciones con sort lexicográfico: con ≥10 secciones `section_10` quedaría antes que `section_2` (latente; hoy hay 5). | Orden numérico. |
+| B10 | Baja (UX) | Estados de carga eran un "…" sin texto ni semántica, y las pantallas de error no ofrecían reintento (SimulationView, TokenFlow, HRDashboard, TrendPanel, OrgReportPanel, AssignmentList). | `LoadingScreen`/`ErrorScreen` compartidos (`components/common/Status.tsx`): spinner + texto + `role="status"`/`role="alert"` + botón reintentar. |
+| B11 | Baja | `?lang=en` se aplicaba en un `useEffect` tras el primer render → primer paint en español (parpadeo). `<html lang>` quedaba fijo en `es` al togglear. | Locale fijado en `main.tsx` antes del render; `setLocale` sincroniza `document.documentElement.lang`. |
+| B12 | Baja | Hint del formulario decía "Seleccioná al menos 3" pero la validación (frontend y backend) exige ≥1. | Textos alineados ("al menos uno, recomendado 3+"). |
+| B13 | Baja | Inputs numéricos sin clamp: se podía enviar `count=0` o valores fuera de min/max (p.ej. borrar el campo → 0). | Clamp en `onBlur` (1–500 / 1–365 / 1–10000), escritura libre mientras se tipea. |
+| B14 | Baja (UX) | Toggle de idioma flotante casi ilegible sobre el header navy (borde `rgba(0,0,0,0.12)` y texto gris sobre `#1B3A6B`). | Fondo translúcido claro legible sobre ambos fondos + `aria-label`. |
+| B15 | Baja | En `TrendPanel`, si la evaluación inmediata anterior no tenía cohorte válida, la fila actual perdía las flechas (comparaba solo con `points[i-1]`). | Compara contra la última evaluación anterior **con** cohorte válida. |
+| B16 | Cosmética | `DemoResultView` usaba `var(--rpt-bg)` (blanco) como fondo de página: tarjeta blanca sobre fondo blanco. Fila del silence-gap y acciones del admin sin `flex-wrap` (desborde en móvil). Barra apilada con `Math.round` por segmento (los anchos podían no sumar 100%). | Fondo `#FAFAFA`; `flexWrap`; anchos por `flexGrow` exacto. |
+
+## Documentados — NO corregidos (decidir antes de tocar)
+
+| # | Área | Hallazgo | Nota |
+|---|---|---|---|
+| P1 | Telemetría | `HOVER_BODY` solo se emite con `mouseenter`: en dispositivos táctiles nunca se dispara. Si el scoring interpreta la ausencia de hover como señal (implicit actions), los participantes de móvil quedan sesgados. | Decisión de producto/motor, no de UI: ¿emitir un evento equivalente en touch (primer `touchstart`/scroll del body) o marcar el canal del dispositivo en la sesión? |
+| P2 | Producto | El orden de los botones de acción es determinista: siempre `primary` y luego `decoy`. El comentario del código dice "no se telegrafía cuál es correcto", pero un participante que repite casos puede aprender el patrón posicional. | Aleatorizar rompería la reproducibilidad forense salvo que se use un shuffle sembrado por `session_id` y se registre el orden en los eventos. Requiere decisión + soporte del motor. |
+| P3 | Seguridad/UX | El `admin_key` viaja en la URL (`?key=`) en admin y dashboard, y se incrusta en el href "Ver dashboard". Queda en historial del navegador, logs de proxy y `Referer` si algún día hay enlaces externos. | Ya anotado como deuda en el código (`localStorage` mencionado en el docstring de HRDashboard pero no implementado). Migrar a header tras un form de login de admin, o al menos `sessionStorage` + limpieza de la URL con `history.replaceState`. |
+| P4 | Admin | `AVAILABLE_CASES` sigue hardcodeado en el formulario (los labels solo en español); ya está marcado "v2: cargar desde GET /api/v1/cases". | Al cargarlo del backend, los labels bilingües salen gratis (`title.es/en` del caso). |
+| P5 | UX | El flujo demo pierde el estado con un refresh accidental durante la simulación (no hay persistencia de `phase`/eventos). En el flujo token esto está bien resuelto (cookie + `/sim/next`). | Probablemente aceptable para una demo; documentado por si se convierte en flujo real. |
+| P6 | A11y | Las tablas del dashboard no tienen `<caption>`/`scope="col"`, y el reveal usa `role="status"` (se anuncia una vez). Mejorable en una pasada de a11y dedicada con lector de pantalla real. | Deuda menor; el resto de la semántica (roles, labels, focus) quedó cubierta en esta rama. |
+
+## Cómo re-ejecutar la verificación
+
+```bash
+cd frontend && npm run build && npx vite preview --port 4173 &
+node <scratchpad>/verify_ui.mjs   # Playwright + API mockeada, 17 checks
+```
+
+El guion vive en el scratchpad de la sesión; si se quiere versionar, moverlo a
+`frontend/e2e/` con `@playwright/test` como devDependency.

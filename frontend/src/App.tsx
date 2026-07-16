@@ -9,7 +9,7 @@
  *   ?lang=es|en                                — opcional, default "es"
  */
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useI18n, setLocale } from "./i18n";
 import { JANUS_STYLES } from "./tokens";
 import WelcomeView from "./components/welcome/WelcomeView";
@@ -44,11 +44,8 @@ function readParams(): {
 
 export default function App() {
   const { locale } = useI18n();
-  const { caseId, userId, lang, token, view, assignmentId, adminKey } = readParams();
-
-  useEffect(() => {
-    setLocale(lang);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // El locale inicial de ?lang se aplica en main.tsx, antes del primer render.
+  const { caseId, userId, token, view, assignmentId, adminKey } = readParams();
 
   const [phase, setPhase] = useState<"welcome" | "simulation" | "report">("welcome");
   const [result, setResult] = useState<SessionCreateResponse | null>(null);
@@ -63,7 +60,11 @@ export default function App() {
 
       {/* Toggle de idioma — flotante */}
       <div style={{ position: "fixed", top: "1rem", right: "1rem", zIndex: 100 }}>
-        <button className="janus-locale-btn" onClick={handleLocaleToggle}>
+        <button
+          className="janus-locale-btn"
+          onClick={handleLocaleToggle}
+          aria-label={locale === "es" ? "Switch to English" : "Cambiar a español"}
+        >
           {locale === "es" ? "EN" : "ES"}
         </button>
       </div>

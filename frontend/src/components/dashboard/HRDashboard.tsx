@@ -19,6 +19,7 @@
 import { useState, useEffect } from "react";
 import OrgReportPanel from "./OrgReportPanel";
 import TrendPanel from "./TrendPanel";
+import { LoadingScreen, ErrorScreen } from "../common/Status";
 import { useI18n } from "../../i18n";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -51,13 +52,18 @@ interface InsightsData {
   case_insights: CaseInsight[];
 }
 
-// ─── Colores semánticos ────────────────────────────────────────────────────────
+// ─── Colores semánticos (marcas de gráfico) ───────────────────────────────────
+// Paleta validada para visión con daltonismo (deutan/protan/tritan):
+// verde #15803D y ámbar #D97706 se separan del rojo #991B1B por luminosidad.
+// Los pares en banda 6–8 ΔE quedan cubiertos por codificación secundaria
+// (gaps de 2px entre segmentos + leyenda con etiqueta y conteo).
+// No usar estos tonos como color de TEXTO (contraste <4.5:1 en claros).
 
 const PROFILE_COLOR: Record<string, string> = {
-  VERIFICA:            "#166534",
+  VERIFICA:            "#15803D",
   CORRECTO_SILENCIOSO: "#1D4ED8",
   COMPROMETIDO:        "#991B1B",
-  SOBRE_REACCION:      "#92400E",
+  SOBRE_REACCION:      "#D97706",
 };
 
 const PROFILE_KEYS = [
@@ -68,9 +74,9 @@ const PROFILE_KEYS = [
 ] as const;
 
 const TIER_COLOR: Record<string, string> = {
-  RESILIENT:         "#166534",
+  RESILIENT:         "#15803D",
   OBSERVANT:         "#1D4ED8",
-  UNCERTAIN:         "#92400E",
+  UNCERTAIN:         "#D97706",
   REQUIRES_TRAINING: "#991B1B",
 };
 
@@ -172,20 +178,30 @@ function DistributionBar({
         {label}
       </div>
 
-      {/* Barra apilada */}
-      <div style={{
-        display: "flex",
-        height: "8px",
-        borderRadius: "4px",
-        overflow: "hidden",
-        marginBottom: "0.75rem",
-        background: "#F3F4F6",
-      }}>
+      {/* Barra apilada — gap de 2px entre segmentos (separación que no
+          depende del color) y anchos proporcionales exactos vía flexGrow. */}
+      <div
+        role="img"
+        aria-label={entries
+          .map(([key, n]) => `${labelMap?.[key] ?? key}: ${n} (${pct(n, total)}%)`)
+          .join(", ")}
+        style={{
+          display: "flex",
+          gap: "2px",
+          height: "8px",
+          borderRadius: "4px",
+          overflow: "hidden",
+          marginBottom: "0.75rem",
+          background: "#F3F4F6",
+        }}
+      >
         {entries.map(([key, n]) => (
           <div
             key={key}
             style={{
-              width: `${pct(n, total)}%`,
+              flexGrow: n,
+              flexBasis: 0,
+              borderRadius: "2px",
               background: colorMap[key] ?? "#9CA3AF",
             }}
             title={`${labelMap?.[key] ?? key}: ${n}`}
@@ -344,9 +360,11 @@ type DashState =
 export default function HRDashboard({ assignmentId, adminKey }: Props) {
   const { t } = useI18n();
   const [state, setState] = useState<DashState>({ phase: "loading" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setState({ phase: "loading" });
 
     fetch(`/api/v1/assignments/${assignmentId}/insights`, {
       headers: { Authorization: `Bearer ${adminKey}` },
@@ -366,34 +384,18 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
       });
 
     return () => { cancelled = true; };
-  }, [assignmentId, adminKey]);
+  }, [assignmentId, adminKey, attempt]);
 
   if (state.phase === "loading") {
-    return (
-      <div style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.8rem",
-        color: "#9CA3AF",
-      }}>
-        …
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (state.phase === "error") {
     return (
-      <div style={{
-        padding: "2rem",
-        color: "#B91C1C",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.85rem",
-      }}>
-        {state.message}
-      </div>
+      <ErrorScreen
+        message={state.message}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
     );
   }
 
@@ -502,8 +504,9 @@ export default function HRDashboard({ assignmentId, adminKey }: Props) {
               padding: "1.25rem 1.5rem",
               marginBottom: "2rem",
               display: "flex",
-              gap: "1.5rem",
+              gap: "1rem 1.5rem",
               alignItems: "flex-start",
+              flexWrap: "wrap",
             }}>
               <div>
                 <div style={{

@@ -67,6 +67,19 @@ export const JANUS_STYLES = `
     color: #166534;
   }
 
+  /* ── Nota revelada por un botón CTX ───────────────────── */
+  .janus-reveal {
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-top: none;
+    border-radius: 0 0 4px 4px;
+    padding: 0.55rem 0.9rem 0.6rem 2.4rem;
+    font-size: 0.82rem;
+    color: #14532D;
+    line-height: 1.55;
+    font-family: var(--f-ui);
+  }
+
   /* ── Botones de acción ────────────────────────────────── */
   .janus-act-btn {
     background: #FFFFFF;
@@ -103,19 +116,60 @@ export const JANUS_STYLES = `
   .janus-start-btn:hover { background: #15305C; }
 
   /* ── Locale toggle ────────────────────────────────────── */
+  /* Fondo translúcido claro: legible tanto sobre #FAFAFA como
+     sobre el header navy del reporte/dashboard. */
   .janus-locale-btn {
-    background: transparent;
-    border: 1px solid rgba(0,0,0,0.12);
+    background: rgba(255,255,255,0.85);
+    border: 1px solid rgba(55,65,81,0.35);
     border-radius: 3px;
     padding: 0.25rem 0.6rem;
     font-size: 0.72rem;
     font-family: var(--f-mono);
-    color: #6B7280;
+    color: #374151;
     cursor: pointer;
     letter-spacing: 0.06em;
-    transition: border-color 0.12s, color 0.12s;
+    transition: border-color 0.12s, color 0.12s, background 0.12s;
   }
-  .janus-locale-btn:hover { border-color: #9CA3AF; color: #374151; }
+  .janus-locale-btn:hover { border-color: #374151; background: #FFFFFF; }
+
+  /* ── Inputs ───────────────────────────────────────────── */
+  .janus-input {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.9rem;
+    border: 1px solid #E5E7EB;
+    border-radius: 4px;
+    font-family: var(--f-ui);
+    color: #111827;
+    background: #FFFFFF;
+  }
+
+  /* ── Foco visible (teclado) ───────────────────────────── */
+  .janus-ctx-btn:focus-visible,
+  .janus-act-btn:focus-visible,
+  .janus-start-btn:focus-visible,
+  .janus-locale-btn:focus-visible,
+  .janus-btn:focus-visible,
+  .janus-input:focus-visible {
+    outline: 2px solid #1B3A6B;
+    outline-offset: 2px;
+  }
+
+  /* ── Spinner de carga ─────────────────────────────────── */
+  .janus-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #E5E7EB;
+    border-top-color: #1B3A6B;
+    border-radius: 50%;
+    animation: janusSpin 0.7s linear infinite;
+  }
+  @keyframes janusSpin {
+    to { transform: rotate(360deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .janus-spinner { animation-duration: 1.6s; }
+  }
 
   /* ── Animación de entrada ─────────────────────────────── */
   .janus-fade {

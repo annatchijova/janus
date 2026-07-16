@@ -77,7 +77,8 @@
       "retry": "Reintentar",
       "cohort_guard": "El informe narrativo requiere al menos {{min}} sesiones evaluadas (guardia de privacidad).",
       "draft_banner": "Borrador generado automáticamente — revisá y corregí el texto antes de compartirlo.",
-      "narrated_by": "Narrado por"
+      "narrated_by": "Narrado por",
+      "copy_failed": "No se pudo copiar al portapapeles. Usá «Descargar .md» como alternativa."
     },
     "trend": {
       "title": "Evolución entre evaluaciones",
@@ -90,8 +91,43 @@
       "col_silence": "Silencio",
       "col_diucp": "DIUCP",
       "cohort_insufficient": "cohorte insuficiente",
-      "legend": "↓ mejora · ↑ empeora · para DIUCP la flecha se invierte (más alto = mejor)"
+      "legend": "La flecha indica la dirección del cambio vs la evaluación anterior con cohorte válida; verde = mejora, rojo = empeora (para DIUCP, más alto es mejor)."
     }
+  },
+  "admin": {
+    "eyebrow": "Janus · Administración",
+    "title": "Assignments de entrenamiento",
+    "list_label": "Assignments",
+    "new": "Nuevo assignment",
+    "empty": "No hay assignments creados todavía.",
+    "cases_expires": "{{count}} casos · vence {{date}}",
+    "tokens_issued": "{{issued}}/{{max}} tokens",
+    "completed": "{{count}} completados",
+    "view_dashboard": "Ver dashboard",
+    "urls_generated": "{{count}} URLs generadas",
+    "copy_all": "Copiar todas",
+    "copied": "✓ Copiado",
+    "copy_failed": "No se pudo copiar. Seleccioná el texto y copialo manualmente.",
+    "generate_urls": "Generar URLs",
+    "generating": "Generando…",
+    "cancel": "Cancelar",
+    "form_name_label": "Nombre del training",
+    "form_name_placeholder": "ej. Q3 2026 · Equipo de DevOps",
+    "form_cases_label": "Casos incluidos",
+    "form_cases_hint": "Seleccioná al menos uno (recomendado: 3 o más). El orden aquí es el orden que verán los participantes.",
+    "form_cases_selected": "{{count}} casos seleccionados. Recomendado: mix de maliciosos (M), benignos (B) y ambiguos (A).",
+    "form_expires_label": "Expiración (días)",
+    "form_expires_hint": "Cuántos días tienen los participantes para completar.",
+    "form_max_label": "Máximo de participantes",
+    "form_max_hint": "Cuántos tokens se pueden generar en total.",
+    "form_error_required": "Nombre y al menos un caso son requeridos.",
+    "form_submit": "Crear assignment",
+    "form_submitting": "Creando…"
+  },
+  "common": {
+    "loading": "Cargando…",
+    "retry": "Reintentar",
+    "error_title": "Algo salió mal"
   },
   "errors": {
     "load_case": "No se pudo cargar el caso.",

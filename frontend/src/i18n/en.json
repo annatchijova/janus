@@ -77,7 +77,8 @@
       "retry": "Retry",
       "cohort_guard": "The narrative report requires at least {{min}} scored sessions (privacy guard).",
       "draft_banner": "Automatically generated draft — review and edit the text before sharing it.",
-      "narrated_by": "Narrated by"
+      "narrated_by": "Narrated by",
+      "copy_failed": "Could not copy to clipboard. Use “Download .md” instead."
     },
     "trend": {
       "title": "Evolution across assessments",
@@ -90,8 +91,43 @@
       "col_silence": "Silence",
       "col_diucp": "DIUCP",
       "cohort_insufficient": "insufficient cohort",
-      "legend": "↓ improving · ↑ worsening · for DIUCP the arrow is inverted (higher = better)"
+      "legend": "The arrow shows the direction of change vs the previous assessment with a valid cohort; green = improving, red = worsening (for DIUCP, higher is better)."
     }
+  },
+  "admin": {
+    "eyebrow": "Janus · Administration",
+    "title": "Training assignments",
+    "list_label": "Assignments",
+    "new": "New assignment",
+    "empty": "No assignments created yet.",
+    "cases_expires": "{{count}} cases · expires {{date}}",
+    "tokens_issued": "{{issued}}/{{max}} tokens",
+    "completed": "{{count}} completed",
+    "view_dashboard": "View dashboard",
+    "urls_generated": "{{count}} URLs generated",
+    "copy_all": "Copy all",
+    "copied": "✓ Copied",
+    "copy_failed": "Could not copy. Select the text and copy it manually.",
+    "generate_urls": "Generate URLs",
+    "generating": "Generating…",
+    "cancel": "Cancel",
+    "form_name_label": "Training name",
+    "form_name_placeholder": "e.g. Q3 2026 · DevOps team",
+    "form_cases_label": "Included cases",
+    "form_cases_hint": "Select at least one (recommended: 3 or more). The order here is the order participants will see.",
+    "form_cases_selected": "{{count}} cases selected. Recommended: a mix of malicious (M), benign (B) and ambiguous (A).",
+    "form_expires_label": "Expiration (days)",
+    "form_expires_hint": "How many days participants have to complete.",
+    "form_max_label": "Max participants",
+    "form_max_hint": "How many tokens can be generated in total.",
+    "form_error_required": "Name and at least one case are required.",
+    "form_submit": "Create assignment",
+    "form_submitting": "Creating…"
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Retry",
+    "error_title": "Something went wrong"
   },
   "errors": {
     "load_case": "Could not load the case.",

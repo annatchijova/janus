@@ -49,6 +49,9 @@ export function getLocale(): Locale {
 
 export function setLocale(l: Locale): void {
   _locale = l;
+  // Mantener el lang del documento en sincronía (lectores de pantalla,
+  // selección de diccionario del navegador).
+  document.documentElement.lang = l;
   _listeners.forEach((cb) => cb());
 }
 
