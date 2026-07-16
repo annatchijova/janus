@@ -50,6 +50,22 @@ function clamp(value: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, Math.round(value)));
 }
 
+/**
+ * Input numérico controlado que puede vaciarse mientras se tipea
+ * (evita el "0" instantáneo de `Number("")`) y se clampea a [lo, hi]
+ * recién al perder foco o al leer `.clamped()` para enviar.
+ */
+function useClampedNumber(initial: number, lo: number, hi: number) {
+  const [value, setValue] = useState<number | "">(initial);
+  return {
+    value,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setValue(e.target.value === "" ? "" : Number(e.target.value)),
+    onBlur: () => setValue((v) => clamp(Number(v), lo, hi)),
+    clamped: () => clamp(Number(value), lo, hi),
+  };
+}
+
 const label: React.CSSProperties = {
   display: "block",
   fontSize: "0.78rem",
@@ -267,9 +283,7 @@ function TokenGenerateButton({
   adminKey: string;
 }) {
   const { t } = useI18n();
-  // number | "": permite vaciar el campo mientras se tipea; el clamp
-  // se aplica al perder foco y al usar el valor.
-  const [count, setCount] = useState<number | "">(10);
+  const count = useClampedNumber(10, 1, 500);
   const [generating, setGenerating] = useState(false);
   const [tokens, setTokens] = useState<GeneratedToken[] | null>(null);
   const [copied, setCopied] = useState(false);
@@ -284,7 +298,7 @@ function TokenGenerateButton({
         adminKey,
         {
           method: "POST",
-          body: JSON.stringify({ count: clamp(Number(count), 1, 500) }),
+          body: JSON.stringify({ count: count.clamped() }),
         },
       );
       setTokens(resp.tokens);
@@ -354,10 +368,10 @@ function TokenGenerateButton({
         type="number"
         min={1}
         max={500}
-        value={count}
+        value={count.value}
         aria-label={t("admin.generate_urls")}
-        onChange={(e) => setCount(e.target.value === "" ? "" : Number(e.target.value))}
-        onBlur={() => setCount((c) => clamp(Number(c), 1, 500))}
+        onChange={count.onChange}
+        onBlur={count.onBlur}
         className="janus-input"
         style={{ width: "70px", padding: "0.35rem 0.5rem", fontSize: "0.82rem" }}
       />
@@ -392,8 +406,8 @@ function CreateAssignmentForm({
   const { t } = useI18n();
   const [name, setName] = useState("");
   const [selectedCases, setSelectedCases] = useState<string[]>([]);
-  const [expiresDays, setExpiresDays] = useState<number | "">(30);
-  const [maxTokens, setMaxTokens] = useState<number | "">(100);
+  const expiresDays = useClampedNumber(30, 1, 365);
+  const maxTokens = useClampedNumber(100, 1, 10000);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -416,8 +430,8 @@ function CreateAssignmentForm({
         body: JSON.stringify({
           name: name.trim(),
           case_ids: selectedCases,
-          expires_days: clamp(Number(expiresDays), 1, 365),
-          max_tokens: clamp(Number(maxTokens), 1, 10000),
+          expires_days: expiresDays.clamped(),
+          max_tokens: maxTokens.clamped(),
         }),
       });
       onCreated();
@@ -510,11 +524,11 @@ function CreateAssignmentForm({
             <input
               type="number"
               className="janus-input"
-              value={expiresDays}
+              value={expiresDays.value}
               min={1}
               max={365}
-              onChange={(e) => setExpiresDays(e.target.value === "" ? "" : Number(e.target.value))}
-              onBlur={() => setExpiresDays((d) => clamp(Number(d), 1, 365))}
+              onChange={expiresDays.onChange}
+              onBlur={expiresDays.onBlur}
             />
             <p style={hint}>{t("admin.form_expires_hint")}</p>
           </div>
@@ -523,11 +537,11 @@ function CreateAssignmentForm({
             <input
               type="number"
               className="janus-input"
-              value={maxTokens}
+              value={maxTokens.value}
               min={1}
               max={10000}
-              onChange={(e) => setMaxTokens(e.target.value === "" ? "" : Number(e.target.value))}
-              onBlur={() => setMaxTokens((m) => clamp(Number(m), 1, 10000))}
+              onChange={maxTokens.onChange}
+              onBlur={maxTokens.onBlur}
             />
             <p style={hint}>{t("admin.form_max_hint")}</p>
           </div>

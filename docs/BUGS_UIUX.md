@@ -41,6 +41,38 @@ tendencias, admin). Paleta del dashboard validada para CVD con
 | R7 | Baja | Inputs numéricos controlados con `Number(e.target.value)`: vaciar el campo lo re-renderizaba a "0" al instante (imposible borrar para tipear). Y el clamp de `onBlur` convertía un campo vaciado en el mínimo sin aviso. | Estado `number \| ""` (se puede vaciar mientras se tipea), clamp al perder foco y al usar el valor (el POST siempre manda un número válido). |
 | R8 | Baja | `alert()` para fallos de portapapeles (intrusivo, sin contexto); `DemoResultView` con `#FAFAFA` hardcodeado rompía el single-source-of-truth de tokens. | Feedback inline con `role="alert"`; nuevo token `--rpt-page`. |
 
+## Segunda pasada de code-review — limpieza (reuse/simplificación/altitud)
+
+Dos finders adicionales (reuse+simplificación+eficiencia; altitud+convenciones)
+sobre el diff de las dos tandas anteriores. No encontraron bugs — solo
+duplicación introducida por los propios fixes. Aplicado lo que reducía código
+real sin forzar abstracciones para casos que en realidad son distintos:
+
+| # | Hallazgo | Fix |
+|---|---|---|
+| C1 | El patrón "fetch al montar + contador de intento para reintentar" se implementó 3 veces por separado (`HRDashboard`, `TrendPanel`'s `TokenFlow`→`ParticipantReportView`). | Extraído a `hooks/useAsyncData.ts`, usado en `HRDashboard` y `ParticipantReportView`. **`SimulationView` queda aparte a propósito**: su efecto de carga hace más que fetch+setState (reinicia telemetría, empuja `EMAIL_OPEN`, calcula `startedAt`) — forzarlo en el hook genérico habría sido la abstracción prematura que se pidió evitar, no una simplificación. |
+| C2 | `AssignmentFlow`: el patrón de input numérico controlado (`number \| ""` + clamp en blur) estaba copiado 3 veces en el mismo archivo (`count`, `expiresDays`, `maxTokens`). | Extraído a `useClampedNumber(initial, lo, hi)` dentro del mismo archivo (no amerita un módulo aparte para un solo consumidor). |
+| C3 | `TrendPanel`: el botón "Reintentar" duplicaba verbatim el objeto de estilos del botón "Ver tendencia". | Extraído a `const btnLoad`. |
+| C4 | `App.tsx`: `readParams()` seguía parseando `lang` pero ya no se usaba (el locale inicial se aplica en `main.tsx` antes del primer render, desde esta misma rama) — quedaba como una segunda fuente de verdad muerta. | Eliminado del tipo de retorno y del cuerpo de `readParams()`. |
+
+Descartado (riesgo/beneficio no lo justifica, documentado por si se retoma):
+
+- Unificar `submit_error`/`submitSession` entre `SimulationView` y `TokenFlow`:
+  son 2 call sites con payloads y auth distintos (`user_id` vs cookie); forzar
+  un hook común ahora sería la abstracción prematura para 2 casos, no una
+  simplificación real.
+- Los estados de carga "inline" de `OrgReportPanel`/`TrendPanel`/`AssignmentList`
+  no reusan `LoadingScreen` (que asume página completa, `minHeight: 100vh`).
+  Darle una variante inline es un cambio con superficie visual propia — se
+  deja para una pasada de UI dedicada, no como limpieza de bajo riesgo.
+- Consolidar `btnPrimary`/`btnSecondary` locales de `AssignmentFlow` con las
+  clases `.janus-start-btn`/`.janus-act-btn`: son paletas visuales distintas
+  (formulario de admin vs. simulación); forzarlas a compartir clase arriesga
+  una regresión visual para un ahorro cosmético.
+
+Verificado: typecheck + build + los mismos 21 checks E2E (ahora ejercitando
+`useAsyncData` vía HRDashboard/TrendPanel y `useClampedNumber` vía AssignmentFlow).
+
 ## Documentados — NO corregidos (decidir antes de tocar)
 
 ### P0 · El participante nunca puede ver su reporte (preexistente en `main`, backend)

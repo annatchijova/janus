@@ -66,6 +66,18 @@ function delta(
   return { arrow: d > 0 ? "↑" : "↓", color: improved ? "#15803D" : "#B91C1C", improved };
 }
 
+/** Estilo compartido por los botones "Ver tendencia" y "Reintentar" — mismo look. */
+const btnLoad: React.CSSProperties = {
+  background: "#FFFFFF",
+  color: "#374151",
+  border: "1px solid #D1D5DB",
+  borderRadius: "6px",
+  padding: "0.45rem 1rem",
+  fontSize: "0.8rem",
+  fontFamily: "var(--f-ui)",
+  cursor: "pointer",
+};
+
 function DeltaMark({ d }: { d: ReturnType<typeof delta> }) {
   const { t } = useI18n();
   if (d === null) return null;
@@ -120,16 +132,7 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
       </div>
 
       {state.phase === "idle" && (
-        <button className="janus-btn" onClick={load} style={{
-          background: "#FFFFFF",
-          color: "#374151",
-          border: "1px solid #D1D5DB",
-          borderRadius: "6px",
-          padding: "0.45rem 1rem",
-          fontSize: "0.8rem",
-          fontFamily: "var(--f-ui)",
-          cursor: "pointer",
-        }}>
+        <button className="janus-btn" onClick={load} style={btnLoad}>
           {t("dashboard.trend.load")}
         </button>
       )}
@@ -151,17 +154,7 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
       {state.phase === "error" && (
         <div role="alert" style={{ fontSize: "0.83rem", fontFamily: "var(--f-mono)", color: "#B91C1C" }}>
           {state.message}
-          <button className="janus-btn" onClick={load} style={{
-            background: "#FFFFFF",
-            color: "#374151",
-            border: "1px solid #D1D5DB",
-            borderRadius: "6px",
-            padding: "0.25rem 0.7rem",
-            fontSize: "0.75rem",
-            fontFamily: "var(--f-ui)",
-            cursor: "pointer",
-            marginLeft: "0.75rem",
-          }}>
+          <button className="janus-btn" onClick={load} style={{ ...btnLoad, padding: "0.25rem 0.7rem", fontSize: "0.75rem", marginLeft: "0.75rem" }}>
             {t("common.retry")}
           </button>
         </div>

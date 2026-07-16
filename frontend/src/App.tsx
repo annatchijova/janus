@@ -20,21 +20,21 @@ import TokenFlow from "./components/token/TokenFlow";
 import AssignmentFlow from "./components/admin/AssignmentFlow";
 import HRDashboard from "./components/dashboard/HRDashboard";
 
+// `lang` NO se parsea acá — main.tsx lo aplica antes del primer render
+// (setLocale) para evitar el parpadeo ES→EN; parsearlo también aquí
+// quedaría como una segunda fuente de verdad muerta.
 function readParams(): {
   caseId: string | null;
   userId: string | null;
-  lang: "es" | "en";
   token: string | null;
   view: string | null;
   assignmentId: string | null;
   adminKey: string | null;
 } {
   const p = new URLSearchParams(window.location.search);
-  const lang = p.get("lang");
   return {
     caseId:       p.get("case"),
     userId:       p.get("user"),
-    lang:         lang === "en" ? "en" : "es",
     token:        p.get("token"),
     view:         p.get("view"),
     assignmentId: p.get("assignment"),

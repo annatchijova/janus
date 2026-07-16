@@ -395,7 +395,7 @@ export default function TokenFlow({ token }: Props) {
 // ─── ParticipantReportView ────────────────────────────────────────────────────
 // Versión del ReportView que usa GET /sim/sessions/{id}/report (cookie auth)
 
-import { useState as useStateR, useEffect as useEffectR } from "react";
+import { useAsyncData } from "../../hooks/useAsyncData";
 import type { ReportResponse } from "../../api/types";
 
 function ParticipantReportView({
@@ -405,23 +405,10 @@ function ParticipantReportView({
   sessionId: string;
   locale: "es" | "en";
 }) {
-  const [state, setStateR] = useStateR<
-    | { phase: "loading" }
-    | { phase: "ready"; data: ReportResponse }
-    | { phase: "error"; message: string }
-  >({ phase: "loading" });
-  const [attempt, setAttempt] = useStateR(0);
-
-  useEffectR(() => {
-    let cancelled = false;
-    setStateR({ phase: "loading" });
-
-    apiFetch<ReportResponse>(`/sim/sessions/${sessionId}/report`)
-      .then((data) => { if (!cancelled) setStateR({ phase: "ready", data }); })
-      .catch((err) => { if (!cancelled) setStateR({ phase: "error", message: String(err.message) }); });
-
-    return () => { cancelled = true; };
-  }, [sessionId, attempt]);
+  const { state, retry } = useAsyncData<ReportResponse>(
+    () => apiFetch<ReportResponse>(`/sim/sessions/${sessionId}/report`),
+    [sessionId],
+  );
 
   if (state.phase === "loading") {
     return (
@@ -438,7 +425,7 @@ function ParticipantReportView({
         message={state.message}
         // Re-fetch en la misma sesión: recargar la página perdería
         // lastSessionId y dejaría el reporte inaccesible.
-        onRetry={() => setAttempt((n) => n + 1)}
+        onRetry={retry}
       />
     );
   }

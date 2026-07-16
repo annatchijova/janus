@@ -16,10 +16,10 @@
  * Ruta: src/components/dashboard/HRDashboard.tsx
  */
 
-import { useState, useEffect } from "react";
 import OrgReportPanel from "./OrgReportPanel";
 import TrendPanel from "./TrendPanel";
 import { LoadingScreen, ErrorScreen } from "../common/Status";
+import { useAsyncData } from "../../hooks/useAsyncData";
 import { useI18n } from "../../i18n";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -352,51 +352,28 @@ interface Props {
   adminKey: string;
 }
 
-type DashState =
-  | { phase: "loading" }
-  | { phase: "ready"; data: InsightsData }
-  | { phase: "error"; message: string };
-
 export default function HRDashboard({ assignmentId, adminKey }: Props) {
   const { t } = useI18n();
-  const [state, setState] = useState<DashState>({ phase: "loading" });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    setState({ phase: "loading" });
-
-    fetch(`/api/v1/assignments/${assignmentId}/insights`, {
-      headers: { Authorization: `Bearer ${adminKey}` },
-    })
-      .then(async (res) => {
+  const { state, retry } = useAsyncData<InsightsData>(
+    () =>
+      fetch(`/api/v1/assignments/${assignmentId}/insights`, {
+        headers: { Authorization: `Bearer ${adminKey}` },
+      }).then(async (res) => {
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
           throw new Error(err.detail ?? `HTTP ${res.status}`);
         }
         return res.json() as Promise<InsightsData>;
-      })
-      .then((data) => {
-        if (!cancelled) setState({ phase: "ready", data });
-      })
-      .catch((err) => {
-        if (!cancelled) setState({ phase: "error", message: String(err.message) });
-      });
-
-    return () => { cancelled = true; };
-  }, [assignmentId, adminKey, attempt]);
+      }),
+    [assignmentId, adminKey],
+  );
 
   if (state.phase === "loading") {
     return <LoadingScreen />;
   }
 
   if (state.phase === "error") {
-    return (
-      <ErrorScreen
-        message={state.message}
-        onRetry={() => setAttempt((n) => n + 1)}
-      />
-    );
+    return <ErrorScreen message={state.message} onRetry={retry} />;
   }
 
   const { data } = state;
