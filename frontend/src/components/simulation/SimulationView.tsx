@@ -35,7 +35,12 @@ type SimState =
   | { phase: "loading" }
   | { phase: "ready";      caseData: CaseResponse; startedAt: number }
   | { phase: "submitting"; caseData: CaseResponse; startedAt: number }
-  | { phase: "error";      message: string };
+  // Fallo cargando el caso: reintentar recarga desde cero (no hay telemetría aún).
+  | { phase: "error";      message: string }
+  // Fallo enviando la decisión: reintentar re-POSTea la MISMA sesión —
+  // los eventos registrados (hovers, verificaciones, decisión) se conservan;
+  // recargar el caso aquí destruiría la telemetría genuina del primer pase.
+  | { phase: "submit_error"; caseData: CaseResponse; startedAt: number; message: string; decisionPath: string };
 
 export default function SimulationView({ caseId, userId, onComplete }: Props) {
   const { locale, t } = useI18n();
@@ -109,6 +114,15 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
       payload: { button_code: code, decision_path: decisionPath },
     });
 
+    await submitSession(caseData, startedAt, decisionPath);
+  }
+
+  /** POST de la sesión; reutilizado por el reintento sin regenerar eventos. */
+  async function submitSession(
+    caseData: CaseResponse,
+    startedAt: number,
+    decisionPath: string,
+  ) {
     setState({ phase: "submitting", caseData, startedAt });
 
     try {
@@ -124,7 +138,7 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
         err instanceof ApiClientError
           ? `${err.status}: ${err.detail}`
           : t("errors.submit");
-      setState({ phase: "error", message: msg });
+      setState({ phase: "submit_error", caseData, startedAt, message: msg, decisionPath });
     }
   }
 
@@ -139,6 +153,16 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
       <ErrorScreen
         message={state.message}
         onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
+  }
+
+  if (state.phase === "submit_error") {
+    const { caseData, startedAt, decisionPath } = state;
+    return (
+      <ErrorScreen
+        message={state.message}
+        onRetry={() => submitSession(caseData, startedAt, decisionPath)}
       />
     );
   }

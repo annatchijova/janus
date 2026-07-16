@@ -58,17 +58,30 @@ function delta(
   curr: string,
   prev: string | null,
   lowerIsBetter: boolean,
-): { arrow: string; color: string } | null {
+): { arrow: string; color: string; improved: boolean | null } | null {
   if (prev === null) return null;
   const d = Number(curr) - Number(prev);
-  if (Math.abs(d) < 0.005) return { arrow: "·", color: "#9CA3AF" };
+  if (Math.abs(d) < 0.005) return { arrow: "·", color: "#9CA3AF", improved: null };
   const improved = lowerIsBetter ? d < 0 : d > 0;
-  return { arrow: d > 0 ? "↑" : "↓", color: improved ? "#15803D" : "#B91C1C" };
+  return { arrow: d > 0 ? "↑" : "↓", color: improved ? "#15803D" : "#B91C1C", improved };
 }
 
-function DeltaMark({ d }: { d: { arrow: string; color: string } | null }) {
+function DeltaMark({ d }: { d: ReturnType<typeof delta> }) {
+  const { t } = useI18n();
   if (d === null) return null;
-  return <span style={{ color: d.color, marginLeft: "0.3rem" }}>{d.arrow}</span>;
+  // La valencia también viaja en texto (title/aria-label): el par
+  // verde/rojo no es distinguible con daltonismo rojo-verde.
+  const valence =
+    d.improved === null
+      ? t("dashboard.trend.no_change")
+      : d.improved
+        ? t("dashboard.trend.improved")
+        : t("dashboard.trend.worsened");
+  return (
+    <span title={valence} aria-label={valence} style={{ color: d.color, marginLeft: "0.3rem" }}>
+      {d.arrow}
+    </span>
+  );
 }
 
 export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {

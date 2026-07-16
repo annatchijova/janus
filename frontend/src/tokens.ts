@@ -26,6 +26,7 @@ export const JANUS_STYLES = `
 
     /* Reporte (documento forense) */
     --rpt-bg:        #FFFFFF;
+    --rpt-page:      #FAFAFA;  /* fondo de página cuando el contenido es una tarjeta blanca */
     --rpt-text:      #111827;
     --rpt-text2:     #6B7280;
     --rpt-navy:      #1B3A6B;
@@ -56,11 +57,12 @@ export const JANUS_STYLES = `
     width: 100%;
     transition: border-color 0.12s, background 0.12s;
   }
-  .janus-ctx-btn:hover:not(:disabled) {
+  .janus-ctx-btn:hover:not(:disabled):not(.checked) {
     border-color: #9CA3AF;
     background: #F9FAFB;
   }
-  .janus-ctx-btn:disabled { cursor: default; }
+  .janus-ctx-btn:disabled,
+  .janus-ctx-btn.checked { cursor: default; }
   .janus-ctx-btn.checked {
     background: #F0FDF4;
     border-color: #86EFAC;
@@ -168,7 +170,8 @@ export const JANUS_STYLES = `
     to { transform: rotate(360deg); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .janus-spinner { animation-duration: 1.6s; }
+    /* Sin rotación: el texto que acompaña al spinner ya comunica el estado. */
+    .janus-spinner { animation: none; }
   }
 
   /* ── Animación de entrada ─────────────────────────────── */

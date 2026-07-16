@@ -91,6 +91,9 @@
       "col_silence": "Silence",
       "col_diucp": "DIUCP",
       "cohort_insufficient": "insufficient cohort",
+      "improved": "improving",
+      "worsened": "worsening",
+      "no_change": "no change",
       "legend": "The arrow shows the direction of change vs the previous assessment with a valid cohort; green = improving, red = worsening (for DIUCP, higher is better)."
     }
   },

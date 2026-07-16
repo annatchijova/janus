@@ -267,7 +267,9 @@ function TokenGenerateButton({
   adminKey: string;
 }) {
   const { t } = useI18n();
-  const [count, setCount] = useState(10);
+  // number | "": permite vaciar el campo mientras se tipea; el clamp
+  // se aplica al perder foco y al usar el valor.
+  const [count, setCount] = useState<number | "">(10);
   const [generating, setGenerating] = useState(false);
   const [tokens, setTokens] = useState<GeneratedToken[] | null>(null);
   const [copied, setCopied] = useState(false);
@@ -282,7 +284,7 @@ function TokenGenerateButton({
         adminKey,
         {
           method: "POST",
-          body: JSON.stringify({ count }),
+          body: JSON.stringify({ count: clamp(Number(count), 1, 500) }),
         },
       );
       setTokens(resp.tokens);
@@ -300,9 +302,11 @@ function TokenGenerateButton({
     const text = tokens.map((tok) => tok.url).join("\n");
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
+      setError(null);
       setTimeout(() => setCopied(false), 2000);
     }).catch(() => {
-      alert(t("admin.copy_failed"));
+      // El textarea de abajo sigue permitiendo la copia manual.
+      setError(t("admin.copy_failed"));
     });
   }
 
@@ -311,13 +315,18 @@ function TokenGenerateButton({
       // flex-basis 100%: ocupa su propia línea completa dentro de la fila
       // de acciones (el textarea quedaba comprimido junto al enlace).
       <div style={{ marginTop: "0.5rem", flex: "1 1 100%" }}>
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "0.5rem" }}>
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "0.5rem", flexWrap: "wrap" }}>
           <span style={{ fontSize: "0.8rem", color: "#166534", fontFamily: "var(--f-mono)" }}>
             {t("admin.urls_generated", { count: String(tokens.length) })}
           </span>
           <button className="janus-btn" onClick={copyAll} style={{ ...btnSecondary, fontSize: "0.78rem", padding: "0.3rem 0.75rem" }}>
             {copied ? t("admin.copied") : t("admin.copy_all")}
           </button>
+          {error && (
+            <span role="alert" style={{ fontSize: "0.75rem", color: "#B91C1C", fontFamily: "var(--f-mono)" }}>
+              {error}
+            </span>
+          )}
         </div>
         <textarea
           readOnly
@@ -347,8 +356,8 @@ function TokenGenerateButton({
         max={500}
         value={count}
         aria-label={t("admin.generate_urls")}
-        onChange={(e) => setCount(Number(e.target.value))}
-        onBlur={() => setCount((c) => clamp(c, 1, 500))}
+        onChange={(e) => setCount(e.target.value === "" ? "" : Number(e.target.value))}
+        onBlur={() => setCount((c) => clamp(Number(c), 1, 500))}
         className="janus-input"
         style={{ width: "70px", padding: "0.35rem 0.5rem", fontSize: "0.82rem" }}
       />
@@ -383,8 +392,8 @@ function CreateAssignmentForm({
   const { t } = useI18n();
   const [name, setName] = useState("");
   const [selectedCases, setSelectedCases] = useState<string[]>([]);
-  const [expiresDays, setExpiresDays] = useState(30);
-  const [maxTokens, setMaxTokens] = useState(100);
+  const [expiresDays, setExpiresDays] = useState<number | "">(30);
+  const [maxTokens, setMaxTokens] = useState<number | "">(100);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -407,8 +416,8 @@ function CreateAssignmentForm({
         body: JSON.stringify({
           name: name.trim(),
           case_ids: selectedCases,
-          expires_days: expiresDays,
-          max_tokens: maxTokens,
+          expires_days: clamp(Number(expiresDays), 1, 365),
+          max_tokens: clamp(Number(maxTokens), 1, 10000),
         }),
       });
       onCreated();
@@ -504,8 +513,8 @@ function CreateAssignmentForm({
               value={expiresDays}
               min={1}
               max={365}
-              onChange={(e) => setExpiresDays(Number(e.target.value))}
-              onBlur={() => setExpiresDays((d) => clamp(d, 1, 365))}
+              onChange={(e) => setExpiresDays(e.target.value === "" ? "" : Number(e.target.value))}
+              onBlur={() => setExpiresDays((d) => clamp(Number(d), 1, 365))}
             />
             <p style={hint}>{t("admin.form_expires_hint")}</p>
           </div>
@@ -517,8 +526,8 @@ function CreateAssignmentForm({
               value={maxTokens}
               min={1}
               max={10000}
-              onChange={(e) => setMaxTokens(Number(e.target.value))}
-              onBlur={() => setMaxTokens((m) => clamp(m, 1, 10000))}
+              onChange={(e) => setMaxTokens(e.target.value === "" ? "" : Number(e.target.value))}
+              onBlur={() => setMaxTokens((m) => clamp(Number(m), 1, 10000))}
             />
             <p style={hint}>{t("admin.form_max_hint")}</p>
           </div>

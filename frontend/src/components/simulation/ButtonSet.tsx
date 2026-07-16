@@ -80,12 +80,19 @@ export default function ButtonSet({
             {buttonSet.context.map((btn) => {
               const checked = checkedContext.includes(btn.code);
               const revealed = checked && btn.reveals ? btn.reveals[locale] : null;
+              const revealId = `janus-reveal-${btn.code}`;
               return (
                 <div key={btn.code}>
+                  {/* aria-disabled en vez de disabled al quedar verificado:
+                      un disabled real expulsa el foco del teclado y hace el
+                      botón (y su nota revelada) inalcanzable para lectores
+                      de pantalla. Los handlers ya ignoran clics repetidos. */}
                   <button
-                    disabled={checked || disabled}
+                    disabled={disabled}
+                    aria-disabled={checked || disabled}
                     className={`janus-ctx-btn${checked ? " checked" : ""}`}
                     aria-pressed={checked}
+                    aria-describedby={revealed ? revealId : undefined}
                     style={revealed ? { borderRadius: "4px 4px 0 0" } : undefined}
                     onClick={() =>
                       onContextAction(btn.code, Date.now() - startedAt)
@@ -106,7 +113,7 @@ export default function ButtonSet({
                     {btn.label[locale]}
                   </button>
                   {revealed && (
-                    <div className="janus-reveal janus-fade" role="status">
+                    <div id={revealId} className="janus-reveal janus-fade">
                       {revealed}
                     </div>
                   )}

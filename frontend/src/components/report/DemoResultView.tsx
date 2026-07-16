@@ -50,9 +50,9 @@ export default function DemoResultView({ result }: Props) {
   return (
     <div className="janus-fade" style={{
       minHeight: "100vh",
-      // #FAFAFA fijo: --rpt-bg es blanco y la tarjeta también — el borde
-      // de la tarjeta desaparecía sobre fondo blanco.
-      background: "#FAFAFA",
+      // --rpt-page (≠ --rpt-bg): la tarjeta es blanca y sobre fondo blanco
+      // su borde desaparecía.
+      background: "var(--rpt-page)",
       padding: "3rem 1rem",
       fontFamily: "var(--f-ui)",
     }}>

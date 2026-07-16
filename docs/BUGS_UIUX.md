@@ -28,7 +28,46 @@ tendencias, admin). Paleta del dashboard validada para CVD con
 | B15 | Baja | En `TrendPanel`, si la evaluación inmediata anterior no tenía cohorte válida, la fila actual perdía las flechas (comparaba solo con `points[i-1]`). | Compara contra la última evaluación anterior **con** cohorte válida. |
 | B16 | Cosmética | `DemoResultView` usaba `var(--rpt-bg)` (blanco) como fondo de página: tarjeta blanca sobre fondo blanco. Fila del silence-gap y acciones del admin sin `flex-wrap` (desborde en móvil). Barra apilada con `Math.round` por segmento (los anchos podían no sumar 100%). | Fondo `#FAFAFA`; `flexWrap`; anchos por `flexGrow` exacto. |
 
+## Corregidos tras la pasada de code-review (multi-agente)
+
+| # | Severidad | Hallazgo | Fix |
+|---|---|---|---|
+| R1 | Alta | Reintentar tras un fallo de **envío** recargaba/reiniciaba el caso: se descartaban todos los eventos registrados (hovers, verificaciones, decisión) y el participante rehacía el caso con conocimiento previo → telemetría corrupta (offsets mínimos, verificación "gratis"). | `SimulationView` y `TokenFlow` distinguen `submit_error` de error de carga: el reintento re-POSTea la **misma** sesión con los eventos originales. |
+| R2 | Alta | En el flujo token, reintentar un fallo al cargar el **reporte** recargaba la página: `lastSessionId` (ref en memoria) se pierde y el flujo cae en la pantalla "done" — el reporte quedaba inaccesible para siempre. | `ParticipantReportView` reintenta el fetch del reporte en la misma sesión, sin recargar. |
+| R3 | Media | El fix del export EN (B5) incrustaba la `privacy_note` en **español** dentro del informe inglés: el JSON del backend siempre la devuelve en ES (solo el PDF la localiza). | Backend: campo aditivo `privacy_note_en` en `OrgReportResponse` (compatible; `privacy_note` intacto). Frontend: usa la nota del idioma activo en export y footer, con fallback a ES. |
+| R4 | Media (a11y) | El botón CTX verificado usaba `disabled`: expulsa el foco del teclado (volver a tabular desde el inicio tras cada verificación) y la nota revelada montada con `role="status"` + contenido inicial no la anuncian los lectores de pantalla. | `aria-disabled` (los handlers ya ignoran clics repetidos, sin eventos duplicados), `aria-describedby` del botón → nota revelada, CSS de hover/cursor ajustado. |
+| R5 | Media (a11y) | La valencia de las flechas de tendencia quedaba solo en color verde/rojo — precisamente el par indistinguible con daltonismo rojo-verde. | `title` + `aria-label` con "mejora/empeora/sin cambio" (ES/EN) en cada flecha; la dirección numérica ya es textual. |
+| R6 | Baja (a11y) | El spinner seguía girando (solo más lento) bajo `prefers-reduced-motion`, inconsistente con `.janus-fade` que sí se desactiva. | `animation: none`; el texto acompañante comunica el estado. |
+| R7 | Baja | Inputs numéricos controlados con `Number(e.target.value)`: vaciar el campo lo re-renderizaba a "0" al instante (imposible borrar para tipear). Y el clamp de `onBlur` convertía un campo vaciado en el mínimo sin aviso. | Estado `number \| ""` (se puede vaciar mientras se tipea), clamp al perder foco y al usar el valor (el POST siempre manda un número válido). |
+| R8 | Baja | `alert()` para fallos de portapapeles (intrusivo, sin contexto); `DemoResultView` con `#FAFAFA` hardcodeado rompía el single-source-of-truth de tokens. | Feedback inline con `role="alert"`; nuevo token `--rpt-page`. |
+
 ## Documentados — NO corregidos (decidir antes de tocar)
+
+### P0 · El participante nunca puede ver su reporte (preexistente en `main`, backend)
+
+Cadena confirmada leyendo el backend:
+
+1. `POST /sim/sessions` del **último** caso setea `token.completed_at` en la misma
+   transacción (`sim_sessions.py:367`).
+2. El frontend llama a continuación `GET /sim/next` para decidir la fase → su
+   dependencia `get_sim_token` devuelve **403** si `completed_at` no es NULL
+   (`sim_auth.py:95`). El participante ve un error en vez de la fase de reporte.
+3. Aunque el frontend saltase el `/sim/next`, `GET /sim/sessions/{id}/report`
+   usa la misma dependencia → también 403. Y `POST /sim/auth` rechaza tokens
+   completados (`sim_auth.py:167`) → recargar tampoco ayuda: **bucle de Forbidden**.
+
+Es decir: la fase `reporting` del TokenFlow es código muerto en producción — el
+reporte individual (pilar del producto: "solo el empleado ve su reporte") es
+inaccesible. No hay tests que fijen esta política (no existe `test_api_sim_*`).
+
+**Propuesta** (decisión de política de auth, por eso no se tocó en esta rama):
+una dependencia `get_sim_token_allow_completed` (idéntica, sin el check de
+`completed_at`) para los endpoints de **solo lectura** del participante
+(`GET /sim/next`, `GET /sim/sessions/{id}/report`) y para `POST /sim/auth`
+(re-canje de token completado = solo lectura del reporte). La ventana de acceso
+queda acotada por `expires_at`, que ya se valida. `POST /sim/sessions` y
+`GET /surface/*` mantienen el check estricto (no se pueden re-hacer casos).
+Añadir tests del flujo completo al implementarlo.
 
 | # | Área | Hallazgo | Nota |
 |---|---|---|---|

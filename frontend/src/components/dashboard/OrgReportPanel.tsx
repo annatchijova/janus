@@ -30,7 +30,8 @@ interface OrgReportData {
   narrative: Record<string, ReportSection>;
   narrative_backend: string;
   report_prompt_version: string;
-  privacy_note: string;
+  privacy_note: string;        // ES (campo histórico)
+  privacy_note_en?: string;    // EN (backend >= esta rama)
 }
 
 interface Props {
@@ -54,7 +55,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
   const { t } = useI18n();
   const [state, setState]   = useState<PanelState>({ phase: "idle" });
   const [lang, setLang]     = useState<"es" | "en">("es");
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
   async function generate() {
     setState({ phase: "loading" });
@@ -80,6 +81,13 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
       .filter((s): s is ReportSection => Boolean(s));
   }
 
+  /** Nota de privacidad en el idioma del informe (fallback: ES histórico). */
+  function privacyNote(data: OrgReportData): string {
+    return lang === "en" && data.privacy_note_en
+      ? data.privacy_note_en
+      : data.privacy_note;
+  }
+
   function reportAsMarkdown(data: OrgReportData): string {
     const title =
       lang === "es"
@@ -87,8 +95,8 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
         : `# Organizational report — ${data.assignment_name}`;
     const meta =
       lang === "es"
-        ? `> Generado: ${data.generated_at} · Narrado por: ${data.narrative_backend} · prompt v${data.report_prompt_version}\n>\n> ${data.privacy_note}`
-        : `> Generated: ${data.generated_at} · Narrated by: ${data.narrative_backend} · prompt v${data.report_prompt_version}\n>\n> ${data.privacy_note}`;
+        ? `> Generado: ${data.generated_at} · Narrado por: ${data.narrative_backend} · prompt v${data.report_prompt_version}\n>\n> ${privacyNote(data)}`
+        : `> Generated: ${data.generated_at} · Narrated by: ${data.narrative_backend} · prompt v${data.report_prompt_version}\n>\n> ${privacyNote(data)}`;
     const body = sections(data)
       .map((s, i) =>
         lang === "es"
@@ -102,13 +110,13 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
   async function copyReport(data: OrgReportData) {
     try {
       await navigator.clipboard.writeText(reportAsMarkdown(data));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyState("copied");
     } catch {
       // Clipboard no disponible (contexto no seguro / permiso denegado):
       // la descarga .md sigue funcionando como alternativa.
-      alert(t("dashboard.orgReport.copy_failed"));
+      setCopyState("failed");
     }
+    setTimeout(() => setCopyState("idle"), 3000);
   }
 
   function downloadReport(data: OrgReportData) {
@@ -156,7 +164,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
               {lang === "es" ? "EN" : "ES"}
             </button>
             <button className="janus-btn" onClick={() => copyReport(state.data)} style={btnSecondary}>
-              {copied ? t("dashboard.orgReport.copied") : t("dashboard.orgReport.copy")}
+              {copyState === "copied" ? t("dashboard.orgReport.copied") : t("dashboard.orgReport.copy")}
             </button>
             <button className="janus-btn" onClick={() => downloadReport(state.data)} style={btnSecondary}>
               {t("dashboard.orgReport.download")}
@@ -164,6 +172,17 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
           </div>
         )}
       </div>
+
+      {copyState === "failed" && (
+        <div role="alert" style={{
+          fontSize: "0.78rem",
+          color: "#B91C1C",
+          fontFamily: "var(--f-mono)",
+          marginBottom: "0.75rem",
+        }}>
+          {t("dashboard.orgReport.copy_failed")}
+        </div>
+      )}
 
       {state.phase === "idle" && (
         <div>
@@ -275,7 +294,7 @@ export default function OrgReportPanel({ assignmentId, adminKey }: Props) {
             fontFamily: "var(--f-mono)",
             lineHeight: 1.8,
           }}>
-            {state.data.privacy_note}<br />
+            {privacyNote(state.data)}<br />
             {t("dashboard.orgReport.narrated_by")}: {state.data.narrative_backend} ·
             prompt v{state.data.report_prompt_version} ·
             {" "}{state.data.generated_at}

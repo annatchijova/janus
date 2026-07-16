@@ -87,7 +87,12 @@ type TokenPhase =
   | { kind: "submitting"; surface: SurfaceResponse; startedAt: number }
   | { kind: "reporting"; sessionId: string; caseId: string }
   | { kind: "done" }
-  | { kind: "error"; message: string };
+  // Fallo en canje/carga: el reintento recarga la página (el canje es idempotente).
+  | { kind: "error"; message: string }
+  // Fallo enviando la decisión: el reintento re-POSTea la MISMA sesión —
+  // recargar aquí descartaría los eventos registrados y forzaría a rehacer
+  // el caso con conocimiento previo (telemetría corrupta).
+  | { kind: "submit_error"; surface: SurfaceResponse; startedAt: number; message: string; code: string };
 
 // ─── Función fetch con cookie (credentials: include) ─────────────────────────
 
@@ -204,6 +209,11 @@ export default function TokenFlow({ token }: Props) {
       payload: { button_code: code },
     });
 
+    await submitSession(surface, startedAt, code);
+  }
+
+  /** POST de la sesión; reutilizado por el reintento sin regenerar eventos. */
+  async function submitSession(surface: SurfaceResponse, startedAt: number, code: string) {
     setPhase({ kind: "submitting", surface, startedAt });
 
     try {
@@ -221,7 +231,7 @@ export default function TokenFlow({ token }: Props) {
       // Cargar siguiente caso
       await loadNextCase();
     } catch (err) {
-      setPhase({ kind: "error", message: String((err as Error).message) });
+      setPhase({ kind: "submit_error", surface, startedAt, message: String((err as Error).message), code });
     }
   }
 
@@ -235,9 +245,20 @@ export default function TokenFlow({ token }: Props) {
     return (
       <ErrorScreen
         message={phase.message}
-        // El canje del token es idempotente en backend: recargar retoma
-        // el flujo donde quedó (próximo caso pendiente).
+        // Solo para fallos de canje/carga: el canje es idempotente y recargar
+        // retoma el flujo en el próximo caso pendiente. (Los fallos de envío
+        // usan submit_error, que reintenta el POST sin recargar.)
         onRetry={() => window.location.reload()}
+      />
+    );
+  }
+
+  if (phase.kind === "submit_error") {
+    const { surface, startedAt, code } = phase;
+    return (
+      <ErrorScreen
+        message={phase.message}
+        onRetry={() => submitSession(surface, startedAt, code)}
       />
     );
   }
@@ -389,16 +410,18 @@ function ParticipantReportView({
     | { phase: "ready"; data: ReportResponse }
     | { phase: "error"; message: string }
   >({ phase: "loading" });
+  const [attempt, setAttempt] = useStateR(0);
 
   useEffectR(() => {
     let cancelled = false;
+    setStateR({ phase: "loading" });
 
     apiFetch<ReportResponse>(`/sim/sessions/${sessionId}/report`)
       .then((data) => { if (!cancelled) setStateR({ phase: "ready", data }); })
       .catch((err) => { if (!cancelled) setStateR({ phase: "error", message: String(err.message) }); });
 
     return () => { cancelled = true; };
-  }, [sessionId]);
+  }, [sessionId, attempt]);
 
   if (state.phase === "loading") {
     return (
@@ -413,7 +436,9 @@ function ParticipantReportView({
     return (
       <ErrorScreen
         message={state.message}
-        onRetry={() => window.location.reload()}
+        // Re-fetch en la misma sesión: recargar la página perdería
+        // lastSessionId y dejaría el reporte inaccesible.
+        onRetry={() => setAttempt((n) => n + 1)}
       />
     );
   }

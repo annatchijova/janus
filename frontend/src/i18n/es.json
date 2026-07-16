@@ -91,6 +91,9 @@
       "col_silence": "Silencio",
       "col_diucp": "DIUCP",
       "cohort_insufficient": "cohorte insuficiente",
+      "improved": "mejora",
+      "worsened": "empeora",
+      "no_change": "sin cambio",
       "legend": "La flecha indica la dirección del cambio vs la evaluación anterior con cohorte válida; verde = mejora, rojo = empeora (para DIUCP, más alto es mejor)."
     }
   },
