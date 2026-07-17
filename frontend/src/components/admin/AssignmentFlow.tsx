@@ -12,6 +12,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { useI18n } from "../../i18n";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -40,17 +41,30 @@ interface TokenGenerateResponse {
 
 // ─── Colores y estilos base ───────────────────────────────────────────────────
 
-const input: React.CSSProperties = {
-  width: "100%",
-  padding: "0.6rem 0.75rem",
-  fontSize: "0.9rem",
-  border: "1px solid #E5E7EB",
-  borderRadius: "4px",
-  fontFamily: "var(--f-ui)",
-  color: "#111827",
-  background: "#FFFFFF",
-  outline: "none",
-};
+// El estilo base del input vive en la clase .janus-input (tokens.ts),
+// que además conserva el anillo de foco visible para teclado.
+
+/** Clamp para inputs numéricos al perder foco (la escritura queda libre). */
+function clamp(value: number, lo: number, hi: number): number {
+  if (!Number.isFinite(value)) return lo;
+  return Math.min(hi, Math.max(lo, Math.round(value)));
+}
+
+/**
+ * Input numérico controlado que puede vaciarse mientras se tipea
+ * (evita el "0" instantáneo de `Number("")`) y se clampea a [lo, hi]
+ * recién al perder foco o al leer `.clamped()` para enviar.
+ */
+function useClampedNumber(initial: number, lo: number, hi: number) {
+  const [value, setValue] = useState<number | "">(initial);
+  return {
+    value,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setValue(e.target.value === "" ? "" : Number(e.target.value)),
+    onBlur: () => setValue((v) => clamp(Number(v), lo, hi)),
+    clamped: () => clamp(Number(value), lo, hi),
+  };
+}
 
 const label: React.CSSProperties = {
   display: "block",
@@ -149,6 +163,7 @@ function AssignmentList({
   adminKey: string;
   onCreate: () => void;
 }) {
+  const { locale, t } = useI18n();
   const [assignments, setAssignments] = useState<AssignmentSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -169,22 +184,25 @@ function AssignmentList({
   }, [adminKey]);
 
   if (loading) return (
-    <p style={{ fontFamily: "var(--f-mono)", fontSize: "0.8rem", color: "#9CA3AF" }}>…</p>
+    <p role="status" style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontFamily: "var(--f-mono)", fontSize: "0.8rem", color: "#6B7280" }}>
+      <span className="janus-spinner" aria-hidden="true" />
+      {t("common.loading")}
+    </p>
   );
   if (error) return (
-    <p style={{ color: "#B91C1C", fontFamily: "var(--f-mono)", fontSize: "0.85rem" }}>{error}</p>
+    <p role="alert" style={{ color: "#B91C1C", fontFamily: "var(--f-mono)", fontSize: "0.85rem" }}>{error}</p>
   );
 
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-        <div style={sectionLabel}>Assignments</div>
-        <button style={btnPrimary} onClick={onCreate}>Nuevo assignment</button>
+        <div style={sectionLabel}>{t("admin.list_label")}</div>
+        <button className="janus-btn" style={btnPrimary} onClick={onCreate}>{t("admin.new")}</button>
       </div>
 
       {assignments.length === 0 && (
         <p style={{ color: "#6B7280", fontFamily: "var(--f-ui)", fontSize: "0.9rem" }}>
-          No hay assignments creados todavía.
+          {t("admin.empty")}
         </p>
       )}
 
@@ -212,7 +230,12 @@ function AssignmentList({
                   fontFamily: "var(--f-mono)",
                   color: "#9CA3AF",
                 }}>
-                  {a.case_ids.length} casos · vence {new Date(a.expires_at).toLocaleDateString("es-AR")}
+                  {t("admin.cases_expires", {
+                    count: String(a.case_ids.length),
+                    date: new Date(a.expires_at).toLocaleDateString(
+                      locale === "es" ? "es-AR" : "en-US",
+                    ),
+                  })}
                 </div>
               </div>
               <div style={{
@@ -222,13 +245,14 @@ function AssignmentList({
                 fontFamily: "var(--f-mono)",
                 color: "#374151",
               }}>
-                <span>{a.tokens_issued}/{a.max_tokens} tokens</span>
-                <span style={{ color: "#166534" }}>{a.tokens_completed} completados</span>
+                <span>{t("admin.tokens_issued", { issued: String(a.tokens_issued), max: String(a.max_tokens) })}</span>
+                <span style={{ color: "#166534" }}>{t("admin.completed", { count: String(a.tokens_completed) })}</span>
               </div>
             </div>
 
-            <div style={{ marginTop: "0.75rem", display: "flex", gap: "0.5rem" }}>
+            <div style={{ marginTop: "0.75rem", display: "flex", gap: "0.5rem", alignItems: "flex-start", flexWrap: "wrap" }}>
               <a
+                className="janus-btn"
                 href={`?view=hr&assignment=${a.assignment_id}&key=${adminKey}`}
                 style={{
                   ...btnSecondary,
@@ -238,7 +262,7 @@ function AssignmentList({
                   padding: "0.4rem 0.9rem",
                 }}
               >
-                Ver dashboard
+                {t("admin.view_dashboard")}
               </a>
               <TokenGenerateButton assignmentId={a.assignment_id} adminKey={adminKey} />
             </div>
@@ -258,23 +282,30 @@ function TokenGenerateButton({
   assignmentId: string;
   adminKey: string;
 }) {
-  const [count, setCount] = useState(10);
+  const { t } = useI18n();
+  const count = useClampedNumber(10, 1, 500);
   const [generating, setGenerating] = useState(false);
   const [tokens, setTokens] = useState<GeneratedToken[] | null>(null);
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function generate() {
     setGenerating(true);
+    setError(null);
     try {
       const resp = await adminFetch<TokenGenerateResponse>(
         `/assignments/${assignmentId}/tokens`,
         adminKey,
         {
           method: "POST",
-          body: JSON.stringify({ count }),
+          body: JSON.stringify({ count: count.clamped() }),
         },
       );
       setTokens(resp.tokens);
+    } catch (err) {
+      // Antes este error se tragaba (try/finally sin catch) y el admin
+      // no veía ninguna señal de que la generación falló.
+      setError(String((err as Error).message));
     } finally {
       setGenerating(false);
     }
@@ -282,23 +313,34 @@ function TokenGenerateButton({
 
   function copyAll() {
     if (!tokens) return;
-    const text = tokens.map((t) => t.url).join("\n");
+    const text = tokens.map((tok) => tok.url).join("\n");
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
+      setError(null);
       setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {
+      // El textarea de abajo sigue permitiendo la copia manual.
+      setError(t("admin.copy_failed"));
     });
   }
 
   if (tokens) {
     return (
-      <div style={{ marginTop: "0.5rem" }}>
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "0.5rem" }}>
+      // flex-basis 100%: ocupa su propia línea completa dentro de la fila
+      // de acciones (el textarea quedaba comprimido junto al enlace).
+      <div style={{ marginTop: "0.5rem", flex: "1 1 100%" }}>
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "0.5rem", flexWrap: "wrap" }}>
           <span style={{ fontSize: "0.8rem", color: "#166534", fontFamily: "var(--f-mono)" }}>
-            {tokens.length} URLs generadas
+            {t("admin.urls_generated", { count: String(tokens.length) })}
           </span>
-          <button onClick={copyAll} style={{ ...btnSecondary, fontSize: "0.78rem", padding: "0.3rem 0.75rem" }}>
-            {copied ? "✓ Copiado" : "Copiar todas"}
+          <button className="janus-btn" onClick={copyAll} style={{ ...btnSecondary, fontSize: "0.78rem", padding: "0.3rem 0.75rem" }}>
+            {copied ? t("admin.copied") : t("admin.copy_all")}
           </button>
+          {error && (
+            <span role="alert" style={{ fontSize: "0.75rem", color: "#B91C1C", fontFamily: "var(--f-mono)" }}>
+              {error}
+            </span>
+          )}
         </div>
         <textarea
           readOnly
@@ -321,22 +363,31 @@ function TokenGenerateButton({
   }
 
   return (
-    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
       <input
         type="number"
         min={1}
         max={500}
-        value={count}
-        onChange={(e) => setCount(Number(e.target.value))}
-        style={{ ...input, width: "70px", padding: "0.35rem 0.5rem", fontSize: "0.82rem" }}
+        value={count.value}
+        aria-label={t("admin.generate_urls")}
+        onChange={count.onChange}
+        onBlur={count.onBlur}
+        className="janus-input"
+        style={{ width: "70px", padding: "0.35rem 0.5rem", fontSize: "0.82rem" }}
       />
       <button
+        className="janus-btn"
         onClick={generate}
         disabled={generating}
         style={{ ...btnSecondary, fontSize: "0.8rem", padding: "0.4rem 0.9rem" }}
       >
-        {generating ? "Generando…" : "Generar URLs"}
+        {generating ? t("admin.generating") : t("admin.generate_urls")}
       </button>
+      {error && (
+        <span role="alert" style={{ fontSize: "0.78rem", color: "#B91C1C", fontFamily: "var(--f-mono)" }}>
+          {error}
+        </span>
+      )}
     </div>
   );
 }
@@ -352,10 +403,11 @@ function CreateAssignmentForm({
   onCreated: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [selectedCases, setSelectedCases] = useState<string[]>([]);
-  const [expiresDays, setExpiresDays] = useState(30);
-  const [maxTokens, setMaxTokens] = useState(100);
+  const expiresDays = useClampedNumber(30, 1, 365);
+  const maxTokens = useClampedNumber(100, 1, 10000);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -367,7 +419,7 @@ function CreateAssignmentForm({
 
   async function handleSubmit() {
     if (!name.trim() || selectedCases.length === 0) {
-      setError("Nombre y al menos un caso son requeridos.");
+      setError(t("admin.form_error_required"));
       return;
     }
     setSubmitting(true);
@@ -378,8 +430,8 @@ function CreateAssignmentForm({
         body: JSON.stringify({
           name: name.trim(),
           case_ids: selectedCases,
-          expires_days: expiresDays,
-          max_tokens: maxTokens,
+          expires_days: expiresDays.clamped(),
+          max_tokens: maxTokens.clamped(),
         }),
       });
       onCreated();
@@ -392,9 +444,9 @@ function CreateAssignmentForm({
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-        <div style={sectionLabel}>Nuevo assignment</div>
-        <button style={{ ...btnSecondary, fontSize: "0.8rem" }} onClick={onCancel}>
-          Cancelar
+        <div style={sectionLabel}>{t("admin.new")}</div>
+        <button className="janus-btn" style={{ ...btnSecondary, fontSize: "0.8rem" }} onClick={onCancel}>
+          {t("admin.cancel")}
         </button>
       </div>
 
@@ -402,19 +454,20 @@ function CreateAssignmentForm({
 
         {/* Nombre */}
         <div>
-          <label style={label}>Nombre del training</label>
+          <label style={label}>{t("admin.form_name_label")}</label>
           <input
-            style={input}
+            className="janus-input"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="ej. Q3 2026 · Equipo de DevOps"
+            placeholder={t("admin.form_name_placeholder")}
           />
         </div>
 
         {/* Selección de casos */}
         <div>
-          <label style={label}>Casos incluidos</label>
-          <p style={hint}>Seleccioná al menos 3. El orden aquí es el orden que verán los participantes.</p>
+          <label style={label}>{t("admin.form_cases_label")}</label>
+          {/* Alineado con la validación real (backend acepta ≥1). */}
+          <p style={hint}>{t("admin.form_cases_hint")}</p>
           <div style={{
             display: "flex",
             flexDirection: "column",
@@ -460,52 +513,54 @@ function CreateAssignmentForm({
             })}
           </div>
           <p style={{ ...hint, marginTop: "0.5rem" }}>
-            {selectedCases.length} casos seleccionados.
-            Recomendado: mix de maliciosos (M), benignos (B) y ambiguos (A).
+            {t("admin.form_cases_selected", { count: String(selectedCases.length) })}
           </p>
         </div>
 
         {/* Expiración y capacidad */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem" }}>
           <div>
-            <label style={label}>Expiración (días)</label>
+            <label style={label}>{t("admin.form_expires_label")}</label>
             <input
               type="number"
-              style={input}
-              value={expiresDays}
+              className="janus-input"
+              value={expiresDays.value}
               min={1}
               max={365}
-              onChange={(e) => setExpiresDays(Number(e.target.value))}
+              onChange={expiresDays.onChange}
+              onBlur={expiresDays.onBlur}
             />
-            <p style={hint}>Cuántos días tienen los participantes para completar.</p>
+            <p style={hint}>{t("admin.form_expires_hint")}</p>
           </div>
           <div>
-            <label style={label}>Máximo de participantes</label>
+            <label style={label}>{t("admin.form_max_label")}</label>
             <input
               type="number"
-              style={input}
-              value={maxTokens}
+              className="janus-input"
+              value={maxTokens.value}
               min={1}
               max={10000}
-              onChange={(e) => setMaxTokens(Number(e.target.value))}
+              onChange={maxTokens.onChange}
+              onBlur={maxTokens.onBlur}
             />
-            <p style={hint}>Cuántos tokens se pueden generar en total.</p>
+            <p style={hint}>{t("admin.form_max_hint")}</p>
           </div>
         </div>
 
         {error && (
-          <p style={{ color: "#B91C1C", fontSize: "0.85rem", fontFamily: "var(--f-mono)" }}>
+          <p role="alert" style={{ color: "#B91C1C", fontSize: "0.85rem", fontFamily: "var(--f-mono)" }}>
             {error}
           </p>
         )}
 
         <div>
           <button
+            className="janus-btn"
             style={{ ...btnPrimary, opacity: submitting ? 0.6 : 1 }}
             onClick={handleSubmit}
             disabled={submitting}
           >
-            {submitting ? "Creando…" : "Crear assignment"}
+            {submitting ? t("admin.form_submitting") : t("admin.form_submit")}
           </button>
         </div>
       </div>
@@ -516,6 +571,7 @@ function CreateAssignmentForm({
 // ─── AssignmentFlow ───────────────────────────────────────────────────────────
 
 export default function AssignmentFlow({ adminKey }: { adminKey: string }) {
+  const { t } = useI18n();
   const [screen, setScreen] = useState<"list" | "create">("list");
 
   return (
@@ -539,7 +595,7 @@ export default function AssignmentFlow({ adminKey }: { adminKey: string }) {
             textTransform: "uppercase",
             marginBottom: "0.4rem",
           }}>
-            Janus · Administración
+            {t("admin.eyebrow")}
           </div>
           <h1 style={{
             fontFamily: "var(--f-doc)",
@@ -547,7 +603,7 @@ export default function AssignmentFlow({ adminKey }: { adminKey: string }) {
             fontWeight: 400,
             color: "#FFFFFF",
           }}>
-            Assignments de entrenamiento
+            {t("admin.title")}
           </h1>
         </div>
       </div>

@@ -132,7 +132,8 @@ class OrgReportResponse(BaseModel):
 
     narrative_backend: str       # "gemini" | "claude" | "ollama" | "fallback"
     report_prompt_version: str
-    privacy_note: str
+    privacy_note: str            # ES (campo histórico, se mantiene por compatibilidad)
+    privacy_note_en: str = PRIVACY_NOTE_EN  # equivalente EN para exportaciones bilingües
 
 
 # ─── Dependencias ────────────────────────────────────────────────────────────
@@ -237,6 +238,7 @@ async def _build_org_report(
             narrative_backend="none",
             report_prompt_version=REPORT_PROMPT_VERSION,
             privacy_note=PRIVACY_NOTE_ES,
+            privacy_note_en=PRIVACY_NOTE_EN,
         )
 
     # 4. Vectores de presión por caso (metadata del escenario)
@@ -305,6 +307,7 @@ async def _build_org_report(
         narrative_backend=settings.llm_backend.lower(),
         report_prompt_version=REPORT_PROMPT_VERSION,
         privacy_note=PRIVACY_NOTE_ES,
+        privacy_note_en=PRIVACY_NOTE_EN,
     )
 
 

@@ -48,13 +48,52 @@ function pct(rate: string): string {
   return `${Math.round(Number(rate) * 100)}%`;
 }
 
-/** Flecha de tendencia vs punto anterior. lowerIsBetter para tasas de riesgo. */
-function delta(curr: string, prev: string | null, lowerIsBetter: boolean): string {
-  if (prev === null) return "";
+/**
+ * Tendencia vs punto anterior. La FLECHA siempre indica la dirección
+ * numérica del cambio (↑ subió, ↓ bajó); el COLOR indica la valoración
+ * (verde mejora, rojo empeora). Antes la flecha codificaba "mejora",
+ * así que DIUCP podía subir 0.61→0.72 mostrando "↓" — ilegible.
+ */
+function delta(
+  curr: string,
+  prev: string | null,
+  lowerIsBetter: boolean,
+): { arrow: string; color: string; improved: boolean | null } | null {
+  if (prev === null) return null;
   const d = Number(curr) - Number(prev);
-  if (Math.abs(d) < 0.005) return " ·";
+  if (Math.abs(d) < 0.005) return { arrow: "·", color: "#9CA3AF", improved: null };
   const improved = lowerIsBetter ? d < 0 : d > 0;
-  return improved ? " ↓" : " ↑";
+  return { arrow: d > 0 ? "↑" : "↓", color: improved ? "#15803D" : "#B91C1C", improved };
+}
+
+/** Estilo compartido por los botones "Ver tendencia" y "Reintentar" — mismo look. */
+const btnLoad: React.CSSProperties = {
+  background: "#FFFFFF",
+  color: "#374151",
+  border: "1px solid #D1D5DB",
+  borderRadius: "6px",
+  padding: "0.45rem 1rem",
+  fontSize: "0.8rem",
+  fontFamily: "var(--f-ui)",
+  cursor: "pointer",
+};
+
+function DeltaMark({ d }: { d: ReturnType<typeof delta> }) {
+  const { t } = useI18n();
+  if (d === null) return null;
+  // La valencia también viaja en texto (title/aria-label): el par
+  // verde/rojo no es distinguible con daltonismo rojo-verde.
+  const valence =
+    d.improved === null
+      ? t("dashboard.trend.no_change")
+      : d.improved
+        ? t("dashboard.trend.improved")
+        : t("dashboard.trend.worsened");
+  return (
+    <span title={valence} aria-label={valence} style={{ color: d.color, marginLeft: "0.3rem" }}>
+      {d.arrow}
+    </span>
+  );
 }
 
 export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
@@ -93,29 +132,31 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
       </div>
 
       {state.phase === "idle" && (
-        <button onClick={load} style={{
-          background: "#FFFFFF",
-          color: "#374151",
-          border: "1px solid #D1D5DB",
-          borderRadius: "6px",
-          padding: "0.45rem 1rem",
-          fontSize: "0.8rem",
-          fontFamily: "var(--f-ui)",
-          cursor: "pointer",
-        }}>
+        <button className="janus-btn" onClick={load} style={btnLoad}>
           {t("dashboard.trend.load")}
         </button>
       )}
 
       {state.phase === "loading" && (
-        <div style={{ fontSize: "0.8rem", fontFamily: "var(--f-mono)", color: "#9CA3AF" }}>
-          …
+        <div role="status" style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "0.6rem",
+          fontSize: "0.8rem",
+          fontFamily: "var(--f-mono)",
+          color: "#6B7280",
+        }}>
+          <div className="janus-spinner" aria-hidden="true" />
+          {t("common.loading")}
         </div>
       )}
 
       {state.phase === "error" && (
-        <div style={{ fontSize: "0.83rem", fontFamily: "var(--f-mono)", color: "#B91C1C" }}>
+        <div role="alert" style={{ fontSize: "0.83rem", fontFamily: "var(--f-mono)", color: "#B91C1C" }}>
           {state.message}
+          <button className="janus-btn" onClick={load} style={{ ...btnLoad, padding: "0.25rem 0.7rem", fontSize: "0.75rem", marginLeft: "0.75rem" }}>
+            {t("common.retry")}
+          </button>
         </div>
       )}
 
@@ -159,9 +200,13 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
             </thead>
             <tbody>
               {state.data.points.map((p, i) => {
-                const prev = i > 0 && state.data.points[i - 1].cohort_meets_minimum
-                  ? state.data.points[i - 1]
-                  : null;
+                // Comparar contra la última evaluación anterior CON cohorte
+                // válida (no solo la inmediata anterior, que puede no tener
+                // métricas y dejaría la fila sin flechas de tendencia).
+                const prev = state.data.points
+                  .slice(0, i)
+                  .reverse()
+                  .find((q) => q.cohort_meets_minimum) ?? null;
                 const isCurrent = p.assignment_id === currentAssignmentId;
                 return (
                   <tr key={p.assignment_id} style={{
@@ -177,16 +222,16 @@ export default function TrendPanel({ adminKey, currentAssignmentId }: Props) {
                     {p.cohort_meets_minimum ? (
                       <>
                         <td style={{ padding: "0.55rem 0.75rem", fontFamily: "var(--f-mono)", color: "#991B1B" }}>
-                          {pct(p.fall_rate)}{delta(p.fall_rate, prev?.fall_rate ?? null, true)}
+                          {pct(p.fall_rate)}<DeltaMark d={delta(p.fall_rate, prev?.fall_rate ?? null, true)} />
                         </td>
                         <td style={{ padding: "0.55rem 0.75rem", fontFamily: "var(--f-mono)", color: "#92400E" }}>
-                          {pct(p.over_reaction_rate)}{delta(p.over_reaction_rate, prev?.over_reaction_rate ?? null, true)}
+                          {pct(p.over_reaction_rate)}<DeltaMark d={delta(p.over_reaction_rate, prev?.over_reaction_rate ?? null, true)} />
                         </td>
                         <td style={{ padding: "0.55rem 0.75rem", fontFamily: "var(--f-mono)", color: "#1D4ED8" }}>
-                          {pct(p.silence_gap_rate)}{delta(p.silence_gap_rate, prev?.silence_gap_rate ?? null, true)}
+                          {pct(p.silence_gap_rate)}<DeltaMark d={delta(p.silence_gap_rate, prev?.silence_gap_rate ?? null, true)} />
                         </td>
                         <td style={{ padding: "0.55rem 0.75rem", fontFamily: "var(--f-mono)", color: "#111827" }}>
-                          {Number(p.avg_diucp).toFixed(2)}{delta(p.avg_diucp, prev?.avg_diucp ?? null, false)}
+                          {Number(p.avg_diucp).toFixed(2)}<DeltaMark d={delta(p.avg_diucp, prev?.avg_diucp ?? null, false)} />
                         </td>
                       </>
                     ) : (

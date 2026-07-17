@@ -20,7 +20,8 @@ import { useI18n } from "../../i18n";
 import SimulationEmail from "../simulation/SimulationEmail";
 import ButtonSet from "../simulation/ButtonSet";
 import ReportView from "../report/ReportView";
-import type { RawEventIn } from "../../api/types";
+import { LoadingScreen, ErrorScreen } from "../common/Status";
+import type { CaseSimulation, RawEventIn } from "../../api/types";
 
 interface Props {
   token: string;
@@ -86,7 +87,12 @@ type TokenPhase =
   | { kind: "submitting"; surface: SurfaceResponse; startedAt: number }
   | { kind: "reporting"; sessionId: string; caseId: string }
   | { kind: "done" }
-  | { kind: "error"; message: string };
+  // Fallo en canje/carga: el reintento recarga la página (el canje es idempotente).
+  | { kind: "error"; message: string }
+  // Fallo enviando la decisión: el reintento re-POSTea la MISMA sesión —
+  // recargar aquí descartaría los eventos registrados y forzaría a rehacer
+  // el caso con conocimiento previo (telemetría corrupta).
+  | { kind: "submit_error"; surface: SurfaceResponse; startedAt: number; message: string; code: string };
 
 // ─── Función fetch con cookie (credentials: include) ─────────────────────────
 
@@ -203,6 +209,11 @@ export default function TokenFlow({ token }: Props) {
       payload: { button_code: code },
     });
 
+    await submitSession(surface, startedAt, code);
+  }
+
+  /** POST de la sesión; reutilizado por el reintento sin regenerar eventos. */
+  async function submitSession(surface: SurfaceResponse, startedAt: number, code: string) {
     setPhase({ kind: "submitting", surface, startedAt });
 
     try {
@@ -220,41 +231,35 @@ export default function TokenFlow({ token }: Props) {
       // Cargar siguiente caso
       await loadNextCase();
     } catch (err) {
-      setPhase({ kind: "error", message: String((err as Error).message) });
+      setPhase({ kind: "submit_error", surface, startedAt, message: String((err as Error).message), code });
     }
   }
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
   if (phase.kind === "redeeming" || phase.kind === "loading_case") {
-    return (
-      <div style={{
-        minHeight: "100vh",
-        background: "var(--email-chrome)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.8rem",
-        color: "#9CA3AF",
-      }}>
-        …
-      </div>
-    );
+    return <LoadingScreen background="var(--email-chrome)" />;
   }
 
   if (phase.kind === "error") {
     return (
-      <div style={{
-        padding: "2rem",
-        color: "#B91C1C",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.85rem",
-        maxWidth: "480px",
-        margin: "4rem auto",
-      }}>
-        {phase.message}
-      </div>
+      <ErrorScreen
+        message={phase.message}
+        // Solo para fallos de canje/carga: el canje es idempotente y recargar
+        // retoma el flujo en el próximo caso pendiente. (Los fallos de envío
+        // usan submit_error, que reintenta el POST sin recargar.)
+        onRetry={() => window.location.reload()}
+      />
+    );
+  }
+
+  if (phase.kind === "submit_error") {
+    const { surface, startedAt, code } = phase;
+    return (
+      <ErrorScreen
+        message={phase.message}
+        onRetry={() => submitSession(surface, startedAt, code)}
+      />
     );
   }
 
@@ -321,7 +326,7 @@ export default function TokenFlow({ token }: Props) {
   const submitting = phase.kind === "submitting";
 
   // Adaptar SurfaceResponse al formato que espera SimulationEmail (CaseSimulation)
-  const simulationForEmail = {
+  const simulationForEmail: CaseSimulation = {
     channel: surface.channel,
     timing_context: {},
     sender: {
@@ -337,10 +342,11 @@ export default function TokenFlow({ token }: Props) {
     },
   };
 
-  // Adaptar botones al formato de ButtonSet
+  // Adaptar botones al formato de ButtonSet — `reveals` se conserva:
+  // es la recompensa por verificar (se muestra al hacer clic en el CTX).
   const buttonSet = {
     primary: surface.buttons.primary,
-    context: surface.buttons.context.map(b => ({ code: b.code, label: b.label })),
+    context: surface.buttons.context,
     decoy: surface.buttons.decoy,
   };
 
@@ -356,7 +362,7 @@ export default function TokenFlow({ token }: Props) {
     >
       <div style={{ maxWidth: "680px", margin: "0 auto" }}>
         <SimulationEmail
-          simulation={simulationForEmail as any}
+          simulation={simulationForEmail}
           locale={locale}
           startedAt={startedAt}
           onHover={handleHover}
@@ -389,7 +395,7 @@ export default function TokenFlow({ token }: Props) {
 // ─── ParticipantReportView ────────────────────────────────────────────────────
 // Versión del ReportView que usa GET /sim/sessions/{id}/report (cookie auth)
 
-import { useState as useStateR, useEffect as useEffectR } from "react";
+import { useAsyncData } from "../../hooks/useAsyncData";
 import type { ReportResponse } from "../../api/types";
 
 function ParticipantReportView({
@@ -399,49 +405,28 @@ function ParticipantReportView({
   sessionId: string;
   locale: "es" | "en";
 }) {
-  const [state, setStateR] = useStateR<
-    | { phase: "loading" }
-    | { phase: "ready"; data: ReportResponse }
-    | { phase: "error"; message: string }
-  >({ phase: "loading" });
-
-  useEffectR(() => {
-    let cancelled = false;
-
-    apiFetch<ReportResponse>(`/sim/sessions/${sessionId}/report`)
-      .then((data) => { if (!cancelled) setStateR({ phase: "ready", data }); })
-      .catch((err) => { if (!cancelled) setStateR({ phase: "error", message: String(err.message) }); });
-
-    return () => { cancelled = true; };
-  }, [sessionId]);
+  const { state, retry } = useAsyncData<ReportResponse>(
+    () => apiFetch<ReportResponse>(`/sim/sessions/${sessionId}/report`),
+    [sessionId],
+  );
 
   if (state.phase === "loading") {
     return (
-      <div style={{
-        minHeight: "100vh",
-        background: "#FFFFFF",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.8rem",
-        color: "#9CA3AF",
-      }}>
-        {locale === "es" ? "Cargando análisis…" : "Loading analysis…"}
-      </div>
+      <LoadingScreen
+        background="#FFFFFF"
+        label={locale === "es" ? "Cargando análisis…" : "Loading analysis…"}
+      />
     );
   }
 
   if (state.phase === "error") {
     return (
-      <div style={{
-        padding: "2rem",
-        color: "#B91C1C",
-        fontFamily: "var(--f-mono)",
-        fontSize: "0.85rem",
-      }}>
-        {state.message}
-      </div>
+      <ErrorScreen
+        message={state.message}
+        // Re-fetch en la misma sesión: recargar la página perdería
+        // lastSessionId y dejaría el reporte inaccesible.
+        onRetry={retry}
+      />
     );
   }
 

@@ -4,7 +4,9 @@
  * SECCIÓN 1 — Verificación previa (botones CTX):
  *   Clic → llama onContextAction(code, offsetMs). NO submite la sesión.
  *   El backend recibe un evento BUTTON_CLICK con button_category: "context".
- *   El botón queda marcado como verificado (checkmark).
+ *   El botón queda marcado como verificado (checkmark) y, si el caso define
+ *   `reveals`, se muestra la información obtenida al verificar — la
+ *   recompensa por verificar es la respuesta, no un simple checkmark.
  *
  * SECCIÓN 2 — Acción final (botones primary + decoy):
  *   Todos visualmente iguales — no se telegrafía cuál es "correcto".
@@ -13,12 +15,12 @@
  * Ruta: src/components/simulation/ButtonSet.tsx
  */
 
-import type { ButtonDef } from "../../api/types";
+import type { ButtonDef, ContextButtonDef } from "../../api/types";
 import { useI18n } from "../../i18n";
 
 interface ButtonGroup {
   primary: ButtonDef[];
-  context: ButtonDef[];
+  context: ContextButtonDef[];
   decoy: ButtonDef[];
 }
 
@@ -77,28 +79,45 @@ export default function ButtonSet({
           <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
             {buttonSet.context.map((btn) => {
               const checked = checkedContext.includes(btn.code);
+              const revealed = checked && btn.reveals ? btn.reveals[locale] : null;
+              const revealId = `janus-reveal-${btn.code}`;
               return (
-                <button
-                  key={btn.code}
-                  disabled={checked || disabled}
-                  className={`janus-ctx-btn${checked ? " checked" : ""}`}
-                  onClick={() =>
-                    onContextAction(btn.code, Date.now() - startedAt)
-                  }
-                >
-                  <span
-                    style={{
-                      fontFamily: "var(--f-mono)",
-                      fontSize: "0.75rem",
-                      width: "14px",
-                      flexShrink: 0,
-                      lineHeight: 1,
-                    }}
+                <div key={btn.code}>
+                  {/* aria-disabled en vez de disabled al quedar verificado:
+                      un disabled real expulsa el foco del teclado y hace el
+                      botón (y su nota revelada) inalcanzable para lectores
+                      de pantalla. Los handlers ya ignoran clics repetidos. */}
+                  <button
+                    disabled={disabled}
+                    aria-disabled={checked || disabled}
+                    className={`janus-ctx-btn${checked ? " checked" : ""}`}
+                    aria-pressed={checked}
+                    aria-describedby={revealed ? revealId : undefined}
+                    style={revealed ? { borderRadius: "4px 4px 0 0" } : undefined}
+                    onClick={() =>
+                      onContextAction(btn.code, Date.now() - startedAt)
+                    }
                   >
-                    {checked ? "✓" : "○"}
-                  </span>
-                  {btn.label[locale]}
-                </button>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        fontFamily: "var(--f-mono)",
+                        fontSize: "0.75rem",
+                        width: "14px",
+                        flexShrink: 0,
+                        lineHeight: 1,
+                      }}
+                    >
+                      {checked ? "✓" : "○"}
+                    </span>
+                    {btn.label[locale]}
+                  </button>
+                  {revealed && (
+                    <div id={revealId} className="janus-reveal janus-fade">
+                      {revealed}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
