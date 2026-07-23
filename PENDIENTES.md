@@ -31,7 +31,7 @@ H1–H5, C1 y D1–D4 en `SECURITY_REVIEW.md`.
 - P1.4/P1.5/P1.6/P1.7 y los P2 de la tanda anterior (state machine, pesos DIUCP,
   report_generated_at, wiring report-policy, tests directory-wide).
 
-### Esta tanda (rama `claude/janus-hash-chain-verify-j7notm`, pendiente de merge)
+### Esta tanda (rama `claude/janus-hash-chain-verify-j7notm`, mergeada a `main` el 2026-07-17 vía PR #2)
 
 - **Hash chain — endurecimiento (paridad con VIGÍA)**: (1) anclaje HMAC keyed
   opcional (`entry_hmac = HMAC-SHA256(JANUS_HMAC_KEY, entry_hash)`; columna +
@@ -69,28 +69,27 @@ H1–H5, C1 y D1–D4 en `SECURITY_REVIEW.md`.
 
 ## 1. Acción requerida (P0, no bloqueante)
 
-### 1a. Mergear la rama `claude/janus-hash-chain-verify-j7notm`
+### 1a. ~~Mergear la rama `claude/janus-hash-chain-verify-j7notm`~~ — HECHO
 
-Todo lo de "esta tanda" vive ahí. CI corre pytest + tsc + build.
+Mergeada a `main` el 2026-07-17 (PR #2). Después entró PR #3
+(`claude/ui-ux-improvements-seyeup`, i18n del dashboard admin) — también
+en `main`. `main` está al día con `origin/main`.
 
-### 1b. DB dev sin `alembic_version`
+### 1b. ~~DB dev sin `alembic_version`~~ — HECHO (2026-07-23)
 
-El esquema dev se construyó a mano; las migraciones ya están consolidadas.
-**Ojo:** `upgrade head` ahora aplica CUATRO migraciones nuevas, no una:
-`a9c1d3e5f7b2` (hash chain + backfill) → `b7d4f2a9c1e8` (entry_hmac) →
-`c8e5a3b1d9f4` (backfill de company_id) → `d9f6b4a2c7e0` (índices compuestos).
+El diagnóstico original ya no aplicaba: `alembic_version` SÍ existía (en
+`c5e2b9f31f42`), pero el esquema real ya tenía las columnas/backfills de
+CASI todas las migraciones hasta `c8e5a3b1d9f4` inclusive (alguien corrió
+las migraciones contra la DB sin que el stamp se actualizara en paso —
+verificado columna por columna antes de tocar nada, no asumido). Solo
+faltaba de verdad la última: los índices compuestos de `d9f6b4a2c7e0`.
 
-**Acción (elegir una):**
-
-```bash
-# a) conservar datos actuales: marcar la base como migrada hasta la revisión
-#    previa al hash chain y aplicar solo las nuevas
-alembic stamp f1a3b5c9d02e
-alembic upgrade head          # a9c1d3e5f7b2 + b7d4f2a9c1e8 + c8e5a3b1d9f4 + d9f6b4a2c7e0
-
-# b) rebuild limpio (descarta datos dev)
-alembic upgrade head
-```
+Acción tomada: `alembic stamp c8e5a3b1d9f4` (reflejar el estado real
+verificado, sin re-ejecutar DDL ya aplicado) → `alembic upgrade head`
+(aplicó únicamente los dos índices faltantes,
+`ix_sim_sessions_company_started` / `ix_sim_sessions_user_started`).
+Verificado: `alembic_version = d9f6b4a2c7e0`, ambos índices presentes,
+suite completa **716 passed, 2 skipped** contra la DB migrada.
 
 Nota: el backfill de `company_id` (`c8e5a3b1d9f4`) solo toca filas con
 `company_id IS NULL`; el del hash chain (`a9c1d3e5f7b2`) recomputa la cadena
