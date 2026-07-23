@@ -37,6 +37,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from sqlalchemy import select  # noqa: E402
 from backend.app.core.audit import audit  # noqa: E402
+from backend.app.core.clerk_client import resolve_clerk_email  # noqa: E402
 from backend.app.core.notify import notify_company_status  # noqa: E402
 from backend.app.db import AsyncSessionLocal  # noqa: E402
 from backend.app.models.company import Company  # noqa: E402
@@ -45,25 +46,31 @@ from backend.app.models.user import User  # noqa: E402
 _VALID_TARGETS = {"active", "suspended", "rejected"}
 
 
-async def _find_contact(db, company_id: uuid.UUID) -> str | None:
+async def _find_contact(db, company_id: uuid.UUID) -> tuple[str | None, str | None]:
     """First user of the company, ordered by created_at — Janus has no
     'owner' role concept the way Phylo's members table does, so this is
-    the closest equivalent of an owner-first fallback."""
+    the closest equivalent of an owner-first fallback.
+
+    Returns (email, clerk_user_id). Janus's User model stores
+    clerk_user_id, not an email — this resolves the real address via the
+    Clerk Backend API (core/clerk_client.py) on demand, never persisting
+    it locally. If that lookup fails (no JANUS_CLERK_SECRET_KEY, network
+    error, user deleted in Clerk), email is None and the caller falls
+    back to printing clerk_user_id for manual lookup — degrades honestly,
+    doesn't silently fake an address.
+    """
     result = await db.execute(
-        select(User.clerk_user_id, User)
+        select(User.clerk_user_id)
         .where(User.company_id == company_id)
         .order_by(User.created_at.asc())
         .limit(1)
     )
     row = result.first()
-    # NOTE: Janus's User model stores clerk_user_id, not an email address
-    # directly — email lives in Clerk, not mirrored into this DB. Until a
-    # local copy is added, contact resolution needs the Clerk Admin API
-    # (clerk_user_id -> email) which this CLI does not call yet. Print the
-    # clerk_user_id so the operator can look it up manually in the Clerk
-    # dashboard for now — flagged in docs/ADMIN.md as a known gap, not
-    # silently pretended away.
-    return row[0] if row else None
+    if row is None:
+        return None, None
+    clerk_user_id = row[0]
+    email = await resolve_clerk_email(clerk_user_id)
+    return email, clerk_user_id
 
 
 async def cmd_list_pending() -> None:
@@ -86,14 +93,19 @@ async def cmd_status(company_id: uuid.UUID) -> None:
         if company is None:
             print(f"Unknown company {company_id}")
             return
-        contact = await _find_contact(db, company_id)
+        email, clerk_user_id = await _find_contact(db, company_id)
         print(f"company_id:        {company.id}")
         print(f"name:              {company.name}")
         print(f"status:            {company.status}")
         print(f"status_reason:     {company.status_reason or '(none)'}")
         print(f"status_changed_at: {company.status_changed_at or '(never)'}")
         print(f"created_at:        {company.created_at}")
-        print(f"contact (clerk_user_id): {contact or '(no users found)'}")
+        if email:
+            print(f"contact:           {email}")
+        elif clerk_user_id:
+            print(f"contact:           (email lookup failed — clerk_user_id={clerk_user_id})")
+        else:
+            print("contact:           (no users found)")
 
 
 async def _set_status(company_id: uuid.UUID, new_status: str, reason: str | None, yes: bool) -> None:
@@ -105,14 +117,19 @@ async def _set_status(company_id: uuid.UUID, new_status: str, reason: str | None
             return
 
         current = company.status
-        contact = await _find_contact(db, company_id)
+        email, clerk_user_id = await _find_contact(db, company_id)
 
         print(f"Company:      {company.name} ({company.id})")
         print(f"Current:      {current}")
         print(f"New status:   {new_status}")
         if reason:
             print(f"Reason:       {reason}")
-        print(f"Contact:      {contact or '(NO USER FOUND — email cannot be resolved, see docs/ADMIN.md)'}")
+        if email:
+            print(f"Contact:      {email}")
+        elif clerk_user_id:
+            print(f"Contact:      (email lookup failed — clerk_user_id={clerk_user_id}, notification will be skipped)")
+        else:
+            print("Contact:      (NO USER FOUND — notification will be skipped)")
 
         if not yes:
             print("\nDry run — nothing changed. Re-run with --yes to apply.")
@@ -135,12 +152,12 @@ async def _set_status(company_id: uuid.UUID, new_status: str, reason: str | None
         )
         await db.commit()
 
-        # Best-effort — contact resolution is a clerk_user_id today, not an
-        # email (see _find_contact's note), so this is a no-op until Clerk
-        # email lookup is wired in. Left in place so it activates for free
-        # once that gap closes.
-        if contact and "@" in contact:
-            await notify_company_status(contact, new_status, reason)
+        # Best-effort — resolved via Clerk's Backend API (core/clerk_client.py),
+        # never persisted locally. Skips silently (already logged above as
+        # "email lookup failed") rather than failing the whole command —
+        # the status change itself already committed.
+        if email:
+            await notify_company_status(email, new_status, reason)
 
         print(f"\nDone — {company.name} is now '{new_status}'.")
 

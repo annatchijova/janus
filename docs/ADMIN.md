@@ -74,17 +74,21 @@ configure either or both:
 
 Neither configured → logged to the console instead.
 
-## Known gap: company-status emails to the customer don't resolve a real address yet
+## Resolving the company's contact email
 
 `scripts/admin.py`'s contact resolution finds the company's first `User`
-row, but `User` only stores `clerk_user_id` — Janus deliberately never
-mirrors email into its own database (see `models/user.py`'s "NEVER
-shared with the company" privacy stance for individual data; this is
-the same discipline applied to the company-admin contact). The CLI
-prints the `clerk_user_id` so you can look the person up in the Clerk
-dashboard manually for now, and the `notify_company_status` call is
-already wired to fire automatically once a real email is available —
-resolving `clerk_user_id → email` needs a Clerk Admin API call
-(`settings.clerk_secret_key` is already configured for other purposes),
-deliberately left out of this pass rather than silently faked with a
-placeholder address.
+row (its `clerk_user_id`), then calls Clerk's Backend API
+(`backend/app/core/clerk_client.py`'s `resolve_clerk_email`) to get that
+user's real, current email — on demand, every time, never persisted
+locally. This matches Janus's own privacy discipline (`models/user.py`'s
+"NEVER shared with the company" stance for individual data): the address
+is fetched only for the moment it's needed to send a notification, not
+stored anywhere in the database.
+
+Requires `JANUS_CLERK_SECRET_KEY` (same secret key used elsewhere for
+Clerk integration). Without it, or if the lookup fails (network error,
+the user was deleted in Clerk since), the CLI prints the `clerk_user_id`
+instead and skips the customer-facing notification for that run — it
+never fakes an address. `status`/`approve`/`reject`/`suspend`/`reactivate`
+all show you which case you're in (a real email, or a lookup failure)
+*before* asking for `--yes`.
