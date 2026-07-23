@@ -65,6 +65,16 @@ class Settings(BaseSettings):
     # endpoints reject every request. Set JANUS_ADMIN_API_KEY in production.
     admin_api_key: str = ""
 
+    # Operator notifications (app/core/notify.py, tools/admin.py) — fires on
+    # every new company signup (Company.status='pending', see
+    # api/v1/webhooks.py) and on every approve/reject/suspend/reactivate.
+    # Configure email, Telegram, or both; neither logs to console instead.
+    admin_email: str = ""
+    resend_api_key: str = ""
+    resend_from: str = "Janus <onboarding@resend.dev>"
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+
     # URL base del frontend (usada en assignments_api.py para generar token URLs)
     frontend_url: str = ""
 

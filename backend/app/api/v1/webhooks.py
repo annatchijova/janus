@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...config import settings
 from ...core.audit import audit
+from ...core.notify import notify_operator
 from ...db import get_db
 from ...models.company import Company
 from ...models.user import User
@@ -110,6 +111,11 @@ async def _handle_organization_created(data: dict, db: AsyncSession) -> None:
             name=name,
             slug=slug,
             is_active=True,
+            # Admin approval gate (models/company.py, tools/admin.py) — a
+            # brand-new signup lands 'pending', not active. is_active=True
+            # above is vestigial; status is what clerk_auth.py and
+            # sim_sessions.py actually check.
+            status="pending",
         )
         db.add(company)
         await audit(db, "company.provisioned", actor_type="webhook",
@@ -117,6 +123,16 @@ async def _handle_organization_created(data: dict, db: AsyncSession) -> None:
               resource_type="company", resource_id=str(company.id),
               meta={"name": name, "slug": slug, "clerk_org_id": clerk_org_id})
         logger.info("Provisioned company clerk_org_id=%s name=%r", clerk_org_id, name)
+
+        await notify_operator(
+            f"New Janus signup pending approval: {name}",
+            f"A new company just signed up via Clerk (org \"{name}\").\n\n"
+            f"Review and approve:\n"
+            f"  python -m tools.admin status {company.id}\n"
+            f"  python -m tools.admin approve {company.id} --yes\n\n"
+            f"Or see everyone waiting:\n"
+            f"  python -m tools.admin list-pending",
+        )
 
     await db.commit()
 

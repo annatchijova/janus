@@ -129,7 +129,10 @@ async def require_org_admin(
     company = await db.scalar(
         select(Company).where(Company.clerk_org_id == org_id)
     )
-    if company is None or not company.is_active:
+    # status, not is_active: is_active is vestigial (see Company model) —
+    # a company lands 'pending' on signup and stays gated until
+    # `tools/admin.py approve`, or gets refused again after `suspend`.
+    if company is None or company.status != "active":
         raise HTTPException(status_code=403, detail="Forbidden")
 
     return company
@@ -149,7 +152,12 @@ async def require_clerk_user(
 
     Raises:
         401 — JWT ausente, expirado, o inválido
-        403 — usuario no encontrado o inactivo en la base de datos
+        403 — usuario no encontrado/inactivo, o la empresa no está 'active'
+
+    Antes solo chequeaba user.is_active — un empleado de una empresa
+    suspendida seguía pudiendo usar los endpoints self-service (/me) aunque
+    el dashboard de su HR ya estuviera bloqueado por require_org_admin. Se
+    agrega el mismo chequeo de status acá para que el gate sea consistente.
     """
     payload = _verify_jwt(authorization)
 
@@ -161,6 +169,12 @@ async def require_clerk_user(
         select(User).where(User.clerk_user_id == clerk_user_id)
     )
     if user is None or not user.is_active:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    company = await db.scalar(
+        select(Company).where(Company.id == user.company_id)
+    )
+    if company is None or company.status != "active":
         raise HTTPException(status_code=403, detail="Forbidden")
 
     return user

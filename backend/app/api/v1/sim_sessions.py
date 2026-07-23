@@ -42,6 +42,7 @@ from ...core.state_machine import apply_transition
 from ...db import get_db
 from ...telemetry import track
 from ...models.assignment import Assignment
+from ...models.company import Company
 from ...models.event_audit import EventAuditLog, NormalizationStatus
 from ...models.session import (
     DecisionPath, SessionStatus, SimulationSession, SessionEvent, EventType,
@@ -127,6 +128,22 @@ async def create_sim_session(
     assignment = result.scalar_one_or_none()
     if assignment is None:
         raise HTTPException(status_code=403, detail="Forbidden")
+
+    # 1.5. Admin approval gate (Company.status, tools/admin.py). This is the
+    # gate that actually matters: require_org_admin/require_clerk_user
+    # (clerk_auth.py) block the HR dashboard for a pending/suspended
+    # company, but say nothing about an employee continuing to take
+    # simulations through an already-distributed assignment link — this
+    # token-based flow never goes through Clerk auth at all. A company
+    # with no company_id on its assignment (legacy/demo data) is not
+    # gated here; only assignments tied to a real company are.
+    if assignment.company_id is not None:
+        company_result = await db.execute(
+            select(Company).where(Company.id == assignment.company_id)
+        )
+        company = company_result.scalar_one_or_none()
+        if company is None or company.status != "active":
+            raise HTTPException(status_code=403, detail="Forbidden")
 
     # 2. Validate case_id belongs to this assignment
     if body.case_id not in assignment.case_ids:

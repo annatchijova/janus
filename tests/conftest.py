@@ -26,7 +26,8 @@ AUTOUSE_COMPANY_UUID = uuid.UUID("00000000-0000-0000-0000-000000000001")
 def _mock_autouse_company() -> Company:
     c = MagicMock(spec=Company)
     c.id = AUTOUSE_COMPANY_UUID
-    c.is_active = True
+    c.is_active = True  # vestigial — kept for any code still reading it
+    c.status = "active"  # the actual gate clerk_auth.py checks now
     return c
 
 

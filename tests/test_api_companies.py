@@ -46,7 +46,8 @@ def _mock_company() -> Company:
     """Mock Company con id=COMPANY_ID para el IDOR check."""
     c = MagicMock(spec=Company)
     c.id = _COMPANY_UUID
-    c.is_active = True
+    c.is_active = True  # vestigial — kept for any code still reading it
+    c.status = "active"  # the actual gate clerk_auth.py checks now
     return c
 
 
