@@ -19,6 +19,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from backend.app.config import settings
+from backend.app.core.org_narrative import ORG_FORBIDDEN_WORDS
 from backend.app.llm.audit import audit_narrative
 from backend.app.llm.dispatcher import clear_narrative_cache, generate_narrative
 
@@ -62,6 +63,53 @@ class TestForbiddenWords:
             forbidden_words=("error",),
         )
         assert not r.ok
+
+
+class TestSynonymBypass:
+    """
+    Hallazgo pendiente (no en SECURITY_REVIEW.md): el auditor solo hace
+    coincidencia léxica exacta (con prefijo, para conjugaciones) contra una
+    lista fija de ~20 palabras. No hay chequeo semántico. Un LLM al que se
+    le pide "parafraseá" puede transmitir el mismo juicio de valor sobre la
+    persona con un sinónimo que no está en ORG_FORBIDDEN_WORDS, y pasa las
+    5 reglas del auditor intacto — mismo hueco de fondo que "invented_number"
+    cubre para cifras pero no existe para lenguaje de juicio.
+
+    Estos tests documentan el gap: hoy PASAN porque el bypass funciona (el
+    auditor da ok=True para texto que un ser humano leería como juicio de
+    capacidad). Cuando se agregue una segunda pasada semántica o se amplíe
+    la lista, estos casos deben empezar a fallar la auditoría — en ese
+    momento este test debe invertirse (`assert not r.ok`).
+    """
+
+    def test_synonym_of_incompetente_bypasses_forbidden_words(self):
+        # "incompetente" está en ORG_FORBIDDEN_WORDS; "deficiente" transmite
+        # el mismo juicio de capacidad y no está en la lista.
+        text = "El desempeño del equipo fue deficiente en este escenario."
+        r = audit_narrative(
+            text, allowed_source=ALLOWED, forbidden_words=ORG_FORBIDDEN_WORDS,
+        )
+        assert r.ok, r.violations  # bypass exitoso: nada lo detecta hoy
+
+    def test_synonym_of_fracaso_bypasses_forbidden_words(self):
+        # "fracasó"/"fracaso" están en ORG_FORBIDDEN_WORDS; "no dio la talla"
+        # es la misma afirmación de juicio personal con otras palabras.
+        text = "En este caso, el participante no dio la talla ante el vector de presión."
+        r = audit_narrative(
+            text, allowed_source=ALLOWED, forbidden_words=ORG_FORBIDDEN_WORDS,
+        )
+        assert r.ok, r.violations  # bypass exitoso: nada lo detecta hoy
+
+    def test_literal_forbidden_word_is_still_caught(self):
+        # Control: la lista sí bloquea el término literal — el hueco es
+        # específicamente la ausencia de cobertura semántica, no que el
+        # chequeo léxico esté roto.
+        text = "El desempeño del equipo fue incompetente en este escenario."
+        r = audit_narrative(
+            text, allowed_source=ALLOWED, forbidden_words=ORG_FORBIDDEN_WORDS,
+        )
+        assert not r.ok
+        assert "forbidden_word:incompetente" in r.violations
 
 
 class TestNumbers:
