@@ -7,7 +7,11 @@ lógica ni puedan divergir en sus números.
 
 PRIVACIDAD: todas las queries agregan por cohorte. Ningún resultado contiene
 token_id ni user_id. La guardia de cohorte mínima se aplica acá: si
-sessions_scored < cohort_min, las métricas vuelven vacías.
+sessions_scored < cohort_min, las métricas vuelven vacías. Además, la
+guardia de intersección de cohortes (core/cohort_privacy.py) se aplica acá:
+si esta cohorte, comparada contra otro assignment ya liberado de la misma
+empresa, dejaría a un grupo chico identificable por resta, las métricas
+también vuelven vacías (`privacy_hold=True`) aunque el mínimo se cumpla.
 
 CONTRATO DE TIPOS: AVG() del DB se convierte a Decimal (nunca float en el
 resultado). Conteos son int.
@@ -19,10 +23,13 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy import Integer, cast, func, select
 from sqlalchemy import case as sa_case
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...config import settings
+from ...core.cohort_privacy import check_cohort_overlap
 from ...core.org_metrics import AssignmentMetrics, CaseMetrics, rate
+from ...models.released_cohort_report import ReleasedCohortReport
 from ...models.session import BehavioralProfile, SessionStatus, SimulationSession
 from ...models.simulation_token import SimulationToken
 
@@ -53,12 +60,24 @@ def _tier_case(col):
 async def collect_assignment_metrics(
     db: AsyncSession,
     assignment_id: uuid.UUID,
+    company_id: uuid.UUID,
 ) -> AssignmentMetrics:
     """
     Corre todas las queries de agregación para un assignment.
 
     Aplica la guardia de cohorte: si sessions_scored < settings.cohort_min_size,
     retorna solo los contadores de participación (resto vacío/cero).
+
+    Aplica también la guardia de intersección (core/cohort_privacy.py): si
+    esta cohorte casi-coincide con la de otro assignment ya liberado de la
+    misma empresa, retorna privacy_hold=True con el resto vacío/cero, y NO
+    registra el release (para no consolidar el estado bloqueado como si
+    fuera válido). Si pasa ambas guardias, registra (upsert) esta cohorte
+    como la última liberada para este assignment.
+
+    company_id: la empresa scoped del caller (ya verificada contra el JWT
+    en el router) — necesaria acá para comparar solo contra otros
+    assignments de la MISMA empresa.
     """
     token_subq = (
         select(SimulationToken.token)
@@ -95,7 +114,7 @@ async def collect_assignment_metrics(
         _scored_filter(select(func.count(SimulationSession.id)))
     ) or 0
 
-    # ── Guardia de privacidad ────────────────────────────────────────────────
+    # ── Guardia de privacidad: cohorte chica ─────────────────────────────────
     cohort_min = settings.cohort_min_size
     if sessions_scored < cohort_min:
         return AssignmentMetrics(
@@ -106,6 +125,61 @@ async def collect_assignment_metrics(
             cohort_meets_minimum=False,
             cohort_min_size=cohort_min,
         )
+
+    # ── Guardia de privacidad: intersección con otra cohorte de la empresa ──
+    session_id_rows = (await db.execute(
+        _scored_filter(select(SimulationSession.id))
+    )).scalars().all()
+    new_session_ids = {str(sid) for sid in session_id_rows}
+
+    prior_rows = (await db.execute(
+        select(ReleasedCohortReport.assignment_id, ReleasedCohortReport.session_ids)
+        .where(ReleasedCohortReport.company_id == company_id)
+        .where(ReleasedCohortReport.assignment_id != assignment_id)
+    )).all()
+    previous_releases = [
+        (str(row.assignment_id), set(row.session_ids)) for row in prior_rows
+    ]
+
+    overlap = check_cohort_overlap(new_session_ids, previous_releases, cohort_min)
+    if overlap.blocked:
+        return AssignmentMetrics(
+            tokens_issued=tokens_issued,
+            tokens_redeemed=tokens_redeemed,
+            tokens_completed=tokens_completed,
+            sessions_scored=sessions_scored,
+            cohort_meets_minimum=True,
+            cohort_min_size=cohort_min,
+            privacy_hold=True,
+            privacy_hold_reason=(
+                "Esta cohorte comparte casi todos sus participantes con otra "
+                "evaluación ya reportada de esta empresa "
+                f"(assignment {overlap.conflicting_assignment_id}, diferencia "
+                f"de {overlap.overlap_diff_size} sesión(es)). Mostrar sus "
+                "métricas permitiría identificar a una persona específica por "
+                "resta entre ambos reportes."
+            ),
+        )
+
+    # Guardias superadas: registrar esta cohorte como la última liberada
+    # para este assignment (upsert — una fila por assignment).
+    await db.execute(
+        pg_insert(ReleasedCohortReport)
+        .values(
+            id=uuid.uuid4(),
+            company_id=company_id,
+            assignment_id=assignment_id,
+            session_ids=sorted(new_session_ids),
+        )
+        .on_conflict_do_update(
+            index_elements=[ReleasedCohortReport.assignment_id],
+            set_={
+                "session_ids": sorted(new_session_ids),
+                "updated_at": func.now(),
+            },
+        )
+    )
+    await db.commit()
 
     # ── Distribución de perfiles ─────────────────────────────────────────────
     profile_rows = (await db.execute(

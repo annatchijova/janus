@@ -5,6 +5,14 @@
 > por el motor determinista de VIGÍA. El LLM transforma esos datos en prosa humana.
 > Si el LLM no está disponible, el reporte cae a una plantilla fija (fail-closed).
 
+> **Nota de vigencia:** este documento mezcla el diseño original (secciones 1–3,
+> 5–6 en su forma narrativa) con anotaciones `> **Implementado**` agregadas
+> después para marcar lo que sí corre en `backend/`. Donde no hay anotación
+> `Implementado`, tratar el contenido como diseño histórico, no como contrato
+> vigente — el `ReportPayload`/`cognitive_profile_tags`/`user_session_id` de la
+> sección 2 y la clave de caché de la sección 6 nunca se construyeron así; ver
+> notas puntuales abajo.
+
 ---
 
 ## 1. Backend — intercambiable por variable de entorno
@@ -147,9 +155,11 @@ Si `cohort_size < 5`: no generar reporte de RRHH. Devolver error explícito:
 > fallbacks no se cachean, para que el backend pueda recuperarse en el siguiente
 > request. Efímero por proceso, como especifica este contrato.
 
-El texto narrativo generado se cachea por `(case_id, decision_path, cognitive_profile_tags_hash)`.
-Si el mismo usuario repite el mismo caso con el mismo path, se sirve desde caché.
-La caché no persiste entre deploys (ephemeral, por sesión de Cloud Run).
+> **Superado por la implementación real** (ver nota "Implementado" arriba): la
+> clave de caché no incluye `cognitive_profile_tags_hash` — ese campo no existe
+> en ningún lado del código. `cognitive_profile` es una columna JSONB en
+> `User` sin lectores ni escritores en `backend/app/`; no confundir con una
+> garantía activa de privacidad.
 
 ---
 

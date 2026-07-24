@@ -119,7 +119,9 @@ def render_org_report_html(report: Any, lang: str = "es") -> str:
     ]
 
     m = report.metrics
-    if not report.cohort_meets_minimum or m is None:
+    if getattr(report, "privacy_hold", False):
+        parts.append(f"<p><i>{_e(report.privacy_hold_reason or L['cohort_small'])}</i></p>")
+    elif not report.cohort_meets_minimum or m is None:
         parts.append(f"<p><i>{_e(L['cohort_small'])}</i></p>")
     else:
         parts.append(f"<h2>{_e(L['participation'])}</h2><table>")

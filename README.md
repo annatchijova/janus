@@ -49,7 +49,7 @@ Every malicious/ambiguous case includes a `neurodivergent_note` (bilingual) that
 
 These notes are explicitly framed as *"this is not a weakness — it's a cognitive pattern the attacker deliberately chose to exploit,"* and this framing carries through into report generation: the LLM narrator is instructed never to compare users to each other, never to use words like "wrong"/"failed"/"correct," and never to issue verdicts about the person — only about the decision process.
 
-The individual's `cognitive_profile` (tags built up over sessions) is stored per-user and **never shared with the employer** — only the employee has access to their own profile and individual report.
+`User.cognitive_profile` (JSONB) exists as a schema field intended to hold tags built up over sessions, never shared with the employer. **As of this writing it is not implemented**: no endpoint reads or writes it, and no test covers it — it is not part of any request/response path today. Employer-facing endpoints (`GET /users/{id}/profile`, `GET /assignments/{id}/insights`, `GET /assignments/{id}/org-report`) are built entirely from `SimulationSession` fields (diucp, behavioral_profile, risk tiers) and cohort aggregates; they do not touch this column. Treat the "never shared with the employer" guarantee as a design intent for a feature that has not been built, not as an active protection.
 
 ---
 
@@ -291,7 +291,7 @@ Designed for ~50k users without incurring scaling debt:
 
 ## 12. Known open items (as of last internal audit)
 
-- Report caching keyed by `(case_id, decision_path, cognitive_profile_tags_hash)`; ephemeral per Cloud Run deploy.
+- Report narrative caching (`backend/app/llm/dispatcher.py`) is keyed by a hash of `(prompt_version, backend, section_key, context_es, context_en, forbidden_words, emphasis_es, emphasis_en, check_comparisons)`, LRU (512 entries), ephemeral per Cloud Run process. (Earlier drafts of this document described a `(case_id, decision_path, cognitive_profile_tags_hash)` key — that never matched the implementation and `cognitive_profile` is unused; see note in §3 above.)
 - `SOBRE_REACCION` profile is reachable only via case-defined branches (not the heuristic fallback) — this is an intentional structural limitation, not a bug: the fallback lacks the case's legitimacy ground truth needed to detect over-reaction to something legitimate.
 - Parallelizing the 5 sequential Gemini calls per report (currently ~10–20s per cold report, cached after first generation) is deferred post-hackathon.
 - Dev DB migration state (`alembic_version` table) needs a one-time reconciliation — see `PENDIENTES.md`.

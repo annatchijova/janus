@@ -35,8 +35,9 @@ class TrendPoint(BaseModel):
     created_at: str              # ISO 8601
     sessions_scored: int
     cohort_meets_minimum: bool
+    privacy_hold: bool = False   # True: cohorte casi-idéntica a otro assignment ya reportado
 
-    # Solo con cohorte suficiente; "0" en caso contrario (mirar el flag)
+    # Solo con cohorte suficiente y sin privacy_hold; "0" en cualquier otro caso
     fall_rate: str               # COMPROMETIDO / scored
     over_reaction_rate: str      # SOBRE_REACCION / scored
     paralysis_rate: str          # PARALISIS_OPERACIONAL / scored
@@ -68,13 +69,14 @@ async def get_company_trends(
 
     points: list[TrendPoint] = []
     for a in assignments:
-        m = await collect_assignment_metrics(db, a.id)
+        m = await collect_assignment_metrics(db, a.id, company.id)
         points.append(TrendPoint(
             assignment_id=str(a.id),
             assignment_name=a.name,
             created_at=a.created_at.isoformat() if a.created_at else "",
             sessions_scored=m.sessions_scored,
             cohort_meets_minimum=m.cohort_meets_minimum,
+            privacy_hold=m.privacy_hold,
             fall_rate=str(m.profile_rate("COMPROMETIDO")),
             over_reaction_rate=str(m.profile_rate("SOBRE_REACCION")),
             paralysis_rate=str(m.profile_rate("PARALISIS_OPERACIONAL")),

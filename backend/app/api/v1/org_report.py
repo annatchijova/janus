@@ -13,10 +13,17 @@ Contrato de separación (idéntico al reporte individual):
 PRIVACIDAD:
   - Guardia de cohorte mínima (settings.cohort_min_size): sin narrativa ni
     métricas si la cohorte es chica. El HR ve cuánta participación falta, no quién.
+  - Guardia de intersección de cohortes (core/cohort_privacy.py): sin
+    narrativa ni métricas si esta cohorte casi-coincide con la de otro
+    assignment ya liberado de la misma empresa (privacy_hold=True) — evita
+    de-anonimizar a una persona por resta entre dos reportes que, cada uno
+    por separado, cumplen la cohorte mínima.
   - Cero datos individuales: ni token_id, ni tiempos por sesión, ni nada
     que permita reconstruir quién decidió qué.
   - forbidden_words bloquean lenguaje de culpa o juicio de capacidad en la
-    narrativa; el emphasis ancla el framing proceso-no-personas.
+    narrativa (lista ampliada con sinónimos comunes — ver org_narrative.py;
+    cobertura léxica, no semántica); el emphasis ancla el framing
+    proceso-no-personas.
 
 El texto narrado es un borrador para revisión humana antes de compartirse.
 """
@@ -123,12 +130,16 @@ class OrgReportResponse(BaseModel):
     assignment_name: str
     generated_at: str            # ISO 8601 UTC
 
-    # Guardia de privacidad
+    # Guardia de privacidad — cohorte chica
     cohort_meets_minimum: bool
     cohort_min_size: int
 
-    metrics: OrgMetricsBlock | None   # None si la cohorte no alcanza el mínimo
-    narrative: dict[str, ReportSection]  # section_1..section_5; vacío sin cohorte
+    # Guardia de privacidad — intersección con otra cohorte de la empresa
+    privacy_hold: bool = False
+    privacy_hold_reason: str | None = None
+
+    metrics: OrgMetricsBlock | None      # None si no alcanza el mínimo o hay privacy_hold
+    narrative: dict[str, ReportSection]  # section_1..section_5; vacío en esos mismos casos
 
     narrative_backend: str       # "gemini" | "claude" | "ollama" | "fallback"
     report_prompt_version: str
@@ -222,7 +233,7 @@ async def _build_org_report(
         )
 
     # 2. Agregación compartida (aplica la guardia de cohorte internamente)
-    m = await collect_assignment_metrics(db, aid)
+    m = await collect_assignment_metrics(db, aid, company.id)
     generated_at = datetime.now(timezone.utc).isoformat()
 
     # 3. Cohorte insuficiente → solo participación, sin métricas ni narrativa
@@ -233,6 +244,26 @@ async def _build_org_report(
             generated_at=generated_at,
             cohort_meets_minimum=False,
             cohort_min_size=m.cohort_min_size,
+            metrics=None,
+            narrative={},
+            narrative_backend="none",
+            report_prompt_version=REPORT_PROMPT_VERSION,
+            privacy_note=PRIVACY_NOTE_ES,
+            privacy_note_en=PRIVACY_NOTE_EN,
+        )
+
+    # 3b. Intersección con otra cohorte de la empresa → mismo tratamiento que
+    # cohorte chica (sin métricas ni narrativa), pero con motivo explícito:
+    # el mínimo SÍ se cumple, lo que bloquea es la resta contra otro reporte.
+    if m.privacy_hold:
+        return OrgReportResponse(
+            assignment_id=assignment_id,
+            assignment_name=assignment.name,
+            generated_at=generated_at,
+            cohort_meets_minimum=True,
+            cohort_min_size=m.cohort_min_size,
+            privacy_hold=True,
+            privacy_hold_reason=m.privacy_hold_reason,
             metrics=None,
             narrative={},
             narrative_backend="none",
