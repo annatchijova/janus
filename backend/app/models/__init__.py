@@ -7,6 +7,7 @@ from .simulation_token import SimulationToken
 from .session import SimulationSession, SessionEvent, BehavioralProfile, EventType, DecisionPath, SessionStatus
 from .event_audit import EventAuditLog, NormalizationStatus
 from .audit_event import AuditEvent
+from .released_cohort_report import ReleasedCohortReport
 
 __all__ = [
     "Base",
@@ -24,4 +25,5 @@ __all__ = [
     "EventAuditLog",
     "NormalizationStatus",
     "AuditEvent",
+    "ReleasedCohortReport",
 ]

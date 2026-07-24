@@ -28,6 +28,17 @@ from .org_metrics import AssignmentMetrics, as_percent
 
 # Palabras prohibidas para la narrativa organizacional (inyectadas en el
 # system prompt del LLM). Bloquean lenguaje de culpa o juicio de capacidad.
+#
+# LIMITACIÓN CONOCIDA: esta es coincidencia léxica exacta (con prefijo, para
+# cubrir conjugaciones — ver audit.py). No hay chequeo semántico. Un LLM al
+# que se le pide "parafraseá" puede transmitir el mismo juicio con un
+# sinónimo que todavía no esté acá (ver tests/test_llm_audit.py ::
+# TestSynonymBypass, que documenta casos residuales a propósito). Esta lista
+# se amplía con sinónimos y frases comunes de juicio de capacidad para
+# reducir la superficie, no para cerrarla — una cobertura completa
+# necesitaría una segunda pasada semántica (LLM juez u otro clasificador),
+# que es una decisión de arquitectura/costo pendiente, no algo que este fix
+# resuelva.
 ORG_FORBIDDEN_WORDS: tuple[str, ...] = (
     "culpa", "culpable", "culpables",
     "negligente", "negligencia",
@@ -36,9 +47,26 @@ ORG_FORBIDDEN_WORDS: tuple[str, ...] = (
     "fracaso", "fracasó", "fracasaron",
     "mal empleado", "malos empleados",
     "débil", "débiles",
+    # Sinónimos comunes de juicio de capacidad (ampliación — ver nota arriba)
+    "deficiente", "deficientes",
+    "insuficiente", "insuficientes",
+    "mediocre", "mediocres",
+    "inepto", "inepta", "ineptos", "ineptas", "ineptitud",
+    "chapucero", "chapucera", "chapuceros", "chapuceras",
+    "flojo", "floja", "flojos", "flojas",
+    "decepcionante", "decepcionantes",
+    "no dio la talla", "no dieron la talla",
+    "no estuvo a la altura", "no estuvieron a la altura",
+    "dejó mucho que desear", "dejaron mucho que desear",
+    "quedó corto", "quedó corta", "quedaron cortos", "quedaron cortas",
     "blame", "guilty", "negligent", "negligence",
     "incompetent", "careless", "irresponsible",
     "weak link", "bad employee",
+    # Sinónimos comunes de juicio de capacidad (ampliación — ver nota arriba)
+    "deficient", "subpar", "inadequate", "inadequacy", "lacking",
+    "second-rate", "underperformed", "underperforming",
+    "not up to par", "fell short", "falls short",
+    "did not measure up", "does not measure up",
 )
 
 # Nota de anclaje (emphasis) para todas las secciones del reporte organizacional.

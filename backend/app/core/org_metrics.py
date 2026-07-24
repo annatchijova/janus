@@ -58,9 +58,16 @@ class AssignmentMetrics:
     tokens_completed: int
     sessions_scored: int
 
-    # Guardia de privacidad
+    # Guardia de privacidad — cohorte chica
     cohort_meets_minimum: bool
     cohort_min_size: int
+
+    # Guardia de privacidad — intersección con otra cohorte de la misma
+    # empresa (core/cohort_privacy.py). Si True, el resto de los campos
+    # queda vacío/cero igual que con cohort_meets_minimum=False, aunque
+    # sessions_scored SÍ haya alcanzado el mínimo.
+    privacy_hold: bool = False
+    privacy_hold_reason: str | None = None
 
     # Distribuciones globales
     profile_distribution: dict[str, int] = field(default_factory=dict)

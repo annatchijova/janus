@@ -7,6 +7,11 @@ PRIVACIDAD:
   - Solo retorna métricas si sessions_scored >= cohort_min_size (settings).
   - Si el cohort es muy pequeño, retorna cohort_meets_minimum=False y
     los campos de métricas vacíos. El HR ve que faltan respuestas, no quién.
+  - Guardia de intersección (core/cohort_privacy.py): si esta cohorte
+    difiere de la de OTRO assignment ya liberado de la misma empresa en
+    menos de cohort_min_size sesiones, retorna privacy_hold=True y los
+    campos de métricas vacíos aunque cohort_meets_minimum sea True — evita
+    de-anonimizar a alguien por resta entre dos reportes "conformes".
   - No hay campo de token o user_id en la respuesta. El token IS the identity.
 
 CONTRATO DE TIPOS:
@@ -55,11 +60,15 @@ class InsightsResponse(BaseModel):
     tokens_completed: int
     sessions_scored: int
 
-    # Guardia de privacidad
+    # Guardia de privacidad — cohorte chica
     cohort_meets_minimum: bool
     cohort_min_size: int
 
-    # Métricas globales — vacías si cohort_meets_minimum=False
+    # Guardia de privacidad — intersección con otra cohorte de la empresa
+    privacy_hold: bool = False
+    privacy_hold_reason: str | None = None
+
+    # Métricas globales — vacías si cohort_meets_minimum=False o privacy_hold=True
     profile_distribution: dict[str, int]
     risk_tier_distribution: dict[str, int]
     avg_diucp: str
@@ -102,7 +111,7 @@ async def get_assignment_insights(
         raise HTTPException(status_code=404, detail=f"Assignment '{assignment_id}' no encontrado.")
 
     # 2. Agregación compartida (aplica la guardia de cohorte internamente)
-    m = await collect_assignment_metrics(db, aid)
+    m = await collect_assignment_metrics(db, aid, company.id)
 
     return InsightsResponse(
         assignment_id=assignment_id,
@@ -113,6 +122,8 @@ async def get_assignment_insights(
         sessions_scored=m.sessions_scored,
         cohort_meets_minimum=m.cohort_meets_minimum,
         cohort_min_size=m.cohort_min_size,
+        privacy_hold=m.privacy_hold,
+        privacy_hold_reason=m.privacy_hold_reason,
         profile_distribution=m.profile_distribution,
         risk_tier_distribution=m.risk_tier_distribution,
         avg_diucp=str(m.avg_diucp),

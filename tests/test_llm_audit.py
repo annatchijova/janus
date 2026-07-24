@@ -69,36 +69,51 @@ class TestSynonymBypass:
     """
     Hallazgo pendiente (no en SECURITY_REVIEW.md): el auditor solo hace
     coincidencia léxica exacta (con prefijo, para conjugaciones) contra una
-    lista fija de ~20 palabras. No hay chequeo semántico. Un LLM al que se
-    le pide "parafraseá" puede transmitir el mismo juicio de valor sobre la
-    persona con un sinónimo que no está en ORG_FORBIDDEN_WORDS, y pasa las
-    5 reglas del auditor intacto — mismo hueco de fondo que "invented_number"
-    cubre para cifras pero no existe para lenguaje de juicio.
+    lista fija de palabras/frases. No hay chequeo semántico. Un LLM al que
+    se le pide "parafraseá" puede transmitir el mismo juicio de valor sobre
+    la persona con un sinónimo que no esté en ORG_FORBIDDEN_WORDS, y pasa
+    las 5 reglas del auditor intacto — mismo hueco de fondo que
+    "invented_number" cubre para cifras pero no existe para lenguaje de
+    juicio.
 
-    Estos tests documentan el gap: hoy PASAN porque el bypass funciona (el
-    auditor da ok=True para texto que un ser humano leería como juicio de
-    capacidad). Cuando se agregue una segunda pasada semántica o se amplíe
-    la lista, estos casos deben empezar a fallar la auditoría — en ese
-    momento este test debe invertirse (`assert not r.ok`).
+    Fix aplicado (ver ORG_FORBIDDEN_WORDS en org_narrative.py): se amplió la
+    lista con sinónimos y frases comunes de juicio de capacidad. Reduce la
+    superficie del bypass — los dos ejemplos que originalmente pasaban el
+    auditor ahora se bloquean (ver los dos primeros tests). No la cierra:
+    `test_novel_synonym_not_in_expanded_list_still_bypasses` prueba
+    deliberadamente un sinónimo que a propósito NO se agregó, para dejar
+    documentado que la cobertura léxica nunca es exhaustiva — cerrar el gap
+    de verdad requiere una segunda pasada semántica (LLM juez u otro
+    clasificador), que es una decisión de arquitectura/costo pendiente.
     """
 
-    def test_synonym_of_incompetente_bypasses_forbidden_words(self):
-        # "incompetente" está en ORG_FORBIDDEN_WORDS; "deficiente" transmite
-        # el mismo juicio de capacidad y no está en la lista.
+    def test_deficiente_now_caught_after_word_list_expansion(self):
+        # Antes del fix, "deficiente" pasaba el auditor sin detectarse.
         text = "El desempeño del equipo fue deficiente en este escenario."
         r = audit_narrative(
             text, allowed_source=ALLOWED, forbidden_words=ORG_FORBIDDEN_WORDS,
         )
-        assert r.ok, r.violations  # bypass exitoso: nada lo detecta hoy
+        assert not r.ok
+        assert "forbidden_word:deficiente" in r.violations
 
-    def test_synonym_of_fracaso_bypasses_forbidden_words(self):
-        # "fracasó"/"fracaso" están en ORG_FORBIDDEN_WORDS; "no dio la talla"
-        # es la misma afirmación de juicio personal con otras palabras.
+    def test_no_dio_la_talla_now_caught_after_phrase_addition(self):
+        # Antes del fix, esta frase pasaba el auditor sin detectarse.
         text = "En este caso, el participante no dio la talla ante el vector de presión."
         r = audit_narrative(
             text, allowed_source=ALLOWED, forbidden_words=ORG_FORBIDDEN_WORDS,
         )
-        assert r.ok, r.violations  # bypass exitoso: nada lo detecta hoy
+        assert not r.ok
+        assert "forbidden_word:no dio la talla" in r.violations
+
+    def test_novel_synonym_not_in_expanded_list_still_bypasses(self):
+        # Residual documentado a propósito: "paupérrimo" transmite el mismo
+        # juicio de capacidad que "incompetente" y no está en la lista
+        # ampliada. La cobertura léxica reduce el gap, no lo cierra.
+        text = "El desempeño del equipo fue paupérrimo en este escenario."
+        r = audit_narrative(
+            text, allowed_source=ALLOWED, forbidden_words=ORG_FORBIDDEN_WORDS,
+        )
+        assert r.ok, r.violations  # bypass residual: documentado, no resuelto
 
     def test_literal_forbidden_word_is_still_caught(self):
         # Control: la lista sí bloquea el término literal — el hueco es
