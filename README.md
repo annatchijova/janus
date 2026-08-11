@@ -1,6 +1,5 @@
 # Janus — Adversarial Social Engineering Simulator
 
-> **This is a provisional/draft README** written for hackathon submission purposes. It documents the system as it currently exists in the repository. Some sections (setup instructions, env vars) may need adjustment for your specific environment.
 
 Janus is a **social engineering simulator** built around a simple but uncommon idea: instead of scoring whether someone "fell for" a phishing attempt, it measures **how a person handles decisions under contextual uncertainty**. It also explicitly designs for **neurodivergent cognitive profiles**, treating differences in processing (literal interpretation, executive-function load, absence-blindness, etc.) as patterns attackers exploit — not as user deficiencies to be scored down.
 
@@ -312,4 +311,3 @@ Designed for ~50k users without incurring scaling debt:
 
 ---
 
-*This README is provisional and was generated to support hackathon submission. It should be reviewed and refined once the final product scope, name, and public-facing framing are locked in.*
