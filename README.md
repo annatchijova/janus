@@ -1,6 +1,6 @@
 # Janus — Adversarial Social Engineering Simulator
 
-> **This is a provisional/draft README** written for hackathon submission purposes. It documents the system as it currently exists in the repository. Some sections (setup instructions, env vars) may need adjustment for your specific environment.
+> **This is a provisional/draft README** written for project-sprint delivery purposes. It documents the system as it currently exists in the repository. Some sections (setup instructions, env vars) may need adjustment for your specific environment.
 
 Janus is a **social engineering simulator** built around a simple but uncommon idea: instead of scoring whether someone "fell for" a phishing attempt, it measures **how a person handles decisions under contextual uncertainty**. It also explicitly designs for **neurodivergent cognitive profiles**, treating differences in processing (literal interpretation, executive-function load, absence-blindness, etc.) as patterns attackers exploit — not as user deficiencies to be scored down.
 
@@ -280,10 +280,10 @@ Designed for ~50k users without incurring scaling debt:
 
 - **Backend** → Cloud Run (`min-instances 2`, `max-instances 50`, `concurrency 80`), fronted behind Cloud Build CI.
 - **Database** → Cloud SQL Postgres 16, regional HA, `db-n1-standard-2`.
-- **LLM** → Gemini 1.5 Flash via Vertex AI (enterprise quota) or Google AI Studio free tier for the hackathon build.
+- **LLM** → Gemini 1.5 Flash via Vertex AI (enterprise quota) or Google AI Studio free tier for the project-sprint build.
 - **Frontend** → Firebase Hosting, CDN-backed.
 - **Secrets** → Secret Manager (Gemini key, admin key, DB password) injected as Cloud Run env vars.
-- **Observability** → Cloud Logging + Cloud Monitoring (also serves as the hackathon's required "agent execution logs").
+- **Observability** → Cloud Logging + Cloud Monitoring (also serves as the project-sprint's required "agent execution logs").
 
 `deploy.sh` automates build + deploy for both backend and frontend; see `ARQUITECTURA_PRODUCCION.md` for full rationale and cost breakdown (~$65–100/month at 50k users).
 
@@ -293,7 +293,7 @@ Designed for ~50k users without incurring scaling debt:
 
 - Report narrative caching (`backend/app/llm/dispatcher.py`) is keyed by a hash of `(prompt_version, backend, section_key, context_es, context_en, forbidden_words, emphasis_es, emphasis_en, check_comparisons)`, LRU (512 entries), ephemeral per Cloud Run process. (Earlier drafts of this document described a `(case_id, decision_path, cognitive_profile_tags_hash)` key — that never matched the implementation and `cognitive_profile` is unused; see note in §3 above.)
 - `SOBRE_REACCION` profile is reachable only via case-defined branches (not the heuristic fallback) — this is an intentional structural limitation, not a bug: the fallback lacks the case's legitimacy ground truth needed to detect over-reaction to something legitimate.
-- Parallelizing the 5 sequential Gemini calls per report (currently ~10–20s per cold report, cached after first generation) is deferred post-hackathon.
+- Parallelizing the 5 sequential Gemini calls per report (currently ~10–20s per cold report, cached after first generation) is deferred post-project-sprint.
 - Dev DB migration state (`alembic_version` table) needs a one-time reconciliation — see `PENDIENTES.md`.
 
 ---
@@ -312,4 +312,4 @@ Designed for ~50k users without incurring scaling debt:
 
 ---
 
-*This README is provisional and was generated to support hackathon submission. It should be reviewed and refined once the final product scope, name, and public-facing framing are locked in.*
+*This README is provisional and was generated to support project-sprint delivery. It should be reviewed and refined once the final product scope, name, and public-facing framing are locked in.*

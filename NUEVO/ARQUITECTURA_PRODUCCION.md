@@ -15,7 +15,7 @@
 | Frontend          | Firebase Hosting                    | CDN global, deploy con un comando, free tier generoso                |
 | CI/CD             | Cloud Build                         | Buildea la imagen Docker en cloud, sin Docker local                  |
 | Secrets           | Secret Manager                      | API keys, DB password, admin key                                     |
-| Logs / trazas     | Cloud Logging + Cloud Monitoring    | Necesario para la submission de la hackathon ("agent execution logs")|
+| Logs / trazas     | Cloud Logging + Cloud Monitoring    | Necesario para la delivery de la project-sprint ("agent execution logs")|
 | Imágenes          | Artifact Registry                   | Reemplaza gcr.io, más moderno                                        |
 
 ---
@@ -68,10 +68,10 @@ gcloud sql instances create janus-db \
 El problema: `generate_narrative()` hace 5 llamadas síncronas en secuencia.
 Con 50k usuarios esto no falla, pero cada reporte tarda 10-25 segundos bloqueando.
 
-**Solución para la hackathon (ahora):** nada. Es aceptable para MVP.
+**Solución para la project-sprint (ahora):** nada. Es aceptable para MVP.
 La primera GET /sessions/{id}/report llama a Gemini y cachea. Requests subsiguientes son instantáneas.
 
-**Solución correcta post-hackathon:** hacer las 5 llamadas en paralelo con asyncio.
+**Solución correcta post-project-sprint:** hacer las 5 llamadas en paralelo con asyncio.
 
 ```python
 # app/core/dispatcher.py — versión async futura (no tocar ahora)

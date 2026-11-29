@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     db_pool_recycle: int = 1800
 
     # LLM backend — "gemini" | "claude" | "ollama"
-    # Default gemini (target de producción/hackathon; deploy.sh lo fija igual).
+    # Default gemini (target de producción/project-sprint; deploy.sh lo fija igual).
     # Sin JANUS_GEMINI_API_KEY degrada al fallback determinista, nunca falla.
     # Migración futura a Claude: JANUS_LLM_BACKEND=claude + JANUS_ANTHROPIC_API_KEY,
     # cero cambios de código (ver backend/app/llm/dispatcher.py).
