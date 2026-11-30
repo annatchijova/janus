@@ -18,9 +18,10 @@ not research, and it belongs somewhere else.
 Applied to every question below. Where a question survives only weakly,
 it is marked.
 
-No question here is set aside for being awkward. Section 8 asks whether
-the product measures anything real, which is the one that could cost the
-most to answer honestly and is therefore the one worth answering first.
+No question here is set aside for being awkward, and none gets a softer
+standard than the others. Section 8 asks whether the product measures
+anything real; a bad answer there is not a format problem, which is why
+it is worth answering first.
 
 ---
 
@@ -264,8 +265,9 @@ because a bad answer here is not a format problem.
 
 ### The neurodivergence frame
 
-This is load-bearing for the product and for its author, which is
-exactly why it needs the hardest questions and not the softest.
+Held to the same standard as everything else in this document, not a
+higher one. Singling it out for extra scrutiny would be its own way of
+treating it as a special case.
 
 36. Does the framing help or hurt the sale? It may read to a buyer as
     insight, as scope creep, or as a liability. All three are plausible
