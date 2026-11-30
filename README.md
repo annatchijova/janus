@@ -304,6 +304,14 @@ Decisions that were expensive to make and would be expensive to reverse
 are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md), with what was
 chosen, what was rejected, and the condition for reopening each one.
 
+The report format is deliberately **not** decided yet.
+[`docs/RESEARCH_QUESTIONS.md`](docs/RESEARCH_QUESTIONS.md) holds the
+unknowns that have to be answered first — chiefly which decisions a
+buyer actually makes with this kind of data, and what evidence would be
+enough to make them. Janus already produces more metrics than anyone has
+shown a use for; the research exists to cut that list down, not extend
+it.
+
 The most consequential one for buyers: **Janus declines organisations
 and cohorts below a minimum size.** Not because it can control what an
 organisation does with a report, but because a report that is trivially
