@@ -298,7 +298,19 @@ Designed for ~50k users without incurring scaling debt:
 
 ---
 
-## 13. Why this is different from existing phishing-training tools
+## 13. Design decisions
+
+Decisions that were expensive to make and would be expensive to reverse
+are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md), with what was
+chosen, what was rejected, and the condition for reopening each one.
+
+The most consequential one for buyers: **Janus declines organisations
+and cohorts below a minimum size.** Not because it can control what an
+organisation does with a report, but because a report that is trivially
+attributable in a small team makes profiling easy — and this product
+exists to show where to invest, not to rank the people being measured.
+
+## 14. Why this is different from existing phishing-training tools
 
 | Existing tools | Janus |
 |---|---|
