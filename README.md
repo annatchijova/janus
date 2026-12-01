@@ -318,6 +318,10 @@ organisation does with a report, but because a report that is trivially
 attributable in a small team makes profiling easy — and this product
 exists to show where to invest, not to rank the people being measured.
 
+## Proposed cases
+
+See [IDEAS](IDEAS/README.md) for 14 proposed scenarios (JAN-017 through JAN-030), authoring criteria, and content-review priorities for the existing catalog. These are design drafts, not playable cases.
+
 ## 14. Why this is different from existing phishing-training tools
 
 | Existing tools | Janus |
