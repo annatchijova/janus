@@ -34,6 +34,8 @@ class TrendPoint(BaseModel):
     assignment_name: str
     created_at: str              # ISO 8601
     sessions_scored: int
+    # Excluidas del denominador por branch indecidible; ver core/branch_resolution.
+    sessions_excluded_ambiguous: int = 0
     cohort_meets_minimum: bool
     privacy_hold: bool = False   # True: cohorte casi-idéntica a otro assignment ya reportado
 
@@ -75,6 +77,7 @@ async def get_company_trends(
             assignment_name=a.name,
             created_at=a.created_at.isoformat() if a.created_at else "",
             sessions_scored=m.sessions_scored,
+            sessions_excluded_ambiguous=m.sessions_excluded_ambiguous,
             cohort_meets_minimum=m.cohort_meets_minimum,
             privacy_hold=m.privacy_hold,
             fall_rate=str(m.profile_rate("COMPROMETIDO")),

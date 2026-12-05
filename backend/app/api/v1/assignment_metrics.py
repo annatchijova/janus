@@ -40,6 +40,33 @@ _SCORED_STATUSES = [
 ]
 
 
+def cohort_population(stmt, token_subq):
+    """Toda sesión recibida de la cohorte, puntuable o no."""
+    return (
+        stmt
+        .where(SimulationSession.token_id.in_(token_subq))
+        .where(SimulationSession.status.in_(_SCORED_STATUSES))
+    )
+
+
+def scorable_population(stmt, token_subq):
+    """Sesiones elegibles para cualquier tasa: el branch se pudo nombrar.
+
+    Una sesión cuyo branch quedó indecidible no puede entrar en un denominador
+    — el caso no distingue esa conducta, y elegir una rama le atribuiría un
+    perfil por el orden de las claves de un JSON. Se cuentan aparte en
+    AssignmentMetrics.sessions_excluded_ambiguous para que la exclusión sea
+    visible. Ver core/branch_resolution.py.
+
+    Está a nivel de módulo, y no como closure, para que la regla sea una cosa
+    nombrable y testeable en vez de un detalle enterrado en una función de 300
+    líneas.
+    """
+    return cohort_population(stmt, token_subq).where(
+        SimulationSession.branch_ambiguity.is_(None)
+    )
+
+
 def _to_decimal(val: object, default: str = "0") -> Decimal:
     """Convierte avg() de SQLAlchemy a Decimal. Nunca float en el resultado."""
     if val is None:
@@ -85,12 +112,11 @@ async def collect_assignment_metrics(
         .scalar_subquery()
     )
 
+    def _cohort_filter(stmt):
+        return cohort_population(stmt, token_subq)
+
     def _scored_filter(stmt):
-        return (
-            stmt
-            .where(SimulationSession.token_id.in_(token_subq))
-            .where(SimulationSession.status.in_(_SCORED_STATUSES))
-        )
+        return scorable_population(stmt, token_subq)
 
     # ── Participación ────────────────────────────────────────────────────────
     tokens_issued = await db.scalar(
@@ -114,6 +140,11 @@ async def collect_assignment_metrics(
         _scored_filter(select(func.count(SimulationSession.id)))
     ) or 0
 
+    sessions_excluded_ambiguous = await db.scalar(
+        _cohort_filter(select(func.count(SimulationSession.id)))
+        .where(SimulationSession.branch_ambiguity.is_not(None))
+    ) or 0
+
     # ── Guardia de privacidad: cohorte chica ─────────────────────────────────
     cohort_min = settings.cohort_min_size
     if sessions_scored < cohort_min:
@@ -122,6 +153,7 @@ async def collect_assignment_metrics(
             tokens_redeemed=tokens_redeemed,
             tokens_completed=tokens_completed,
             sessions_scored=sessions_scored,
+            sessions_excluded_ambiguous=sessions_excluded_ambiguous,
             cohort_meets_minimum=False,
             cohort_min_size=cohort_min,
         )
@@ -148,6 +180,7 @@ async def collect_assignment_metrics(
             tokens_redeemed=tokens_redeemed,
             tokens_completed=tokens_completed,
             sessions_scored=sessions_scored,
+            sessions_excluded_ambiguous=sessions_excluded_ambiguous,
             cohort_meets_minimum=True,
             cohort_min_size=cohort_min,
             privacy_hold=True,
@@ -323,6 +356,7 @@ async def collect_assignment_metrics(
         tokens_redeemed=tokens_redeemed,
         tokens_completed=tokens_completed,
         sessions_scored=sessions_scored,
+        sessions_excluded_ambiguous=sessions_excluded_ambiguous,
         cohort_meets_minimum=True,
         cohort_min_size=cohort_min,
         profile_distribution=profile_distribution,

@@ -69,6 +69,14 @@ class AssignmentMetrics:
     privacy_hold: bool = False
     privacy_hold_reason: str | None = None
 
+    # Sesiones con el branch indecidible (branch_ambiguity no nulo): dos ramas
+    # describen la conducta por igual, así que el caso no la distingue. Quedan
+    # FUERA de sessions_scored y por lo tanto de todo denominador. Se reportan
+    # acá porque una exclusión silenciosa es indistinguible de no haber
+    # recibido la sesión: quien lee la tasa tiene que poder ver cuántas se
+    # dejaron afuera y por qué. Ver core/branch_resolution.py.
+    sessions_excluded_ambiguous: int = 0
+
     # Distribuciones globales
     profile_distribution: dict[str, int] = field(default_factory=dict)
     risk_tier_distribution: dict[str, int] = field(default_factory=dict)
@@ -93,5 +101,14 @@ class AssignmentMetrics:
     case_metrics: list[CaseMetrics] = field(default_factory=list)
 
     def profile_rate(self, profile: str) -> Decimal:
-        """Tasa de un perfil conductual sobre el total de sesiones scored."""
+        """Tasa de un perfil conductual sobre el total de sesiones scored.
+
+        El denominador excluye las sesiones de branch indecidible: asignarles
+        un perfil sería elegir una rama por el orden de las claves en un JSON.
+        """
         return rate(self.profile_distribution.get(profile, 0), self.sessions_scored)
+
+    @property
+    def sessions_submitted(self) -> int:
+        """Sesiones recibidas y puntuables más las excluidas por ambigüedad."""
+        return self.sessions_scored + self.sessions_excluded_ambiguous

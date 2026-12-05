@@ -94,6 +94,8 @@ class OrgMetricsBlock(BaseModel):
     tokens_redeemed: int
     tokens_completed: int
     sessions_scored: int
+    # Excluidas del denominador por branch indecidible; ver core/branch_resolution.
+    sessions_excluded_ambiguous: int = 0
 
     # Distribuciones — vacías si cohort_meets_minimum=False
     profile_distribution: dict[str, int]
@@ -288,6 +290,7 @@ async def _build_org_report(
         tokens_redeemed=m.tokens_redeemed,
         tokens_completed=m.tokens_completed,
         sessions_scored=m.sessions_scored,
+        sessions_excluded_ambiguous=m.sessions_excluded_ambiguous,
         profile_distribution=m.profile_distribution,
         risk_tier_distribution=m.risk_tier_distribution,
         verification_depth_distribution=m.verification_depth_distribution,
