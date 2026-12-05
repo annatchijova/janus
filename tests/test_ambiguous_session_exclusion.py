@@ -12,10 +12,10 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
-from app.api.v1.assignment_metrics import cohort_population, scorable_population
-from app.core.org_metrics import AssignmentMetrics
-from app.models.session import SimulationSession
-from app.models.simulation_token import SimulationToken
+from backend.app.api.v1.assignment_metrics import cohort_population, scorable_population
+from backend.app.core.org_metrics import AssignmentMetrics
+from backend.app.models.session import SimulationSession
+from backend.app.models.simulation_token import SimulationToken
 
 
 def _metrics(scored: int, excluded: int, comprometido: int) -> AssignmentMetrics:

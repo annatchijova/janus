@@ -271,8 +271,8 @@ def test_explain_button_click_unknown_category():
 
 from dataclasses import dataclass, field
 
-from app.core.event_processing import normalize_events
-from app.core.scoring import (
+from backend.app.core.event_processing import normalize_events
+from backend.app.core.scoring import (
     _ANY_VERIFICATION,
     _VERIFICATION_EVENTS,
     _compute_verification_depth,
@@ -338,7 +338,7 @@ def test_attention_signals_are_stored_but_score_nothing():
     they verified anything. Keeping them out of both verification tables is
     what stops mere presence from raising verification_depth.
     """
-    from app.models.session import EventType
+    from backend.app.models.session import EventType
 
     for event_type in (EventType.EMAIL_OPEN, EventType.HOVER_BODY):
         assert event_type not in _VERIFICATION_EVENTS

@@ -159,7 +159,7 @@ A full endpoint-by-endpoint review of the backend (~15k lines: auth, multi-tenan
 
 Verified as already solid, with no changes needed: Clerk JWT (RS256, JWKS-verified) auth, Stripe/Clerk webhook signature verification (fail-closed if secret missing), per-tenant scoping across replay/bundle/reports/audit endpoints, and the fully-`Decimal`, no-`float` scoring pipeline. The LLM layer is fail-closed to the deterministic template, post-LLM-audited for invented numbers/forbidden words, and only ever receives **cohort-aggregated, anonymous** data — no name, email, or ID reaches the external LLM provider.
 
-Follow-up scale hardening (pass 3, "thousands of users"): per-instance rate limiter → optional Redis-backed storage; DB pool `pool_pre_ping`/`pool_recycle` against Cloud SQL idle-timeout 500s; stable pagination via `id` tiebreakers; composite indexes for hot paths; paginated audit export. As of 2026-07 there are no open items still pending a product decision.
+Follow-up scale hardening (pass 3, "thousands of users"): per-instance rate limiter → optional Redis-backed storage; DB pool `pool_pre_ping`/`pool_recycle` against Cloud SQL idle-timeout 500s; stable pagination via `id` tiebreakers; composite indexes for hot paths; paginated audit export. Product and measurement questions remain open; see [the current work review](docs/WORK_REVIEW_2026-12-05.md) and [the research agenda](docs/RESEARCH_QUESTIONS.md).
 
 ---
 

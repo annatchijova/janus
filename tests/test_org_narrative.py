@@ -125,14 +125,17 @@ class TestNumbersComeFromMetrics:
         assert "11" in s3.context_es
         assert as_percent(rate(11, 48)) in s3.context_es
 
-    def test_vectors_ranked_with_case_vectors(self):
+    def test_case_rates_do_not_claim_vector_effectiveness(self):
         s4 = _sections()[3]
         assert "JAN-001" in s4.context_es
         assert "50.0%" in s4.context_es
         assert "temporal" in s4.context_es
         assert "authority" in s4.context_en
-        # JAN-004 no tiene caídas (fall_rate 0) → no aparece como vector efectivo
         assert "JAN-004" not in s4.context_es
+        assert "observed fall rates" in s4.context_en
+        assert "do not isolate the effect" in s4.context_en
+        assert "most effective" not in (s4.title_en + s4.context_en).lower()
+        assert "efectiv" not in (s4.title_es + s4.context_es).lower()
 
     def test_vectors_section_without_falls(self):
         m = _metrics(case_metrics=[
@@ -150,6 +153,8 @@ class TestNumbersComeFromMetrics:
         s4 = build_org_sections(m, CASE_VECTORS, "X")[3]
         assert "COMPROMETIDO" in s4.context_es
         assert "JAN-004" not in s4.context_es
+        assert "effectiveness" not in s4.context_en
+        assert "efectividad" not in s4.context_es
 
 
 class TestRecommendations:
@@ -162,7 +167,7 @@ class TestRecommendations:
         assert "1.4800" in s5.context_es
         assert "out-of-band" in s5.context_en
 
-    def test_all_in_range_gives_baseline_recommendation(self):
+    def test_no_threshold_trigger_does_not_claim_validated_range(self):
         m = _metrics(
             profile_distribution={"VERIFICA": 44, "CORRECTO_SILENCIOSO": 4},
             avg_verification_depth=Decimal("2.9000"),
@@ -170,8 +175,10 @@ class TestRecommendations:
             silence_gap_rate=rate(4, 48),
         )
         s5 = build_org_sections(m, CASE_VECTORS, "X")[4]
-        assert "rangos razonables" in s5.context_es
-        assert "reasonable ranges" in s5.context_en
+        assert "umbrales configurados" in s5.context_es
+        assert "configured thresholds" in s5.context_en
+        assert "rangos razonables" not in s5.context_es
+        assert "reasonable ranges" not in s5.context_en
 
     def test_recommendations_always_close_with_process_framing(self):
         s5 = _sections()[4]

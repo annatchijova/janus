@@ -1,5 +1,8 @@
 # Pendientes — Janus
 
+Current branch and work review: [2026-12-05 work review](docs/WORK_REVIEW_2026-12-05.md).
+The inventory below is a historical July snapshot; use the current review for open measurement and case-definition work.
+
 Estado al 2026-07-02 (revisado tras la pasada de seguridad + determinismo de la
 rama `claude/janus-hash-chain-verify-j7notm`). Detalle técnico de los hallazgos
 H1–H5, C1 y D1–D4 en `SECURITY_REVIEW.md`.

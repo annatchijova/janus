@@ -117,7 +117,7 @@ _THRESHOLD_SILENCE = Decimal("0.20")
 _THRESHOLD_PARALYSIS = Decimal("0.15")
 _THRESHOLD_AVG_VERIFICATION = Decimal("2")
 
-# Cuántos casos incluir en la sección de vectores más efectivos.
+# Number of cases shown by observed fall rate.
 _TOP_CASES = 3
 
 
@@ -265,19 +265,19 @@ def _section_4_vectors(
     m: AssignmentMetrics,
     case_vectors: dict[str, list[str]],
 ) -> OrgSectionContext:
-    # case_metrics ya viene ordenado por fall_rate desc.
+    # case_metrics is already sorted by descending fall_rate.
     top = [c for c in m.case_metrics if c.fall_rate > 0][:_TOP_CASES]
 
     if not top:
         context_es = (
             "Ningún caso de esta evaluación registró sesiones con perfil "
-            "COMPROMETIDO. No hay vectores de manipulación con efectividad "
-            "medible en esta cohorte."
+            "COMPROMETIDO. Sin esas sesiones, no hay tasas de caída por caso "
+            "para ordenar; esto no permite atribuir efectos a los vectores."
         )
         context_en = (
             "No case in this assessment recorded sessions with the COMPROMETIDO "
-            "profile. No manipulation vector shows measurable effectiveness in "
-            "this cohort."
+            "profile. Without those sessions, there are no case fall rates to "
+            "rank; this cannot attribute effects to the vectors."
         )
     else:
         lines_es: list[str] = []
@@ -288,32 +288,30 @@ def _section_4_vectors(
             vec_en = ", ".join(vectors) if vectors else "no declared vectors"
             lines_es.append(
                 f"- Caso {c.case_id}: tasa de caída {as_percent(c.fall_rate)} "
-                f"({c.sessions_count} sesiones). Vectores de presión: {vec_es}."
+                f"({c.sessions_count} sesiones). Vectores declarados: {vec_es}."
             )
             lines_en.append(
                 f"- Case {c.case_id}: fall rate {as_percent(c.fall_rate)} "
-                f"({c.sessions_count} sessions). Pressure vectors: {vec_en}."
+                f"({c.sessions_count} sessions). Declared vectors: {vec_en}."
             )
         context_es = (
-            "Casos con mayor efectividad del vector de manipulación (cohorte):\n"
+            "Casos con mayores tasas de caída observadas en la cohorte:\n"
             + "\n".join(lines_es)
-            + "\n\nEstos vectores explotan mecanismos cognitivos universales "
-            "(autoridad, urgencia fabricada, lenguaje técnico), no defectos "
-            "personales. Su efectividad indica dónde reforzar procesos de "
-            "verificación, no a quién señalar."
+            + "\n\nLos vectores declarados describen condiciones presentes "
+            "en cada caso. Un caso puede combinar varios vectores; estas tasas "
+            "no aíslan el efecto de ninguno ni permiten atribuir una causa."
         )
         context_en = (
-            "Cases where the manipulation vector was most effective (cohort):\n"
+            "Cases with the highest observed fall rates in the cohort:\n"
             + "\n".join(lines_en)
-            + "\n\nThese vectors exploit universal cognitive mechanisms "
-            "(authority, fabricated urgency, technical language), not personal "
-            "flaws. Their effectiveness shows where to reinforce verification "
-            "processes, not whom to single out."
+            + "\n\nDeclared vectors describe conditions present in each "
+            "case. A case may combine several vectors; these rates do not isolate "
+            "the effect of any one vector or establish a cause."
         )
     return OrgSectionContext(
         key="section_4",
-        title_es="Vectores más efectivos",
-        title_en="Most effective vectors",
+        title_es="Casos según tasa de caída observada",
+        title_en="Cases by observed fall rate",
         context_es=context_es,
         context_en=context_en,
     )
@@ -389,13 +387,14 @@ def _section_5_recommendations(m: AssignmentMetrics) -> OrgSectionContext:
 
     if not recs_es:
         recs_es.append(
-            "- Los indicadores de la cohorte están dentro de rangos razonables. "
-            "Mantener la práctica actual y repetir la medición para observar "
-            "consistencia en el tiempo."
+            "- Ninguno de los umbrales configurados activó una recomendación de "
+            "proceso. Esto no establece un rango de referencia validado; revisar "
+            "la mezcla de casos y repetir evaluaciones comparables."
         )
         recs_en.append(
-            "- Cohort indicators are within reasonable ranges. Keep current "
-            "practice and repeat the measurement to observe consistency over time."
+            "- None of the configured thresholds triggered a process "
+            "recommendation. This does not establish a validated reference "
+            "range; review the case mix and repeat comparable assessments."
         )
 
     closing_es = (

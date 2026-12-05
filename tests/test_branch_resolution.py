@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from app.core.branch_resolution import (
+from backend.app.core.branch_resolution import (
     AMBIGUOUS,
     NO_DECISION,
     ambiguous_branch_pairs,
@@ -20,7 +20,7 @@ from app.core.branch_resolution import (
     resolve_branch,
     unreachable_branches,
 )
-from app.models.session import EventType
+from backend.app.models.session import EventType
 
 
 @dataclass
