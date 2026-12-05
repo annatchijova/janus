@@ -119,13 +119,15 @@ class SessionCreateRequest(BaseModel):
     sesión creada acá es anónima (user_id/company_id NULL). El historial de
     usuario autenticado, si se requiere, debe ir por un endpoint con auth Clerk.
 
-    decision_path: the branch key the participant submitted (e.g. "A", "B", "NONE").
-    Validated against the case's decision_tree at request time.
+    decision_path: NOT authoritative. The branch is resolved on the server from
+    the ordered events (core.branch_resolution); this field is kept only to
+    record a client/server disagreement, which is how a frontend regression
+    becomes visible. Optional, and ignored for scoring.
     """
     case_id: str = Field(min_length=1, max_length=64, pattern=r'^[A-Za-z0-9._-]+$')
     # Aceptado por compatibilidad; IGNORADO para linkage/historial (ver docstring).
     user_id: str = Field(pattern=r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
-    decision_path: str = Field(min_length=1, max_length=8)
+    decision_path: str | None = Field(default=None, max_length=8)
     events: list[RawEventIn] = Field(default_factory=list)
 
 

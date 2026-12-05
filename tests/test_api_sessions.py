@@ -108,6 +108,12 @@ FIXTURE_CASE = JanusCase(
             consequence=_loc("Safe"), forensic_note=_loc("Verified"),
             action_safety=0,
         ),
+        "D": DecisionBranch(
+            key="D", label=_loc("Click after checking"), trigger="CTX_1 + A",
+            behavioral_profile="VERIFICA", gap=None,
+            consequence=_loc("Checked first"), forensic_note=_loc("Verified then acted"),
+            action_safety=2,
+        ),
         "C": DecisionBranch(
             key="C", label=_loc("Ignore silently"), trigger="C",
             behavioral_profile="CORRECTO_SILENCIOSO", gap="no_report",
@@ -169,6 +175,20 @@ def client():
 # ---------------------------------------------------------------------------
 # Helper
 # ---------------------------------------------------------------------------
+
+def _decide(code: str, offset_ms: int = 9000) -> dict:
+    """The event that now determines the branch.
+
+    Since 2026-12-05 the server resolves the branch from the ordered history,
+    so a test that wants branch X must submit the action X's trigger names.
+    Passing decision_path alone no longer selects anything.
+    """
+    return {
+        "raw_type": "form_submit",
+        "offset_ms": offset_ms,
+        "payload": {"button_code": code},
+    }
+
 
 def _post(client, **kwargs) -> dict:
     payload = {
@@ -269,11 +289,21 @@ class TestSessionDeterminism:
         resp2 = _post(client, user_id=user_id, decision_path="B", events=events)
         assert resp1.json()["trace_hash"] == resp2.json()["trace_hash"]
 
-    def test_different_decision_path_different_hash(self, client):
-        events = [{"raw_type": "hover_link", "offset_ms": 1000}]
+    def test_different_decided_action_different_hash(self, client):
+        """The hash follows the action in the history. Previously it followed
+        the client's decision_path, which a browser could assert freely."""
+        hover = {"raw_type": "hover_link", "offset_ms": 1000}
+        resp_a = _post(client, events=[hover, _decide("A")])
+        resp_b = _post(client, events=[hover, _decide("B")])
+        assert resp_a.json()["trace_hash"] != resp_b.json()["trace_hash"]
+
+    def test_client_decision_path_does_not_change_the_hash(self, client):
+        """Two identical histories hash the same however the client labels
+        them: the submitted path is recorded, never scored."""
+        events = [{"raw_type": "hover_link", "offset_ms": 1000}, _decide("A")]
         resp_a = _post(client, decision_path="A", events=events)
         resp_b = _post(client, decision_path="B", events=events)
-        assert resp_a.json()["trace_hash"] != resp_b.json()["trace_hash"]
+        assert resp_a.json()["trace_hash"] == resp_b.json()["trace_hash"]
 
     def test_different_events_different_hash(self, client):
         resp1 = _post(client, decision_path="A", events=[
@@ -286,14 +316,47 @@ class TestSessionDeterminism:
         assert resp1.json()["trace_hash"] != resp2.json()["trace_hash"]
 
 
+class TestBranchResolvedFromHistory:
+    """The defect this endpoint change exists for.
+
+    The browser matched the final button code against branch.trigger, so a
+    compound trigger was unreachable and the simple branch absorbed the
+    session. Fixture branch D ("CTX_1 + A") and branch A ("A") are the same
+    click with and without the context check.
+    """
+
+    def _ctx(self, code: str, offset_ms: int = 500) -> dict:
+        return {"raw_type": "button_click", "offset_ms": offset_ms,
+                "payload": {"button_category": "context", "button_code": code}}
+
+    def test_checking_first_resolves_to_the_compound_branch(self, client):
+        resp = _post(client, events=[self._ctx("CTX_1"), _decide("A")])
+        assert resp.status_code == 201
+        # Used to come back COMPROMETIDO: the careless branch.
+        assert resp.json()["behavioral_profile"] == "VERIFICA"
+        assert resp.json()["diucp"]["action_safety"] == 2
+
+    def test_not_checking_still_resolves_to_the_simple_branch(self, client):
+        resp = _post(client, events=[_decide("A")])
+        assert resp.json()["behavioral_profile"] == "COMPROMETIDO"
+        assert resp.json()["diucp"]["action_safety"] == 4
+
+    def test_checking_after_deciding_earns_no_credit(self, client):
+        resp = _post(client, events=[_decide("A", 100), self._ctx("CTX_1", 900)])
+        assert resp.json()["behavioral_profile"] == "COMPROMETIDO"
+
+
 class TestSessionValidation:
     def test_404_unknown_case(self, client):
         resp = _post(client, case_id="JAN-999")
         assert resp.status_code == 404
 
-    def test_422_invalid_decision_path(self, client):
-        resp = _post(client, decision_path="Z")
-        assert resp.status_code == 422
+    def test_unknown_client_decision_path_is_ignored_not_rejected(self, client):
+        """It used to 422. The field is no longer a branch key, so a bogus
+        value is recorded and ignored while the events decide the branch."""
+        resp = _post(client, decision_path="Z", events=[_decide("A")])
+        assert resp.status_code == 201
+        assert resp.json()["behavioral_profile"] == "COMPROMETIDO"
 
     def test_none_decision_path_accepted(self, client):
         """NONE is a valid decision_path."""
@@ -348,7 +411,7 @@ class TestEventNormalization:
 
     def test_comprometido_branch_high_action_safety(self, client):
         """Branch A has action_safety=4 → case-defined value used."""
-        resp = _post(client, decision_path="A", events=[])
+        resp = _post(client, events=[_decide("A")])
         assert resp.json()["diucp"]["action_safety"] == 4
 
     def test_verifica_branch_zero_action_safety(self, client):
@@ -461,7 +524,7 @@ class TestIdempotency:
 
 class TestSessionBehavioralProfile:
     def test_comprometido_branch_a(self, client):
-        resp = _post(client, decision_path="A", events=[])
+        resp = _post(client, events=[_decide("A")])
         assert resp.json()["behavioral_profile"] == "COMPROMETIDO"
 
     def test_verifica_branch_b(self, client):
@@ -469,7 +532,7 @@ class TestSessionBehavioralProfile:
             {"raw_type": "channel_switch", "offset_ms": 3000},
             {"raw_type": "verify_external", "offset_ms": 5000},
         ]
-        resp = _post(client, decision_path="B", events=events)
+        resp = _post(client, events=[*events, _decide("B")])
         assert resp.json()["behavioral_profile"] == "VERIFICA"
 
     def test_silent_failure_when_no_ticket(self, client):

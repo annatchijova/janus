@@ -39,6 +39,7 @@ from ...core.consistency import compute_behavioral_consistency, N_SESSIONS_WINDO
 from ...core.decision_trace import DecisionTrace
 from ...core.diucp_config import DEFAULT_CONFIG
 from ...core.audit import chain_event_audit_hashes
+from ...core.branch_resolution import NO_DECISION, resolve_branch
 from ...core.event_processing import normalize_events, AuditEntry
 from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
@@ -237,14 +238,11 @@ async def create_session(
     if case is None:
         raise HTTPException(status_code=404, detail=f"Case '{request.case_id}' not found.")
 
-    # 3. Validate decision_path against case branches
-    if request.decision_path not in case.decision_tree and request.decision_path != "NONE":
-        valid_paths = sorted(case.decision_tree.keys()) + ["NONE"]
-        raise HTTPException(
-            status_code=422,
-            detail=f"decision_path '{request.decision_path}' is not a valid branch for case "
-                   f"'{request.case_id}'. Valid: {valid_paths}",
-        )
+    # 3. The branch is resolved from the events after normalization (step 4a).
+    #    request.decision_path is no longer validated or trusted: the browser
+    #    picked it by exact match against branch.trigger, which no compound
+    #    trigger can satisfy, so a verified action was submitted as the
+    #    unverified branch and accepted here without complaint.
 
     # 4. Parse and validate context_graph
     try:
@@ -260,6 +258,16 @@ async def create_session(
     canonical_events, invalid_event_count, audit_entries = _normalize_events(
         request.events, strict=strict_mode
     )
+
+    # 5a. Resolve the branch from the ordered history (never from the client).
+    resolution = resolve_branch(case.decision_tree, canonical_events)
+    resolved_path = resolution.branch if resolution.scorable else NO_DECISION
+    branch_ambiguity = None if resolution.scorable else resolution.reason
+    if request.decision_path is not None and request.decision_path != resolution.branch:
+        logger.info(
+            "branch_resolution_disagreement case=%s client=%s server=%s candidates=%s",
+            case.case_id, request.decision_path, resolution.branch, resolution.candidates,
+        )
 
     # 6. Compute context_snapshot_hash — links audit entries to scoring context
     def _decimal_default(o: object) -> str:
@@ -339,7 +347,7 @@ async def create_session(
         case_id=case.case_id,
         case_hash=case.sha256,
         events=canonical_events,
-        decision_path=request.decision_path,
+        decision_path=resolved_path,
         case_branches=case_branches,
         context_graph=context_graph,
         prior_consistency=prior_consistency,
@@ -355,7 +363,7 @@ async def create_session(
     #     never committed alone) and transitions to SCORED within the same
     #     savepoint. The DB sees SCORED or nothing (atomic).
     try:
-        decision_path_enum = DecisionPath(request.decision_path)
+        decision_path_enum = DecisionPath(resolved_path)
     except ValueError:
         decision_path_enum = DecisionPath.NONE
 
@@ -367,6 +375,7 @@ async def create_session(
         case_hash=case.sha256,
         status=SessionStatus.SUBMITTED,
         decision_path=decision_path_enum,
+        branch_ambiguity=branch_ambiguity,
         idempotency_key=idempotency_key,
         verification_depth=diucp_result.verification_depth,
         action_safety=diucp_result.action_safety,

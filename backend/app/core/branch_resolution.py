@@ -108,8 +108,21 @@ def parse_trigger(key: str, trigger: str) -> BranchSpec:
     )
 
 
+def _trigger_of(branch: Any) -> str:
+    """Read `trigger` from either shape of decision tree.
+
+    The case JSON gives plain dicts; case_adapter gives DecisionBranch
+    objects. Resolution is called with both - the raw tree in tests and
+    diagnostics, the adapted one in the API - so it accepts either rather
+    than forcing a conversion at every call site.
+    """
+    if isinstance(branch, dict):
+        return str(branch.get("trigger", ""))
+    return str(getattr(branch, "trigger", "") or "")
+
+
 def parse_decision_tree(decision_tree: dict) -> list[BranchSpec]:
-    return [parse_trigger(key, branch.get("trigger", ""))
+    return [parse_trigger(key, _trigger_of(branch))
             for key, branch in decision_tree.items()]
 
 

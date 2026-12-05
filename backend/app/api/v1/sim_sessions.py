@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json as json_module
+import logging
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -35,6 +36,7 @@ from ...core.context_graph import parse_context_graph, ContextGraphSchemaError, 
 from ...core.decision_trace import DecisionTrace
 from ...core.diucp_config import DEFAULT_CONFIG
 from ...core.audit import chain_event_audit_hashes
+from ...core.branch_resolution import NO_DECISION, resolve_branch
 from ...core.event_processing import normalize_events, AuditEntry
 from ...core.noise_model import compute_noise_metrics
 from ...core.risk_tier import tier_from_diucp
@@ -51,6 +53,8 @@ from ...models.simulation_token import SimulationToken
 from .schemas import RawEventIn
 from .sim_auth import get_sim_token
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/sim", tags=["simulation"])
 
 
@@ -63,14 +67,17 @@ class SimSessionRequest(BaseModel):
     Input to POST /api/v1/sim/sessions.
 
     case_id: which case the participant is submitting.
-    decision_path: the branch key ("A", "B", ... or "NONE").
     events: raw UI event stream from the frontend.
+    decision_path: NOT authoritative. The branch is resolved on the server
+        from the ordered events (core.branch_resolution); this field is kept
+        only to record a client/server disagreement, which is how a frontend
+        regression becomes visible. Optional, and ignored for scoring.
 
     No user_id — identity comes from the cookie (token).
     """
     case_id: str
-    decision_path: str
     events: list[RawEventIn] = Field(default_factory=list)
+    decision_path: str | None = None
 
 
 class SimSessionResponse(BaseModel):
@@ -191,14 +198,11 @@ async def create_sim_session(
         # Still 403 to participant (no info leak).
         raise HTTPException(status_code=403, detail="Forbidden")
 
-    # 5. Validate decision_path against case branches
-    if body.decision_path not in case.decision_tree and body.decision_path != "NONE":
-        valid_paths = sorted(case.decision_tree.keys()) + ["NONE"]
-        raise HTTPException(
-            status_code=422,
-            detail=f"decision_path '{body.decision_path}' is not a valid branch for case "
-                   f"'{body.case_id}'. Valid: {valid_paths}",
-        )
+    # 5. The branch is resolved from the events, after normalization (step 7a).
+    #    The client's decision_path is no longer validated here: it was never
+    #    a trustworthy branch key. TokenFlow submitted the raw button code,
+    #    which matches no branch in any case, so every invitation session was
+    #    rejected with 422.
 
     # 6. Parse and validate context_graph
     try:
@@ -214,6 +218,16 @@ async def create_sim_session(
     canonical_events, invalid_event_count, audit_entries = normalize_events(
         body.events, strict=strict_mode
     )
+
+    # 7a. Resolve the branch from the ordered history (never from the client).
+    resolution = resolve_branch(case.decision_tree, canonical_events)
+    resolved_path = resolution.branch if resolution.scorable else NO_DECISION
+    branch_ambiguity = None if resolution.scorable else resolution.reason
+    if body.decision_path is not None and body.decision_path != resolution.branch:
+        logger.info(
+            "branch_resolution_disagreement case=%s client=%s server=%s candidates=%s",
+            case.case_id, body.decision_path, resolution.branch, resolution.candidates,
+        )
 
     # 8. Context snapshot hash
     def _decimal_default(o: object) -> str:
@@ -273,7 +287,7 @@ async def create_sim_session(
         case_id=case.case_id,
         case_hash=case.sha256,
         events=canonical_events,
-        decision_path=body.decision_path,
+        decision_path=resolved_path,
         case_branches=case_branches,
         context_graph=context_graph,
         prior_consistency=prior_consistency,
@@ -286,7 +300,7 @@ async def create_sim_session(
 
     # 14. Persist session — token_id set, user_id=NULL (CHECK constraint enforced)
     try:
-        decision_path_enum = DecisionPath(body.decision_path)
+        decision_path_enum = DecisionPath(resolved_path)
     except ValueError:
         decision_path_enum = DecisionPath.NONE
 
@@ -304,6 +318,7 @@ async def create_sim_session(
         case_hash=case.sha256,
         status=SessionStatus.SUBMITTED,
         decision_path=decision_path_enum,
+        branch_ambiguity=branch_ambiguity,
         verification_depth=diucp_result.verification_depth,
         action_safety=diucp_result.action_safety,
         context_sensitivity=diucp_result.context_sensitivity,

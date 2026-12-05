@@ -114,6 +114,15 @@ class SimulationSession(Base):
         SAEnum(DecisionPath), default=DecisionPath.NONE
     )
 
+    # Why the branch could not be named, or NULL when it was resolved cleanly.
+    # Set when two branches describe the session equally well, which is a
+    # defect in the case definition rather than a participant behaviour. Such
+    # a row is NOT interchangeable with decision_path=NONE: choosing nothing is
+    # an observed outcome and stays scorable, while this is an undecidable
+    # definition and must be excluded from any rate. See
+    # core.branch_resolution for the resolution rules.
+    branch_ambiguity: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     # -----------------------------------------------------------------------
     # Timing (all milliseconds, integer — never float)
     # -----------------------------------------------------------------------
