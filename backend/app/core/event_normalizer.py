@@ -78,6 +78,8 @@ class RawEventType(str, Enum):
     TICKET_OPEN          = "ticket_open"
     FORM_SUBMIT          = "form_submit"
     DECISION_CHANGE      = "decision_change"
+    EMAIL_OPEN           = "email_open"
+    HOVER_BODY           = "hover_body"
     SCROLL               = "scroll"
     SESSION_ABANDON      = "session_abandon"
     SESSION_CLOSE_SILENT = "session_close_silent"
@@ -135,6 +137,10 @@ _STATIC_MAP: dict[RawEventType, EventType | None] = {
     RawEventType.DECISION_CHANGE:      EventType.DECISION_CHANGE,
     RawEventType.SESSION_ABANDON:      EventType.ABANDON_SESSION,
     RawEventType.SESSION_CLOSE_SILENT: EventType.SILENT_CLOSE,
+    # Attention signals: stored, but contribute to no scoring axis. Mapping
+    # them to None would drop them, and the interface already emits them.
+    RawEventType.EMAIL_OPEN:           EventType.EMAIL_OPEN,
+    RawEventType.HOVER_BODY:           EventType.HOVER_BODY,
     RawEventType.SCROLL:               None,   # navigation noise — dropped
 }
 

@@ -258,3 +258,103 @@ def test_explain_button_click_context():
 def test_explain_button_click_unknown_category():
     desc = explain_normalization(RawEventType.BUTTON_CLICK, {"button_category": "xyz"})
     assert "NormalizationError" in desc
+
+
+# ---------------------------------------------------------------------------
+# Frontend contract (2026-12-05)
+#
+# Both interfaces emitted uppercase raw types, two of which had no backend
+# representation at all, so every participant event was dropped before
+# scoring. These tests pin the contract at the only place where both sides
+# meet: the exact strings the interface sends.
+# ---------------------------------------------------------------------------
+
+from dataclasses import dataclass, field
+
+from app.core.event_processing import normalize_events
+from app.core.scoring import (
+    _ANY_VERIFICATION,
+    _VERIFICATION_EVENTS,
+    _compute_verification_depth,
+)
+
+
+@dataclass
+class _FrontendEvent:
+    """Structural stand-in for RawEventIn: raw_type, offset_ms, payload."""
+    raw_type: str
+    offset_ms: int
+    payload: dict = field(default_factory=dict)
+
+
+def _as_emitted() -> list[_FrontendEvent]:
+    """One full session exactly as SimulationView.tsx and TokenFlow.tsx emit it.
+
+    Keep this list in step with the `raw_type` literals in those two files; it
+    is the regression guard for the whole capture path.
+    """
+    return [
+        _FrontendEvent("email_open", 0),
+        _FrontendEvent("hover_body", 1200),
+        _FrontendEvent("button_click", 3400,
+                       {"button_category": "context", "button_code": "CTX1"}),
+        _FrontendEvent("form_submit", 5000,
+                       {"button_code": "A1", "decision_path": "A"}),
+    ]
+
+
+def test_every_event_the_interface_emits_survives_normalization():
+    """Invariant: no participant event is silently discarded.
+
+    Catches the mutation that reintroduces an uppercase raw type, or a raw
+    type with no entry in _STATIC_MAP.
+    """
+    emitted = _as_emitted()
+    canonical, invalid, audit = normalize_events(emitted)
+
+    assert invalid == 0, [a.raw_event_type for a in audit
+                          if a.normalization_status == "dropped"]
+    assert len(canonical) == len(emitted)
+    assert [a.normalization_status for a in audit] == ["normalized"] * len(emitted)
+    assert [e.event_type.value for e in canonical] == [
+        "email_open", "hover_body", "context_retrieval", "decision_submit",
+    ]
+
+
+def test_uppercase_raw_types_are_rejected_not_silently_accepted():
+    """The bug was uppercase names. Normalization must still fail loud on
+    them, so a frontend regression shows up as invalid_count, not as silence.
+    """
+    shouting = [_FrontendEvent(e.raw_type.upper(), e.offset_ms, e.payload)
+                for e in _as_emitted()]
+    canonical, invalid, _ = normalize_events(shouting)
+
+    assert canonical == []
+    assert invalid == len(shouting)
+
+
+def test_attention_signals_are_stored_but_score_nothing():
+    """email_open and hover_body say the participant was present, not that
+    they verified anything. Keeping them out of both verification tables is
+    what stops mere presence from raising verification_depth.
+    """
+    from app.models.session import EventType
+
+    for event_type in (EventType.EMAIL_OPEN, EventType.HOVER_BODY):
+        assert event_type not in _VERIFICATION_EVENTS
+        assert event_type not in _ANY_VERIFICATION
+
+    attention_only, _, _ = normalize_events(_as_emitted()[:2])
+    assert len(attention_only) == 2
+    assert _compute_verification_depth(attention_only) == 0
+
+
+def test_button_click_still_requires_its_category():
+    """The payload contract was already correct and must stay strict: an
+    unlabelled button is ambiguous, not a context retrieval.
+    """
+    canonical, invalid, _ = normalize_events(
+        [_FrontendEvent("button_click", 10, {"button_code": "A1"})]
+    )
+    assert canonical == []
+    assert invalid == 1

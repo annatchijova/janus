@@ -169,7 +169,7 @@ export default function TokenFlow({ token }: Props) {
         `/surface/${encodeURIComponent(next.next_case_id)}`
       );
 
-      events.current.push({ raw_type: "EMAIL_OPEN", offset_ms: 0 });
+      events.current.push({ raw_type: "email_open", offset_ms: 0 });
 
       setPhase({
         kind: "simulating",
@@ -183,14 +183,14 @@ export default function TokenFlow({ token }: Props) {
 
   // ── 3. Hover del body ───────────────────────────────────────────────────────
   function handleHover(offsetMs: number) {
-    events.current.push({ raw_type: "HOVER_BODY", offset_ms: offsetMs });
+    events.current.push({ raw_type: "hover_body", offset_ms: offsetMs });
   }
 
   // ── 4. Verificación CTX (no submite) ────────────────────────────────────────
   function handleContextAction(code: string, offsetMs: number) {
     if (checkedCtx.includes(code)) return;
     events.current.push({
-      raw_type: "BUTTON_CLICK",
+      raw_type: "button_click",
       offset_ms: offsetMs,
       payload: { button_category: "context", button_code: code },
     });
@@ -204,7 +204,7 @@ export default function TokenFlow({ token }: Props) {
 
     // Mapear código → path del decision_tree (sim_sessions acepta cualquier path válido)
     events.current.push({
-      raw_type: "DECISION_SUBMIT",
+      raw_type: "form_submit",
       offset_ms: offsetMs,
       payload: { button_code: code },
     });

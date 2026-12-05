@@ -266,6 +266,14 @@ class EventType(str, enum.Enum):
     SILENT_CLOSE = "silent_close"            # closed without action or report
     DECOY_INTERACTION = "decoy_interaction"  # interacted with a decoy button
 
+    # --- Attention signals (captured, but not verification) ---
+    # Opening the mail and dwelling on its body say when the participant was
+    # present, not that they checked a trust signal. They are deliberately
+    # absent from scoring._VERIFICATION_EVENTS and _ANY_VERIFICATION, so they
+    # are persisted for timing analysis without moving verification_depth.
+    EMAIL_OPEN = "email_open"                # opened the message
+    HOVER_BODY = "hover_body"                # dwelled on the body text
+
     # --- Navigation ---
     SCROLL = "scroll"
 

@@ -59,7 +59,7 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
       .then((caseData) => {
         if (cancelled) return;
         const startedAt = Date.now();
-        events.current.push({ raw_type: "EMAIL_OPEN", offset_ms: 0 });
+        events.current.push({ raw_type: "email_open", offset_ms: 0 });
         setState({ phase: "ready", caseData, startedAt });
       })
       .catch((err) => {
@@ -77,7 +77,7 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
   /* ── HOVER_BODY (implícito) ─────────────────────────────────────────────── */
 
   function handleHover(offsetMs: number) {
-    events.current.push({ raw_type: "HOVER_BODY", offset_ms: offsetMs });
+    events.current.push({ raw_type: "hover_body", offset_ms: offsetMs });
   }
 
   /* ── CTX — verificación previa, no terminal ─────────────────────────────── */
@@ -88,7 +88,7 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
     if (checkedCtx.includes(code)) return;
 
     events.current.push({
-      raw_type: "BUTTON_CLICK",
+      raw_type: "button_click",
       offset_ms: offsetMs,
       payload: { button_category: "context", button_code: code },
     });
@@ -109,7 +109,7 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
       )?.[0] ?? "NONE";
 
     events.current.push({
-      raw_type: "DECISION_SUBMIT",
+      raw_type: "form_submit",
       offset_ms: offsetMs,
       payload: { button_code: code, decision_path: decisionPath },
     });
