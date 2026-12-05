@@ -323,7 +323,7 @@ class CalibrationAgreement:
     A CalibrationAgreement is only meaningful when:
       - n_labeled_traces >= 50
       - inter_rater_agreement >= 0.70 (labels themselves are reliable)
-      - all 6 behavioral profiles are covered
+      - every current behavioral profile is covered
 
     mismatch_rate: fraction of traces where DIUCP tier and expert judgment diverge.
     If mismatch_rate > 0.20 on ≥ 50 labeled traces, weight recalibration is warranted.

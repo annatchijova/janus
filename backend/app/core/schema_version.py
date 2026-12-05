@@ -103,7 +103,7 @@ class SchemaSpec:
 REGISTRY: dict[str, SchemaSpec] = {
     "case": SchemaSpec(
         name="case",
-        current=SchemaVersion(1, 0, 0),
+        current=SchemaVersion(1, 0, 1),
         compatibility_mode="backward",
     ),
     "raw_event": SchemaSpec(

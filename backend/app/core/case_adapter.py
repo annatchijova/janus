@@ -162,6 +162,10 @@ class CaseSchemaError(Exception):
     """El JSON del caso no tiene los campos requeridos."""
 
 
+class CaseVersionUnavailable(Exception):
+    """No validated case definition matches a stored session hash."""
+
+
 def _compute_hash(data: dict) -> str:
     """SHA-256 sobre campos canónicos (excluye el campo sha256 mismo)."""
     canonical = {k: v for k, v in data.items() if k != "sha256"}
@@ -370,3 +374,28 @@ def load_cases_dir(cases_dir: str | Path) -> dict[str, JanusCase]:
         case = load_case(path)
         result[case.case_id] = case
     return result
+
+
+def load_case_for_session(
+    current_case: JanusCase,
+    stored_hash: str,
+    cases_dir: str | Path,
+) -> JanusCase:
+    """Resolve a scored session against the exact validated case bytes.
+
+    Current cases remain in the top-level catalog. Older versions live in
+    ``cases_dir/history`` and are never offered for new sessions. A missing
+    exact version fails closed rather than substituting today's case tree.
+    """
+    if stored_hash and current_case.sha256 == stored_hash:
+        return current_case
+
+    history_dir = Path(cases_dir) / "history"
+    for path in sorted(history_dir.glob("JAN-*.json")):
+        historical = load_case(path)
+        if historical.case_id == current_case.case_id and historical.sha256 == stored_hash:
+            return historical
+
+    raise CaseVersionUnavailable(
+        f"Case version unavailable for {current_case.case_id}: stored hash {stored_hash!r}"
+    )

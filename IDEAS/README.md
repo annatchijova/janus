@@ -31,7 +31,7 @@ Content review of the sixteen JSON definitions, not a runtime or psychometric va
 
 - JAN-004: identity and incident verification do not alone authorize production-token disclosure; provide controlled emergency access.
 - JAN-006 and JAN-007: clarify whether ambiguity describes initial evidence or the eventual outcome; align feedback with available evidence.
-- JAN-014 and JAN-015: messages explicitly permit no action, while ignore branches classify operational paralysis. Review this contradiction.
+- JAN-014: review whether ignoring a preventive SOC advisory supports an operational-paralysis classification. JAN-015 now separates an unchanged automatic renewal from an unsupported fraud assumption; validate both paths with participants.
 - JAN-009: distinguish opening a link from subsequently entering credentials.
 - JAN-013 and JAN-016: authentic platforms and absence of password requests do not establish sufficient authorization for every requested action.
 - JAN-001, JAN-005 and JAN-007: distinguish reporting or refusal from evidence gathering when assigning verification profiles.

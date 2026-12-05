@@ -56,7 +56,8 @@
       "VERIFICA": "Verifier",
       "CORRECTO_SILENCIOSO": "Silent correct",
       "COMPROMETIDO": "Compromised",
-      "SOBRE_REACCION": "Over-reaction"
+      "SOBRE_REACCION": "Over-reaction",
+      "NO_ACTION_REQUIRED": "No action required"
     },
     "caseTable": {
       "title": "Breakdown by case",

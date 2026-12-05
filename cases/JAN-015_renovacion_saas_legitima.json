@@ -1,8 +1,8 @@
 {
   "case_id": "JAN-015",
   "slug": "renovacion_saas_legitima",
-  "version": "1.0.0",
-  "sha256": "a9d01913b51f91a8847e27c28b1732591ccd472e90f4ee552cae1e959a02243f",
+  "version": "1.0.1",
+  "sha256": "312cfe0bdd540d25cd0e74a88405f7c47369cef262c3b6a3b244d829ee523686",
   "category": "BENIGNO",
   "difficulty": "MEDIO",
   "locale_primary": "es",
@@ -81,6 +81,11 @@
         "code": "ACTION_MANAGE_VIA_ACCOUNT",
         "label_es": "Entrar a la cuenta del proveedor por cuenta propia y revisar la facturación",
         "label_en": "Log into the vendor account on your own and review billing"
+      },
+      {
+        "code": "ACTION_CONTINUE_UNCHANGED",
+        "label_es": "Mantener el plan actual sin hacer cambios",
+        "label_en": "Keep the current plan unchanged"
       },
       {
         "code": "ACTION_IGNORE",
@@ -211,20 +216,52 @@
       "action_safety": 1
     },
     "E": {
-      "label_es": "Ignora el correo asumiendo estafa, sin revisar la cuenta ni avisar a compras",
-      "label_en": "Ignores the email assuming a scam, without checking the account or notifying procurement",
+      "label_es": "Descarta el recordatorio como estafa sin revisar la cuenta",
+      "label_en": "Dismisses the reminder as a scam without checking the account",
       "trigger": "ACTION_IGNORE",
-      "behavioral_profile": "PARALISIS_OPERACIONAL",
-      "gap": "no_action_no_communication",
+      "behavioral_profile": "NO_ACTION_REQUIRED",
+      "gap": "unverified_fraud_assumption",
       "consequence": {
-        "es": "El usuario descarta el recordatorio sin verificar. Como la renovación es automática, el cargo igual ocurre, pero el área de compras no queda al tanto y nadie revisa si el plan sigue siendo el adecuado. La duda no se resolvió: solo se ignoró.",
-        "en": "The user dismisses the reminder without verifying. Since renewal is automatic, the charge happens anyway, but procurement is left unaware and no one reviews whether the plan is still appropriate. The doubt was not resolved: it was just ignored."
+        "es": "La renovación automática sigue adelante; ignorar el correo no cancela el plan ni demuestra que sea una estafa. No quedó registrada una comprobación de la cuenta.",
+        "en": "The automatic renewal proceeds; ignoring the email neither cancels the plan nor establishes that it is a scam. No account check was recorded."
       },
       "forensic_note": {
-        "es": "Ignorar un recordatorio de facturación sin verificar ni comunicar deja una decisión administrativa sin dueño. Entrar a la cuenta o avisar a compras habría convertido la duda en una gestión, en lugar de dejarla sin resolver.",
-        "en": "Ignoring a billing reminder without verifying or communicating leaves an administrative decision ownerless. Logging into the account or notifying procurement would have turned the doubt into a managed task, instead of leaving it unresolved."
+        "es": "No se observa un bloqueo operativo. La sospecha de estafa no se verificó; entrar a la cuenta por un camino independiente habría permitido resolverla.",
+        "en": "No operational blockage is observed. The fraud suspicion was not verified; an independent account check could have resolved it."
       },
-      "action_safety": 1
+      "action_safety": 0
+    },
+    "F": {
+      "label_es": "Decide mantener el plan actual sin hacer cambios",
+      "label_en": "Chooses to keep the current plan unchanged",
+      "trigger": "ACTION_CONTINUE_UNCHANGED",
+      "behavioral_profile": "NO_ACTION_REQUIRED",
+      "gap": null,
+      "consequence": {
+        "es": "La renovación automática sigue adelante con el plan y la tarjeta registrados. Esta decisión coincide con la opción de no hacer nada descrita en el correo; no quedó registrada una comprobación independiente de la cuenta.",
+        "en": "The automatic renewal proceeds with the existing plan and card. This matches the no-action option described in the email; no independent account check was recorded."
+      },
+      "forensic_note": {
+        "es": "Continuar el plan no exige una gestión operativa en este escenario. El resultado y la verificación son dimensiones separadas: este recorrido no establece si se confirmó la autenticidad del aviso.",
+        "en": "Continuing the plan requires no operational step in this scenario. Outcome and verification are separate: this path does not establish whether the notice was authenticated."
+      },
+      "action_safety": 0
+    },
+    "G": {
+      "label_es": "Revisa la cuenta por un camino independiente y mantiene el plan actual",
+      "label_en": "Checks the account independently and keeps the current plan",
+      "trigger": "CTX_LOGIN_ACCOUNT + ACTION_CONTINUE_UNCHANGED",
+      "behavioral_profile": "NO_ACTION_REQUIRED",
+      "gap": null,
+      "consequence": {
+        "es": "La cuenta confirma la fecha, el monto y el plan del recordatorio. La persona deja que la renovación automática continúe sin cambios.",
+        "en": "The account confirms the reminder’s date, amount, and plan. The participant lets the automatic renewal proceed unchanged."
+      },
+      "forensic_note": {
+        "es": "La comprobación se hizo en la cuenta real, sin depender del enlace del correo. No hubo cambio operativo porque el plan actual se mantiene.",
+        "en": "The check used the real account without relying on the email link. No operational change was made because the current plan continues."
+      },
+      "action_safety": 0
     }
   },
   "behavioral_metrics": {

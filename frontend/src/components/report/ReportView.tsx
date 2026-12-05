@@ -33,6 +33,7 @@ const PROFILE_STYLE: Record<string, { bg: string; text: string; border: string }
   CORRECTO_SILENCIOSO: { bg: "#EFF6FF", text: "#1D4ED8", border: "#BFDBFE" },
   COMPROMETIDO:        { bg: "#FEF2F2", text: "#991B1B", border: "#FECACA" },
   SOBRE_REACCION:      { bg: "#FFFBEB", text: "#92400E", border: "#FDE68A" },
+  NO_ACTION_REQUIRED: { bg: "#F3F4F6", text: "#374151", border: "#D1D5DB" },
 };
 
 const DEFAULT_PROFILE_STYLE = { bg: "#F3F4F6", text: "#374151", border: "#D1D5DB" };
@@ -48,6 +49,7 @@ function ProfileBadge({ profile }: { profile: string }) {
     CORRECTO_SILENCIOSO: { es: "Correcto silencioso", en: "Correct — silent" },
     COMPROMETIDO:        { es: "Comprometido",        en: "Compromised"     },
     SOBRE_REACCION:      { es: "Sobre-reacción",      en: "Over-reaction"   },
+    NO_ACTION_REQUIRED: { es: "Sin acción requerida", en: "No action required" },
   };
 
   const { locale } = useI18n();

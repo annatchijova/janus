@@ -357,13 +357,18 @@ def _compute_silent_system_failure(
     behavioral_profile: BehavioralProfile,
 ) -> bool:
     """
-    True when the decision was correct (not COMPROMETIDO) but no organizational
-    trace was left — no report, no ticket, no escalation.
+    True when a non-compromised outcome other than no-action-required leaves
+    no recorded report, ticket, or escalation. This is a provisional proxy:
+    case-level reporting eligibility is not supplied here, so the flag alone
+    cannot establish that reporting was warranted.
 
-    This is not an individual failure. It is a systemic gap.
+    This is a systemic signal, not an individual penalty.
     """
-    if behavioral_profile == BehavioralProfile.COMPROMETIDO:
-        return False  # compromised → not "silent correct"
+    if behavioral_profile in {
+        BehavioralProfile.COMPROMETIDO,
+        BehavioralProfile.NO_ACTION_REQUIRED,
+    }:
+        return False  # Neither outcome establishes a reportable correct decision.
 
     # CHANNEL_SWITCH is a verification step, not a report.
     # Switching to Slack to verify identity does NOT leave an organizational trace.

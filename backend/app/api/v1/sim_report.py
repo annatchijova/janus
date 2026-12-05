@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...config import settings
 from ...core.case_adapter import JanusCase, load_cases_dir
+from .session_case import resolve_session_case
 from ...core.context_graph import parse_context_graph
 from ...core.decision_trace import DecisionTrace
 from ...core.explanation import explain
@@ -97,6 +98,8 @@ async def get_participant_report(
     case = cases.get(session.case_id)
     if case is None:
         raise HTTPException(status_code=404, detail="Caso no encontrado.")
+
+    case = resolve_session_case(session, case)
 
     # Reconstruir DiucpResult desde campos del DB
     diucp_result = DiucpResult(

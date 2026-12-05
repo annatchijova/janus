@@ -108,6 +108,10 @@ _PROFILE_LABELS: dict[str, tuple[str, str]] = {
         "acción adecuada en un escenario benigno, pero sin verificación previa",
         "adequate action in a benign scenario, but without prior verification",
     ),
+    "NO_ACTION_REQUIRED": (
+        "sin cambio operativo requerido; la verificación se mide por separado",
+        "no operational change required; verification is measured separately",
+    ),
 }
 
 # Umbrales para las recomendaciones (tasas 0–1 / niveles 0–4).

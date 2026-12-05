@@ -29,6 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.case_adapter import JanusCase, load_cases_dir
+from .session_case import resolve_session_case
 from ...config import settings
 from ...core.context_graph import parse_context_graph
 from ...core.decision_trace import DecisionTrace, DerivedState
@@ -135,6 +136,8 @@ async def generate_session_report(
             status_code=404,
             detail=f"Case '{session.case_id}' for session '{session_id}' not found.",
         )
+
+    case = resolve_session_case(session, case)
 
     # 4. Reconstruct DiucpResult from stored session fields
     diucp_result = DiucpResult(

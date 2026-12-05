@@ -56,7 +56,8 @@
       "VERIFICA": "Verificador",
       "CORRECTO_SILENCIOSO": "Correcto silencioso",
       "COMPROMETIDO": "Comprometido",
-      "SOBRE_REACCION": "Sobre-reacción"
+      "SOBRE_REACCION": "Sobre-reacción",
+      "NO_ACTION_REQUIRED": "Sin acción requerida"
     },
     "caseTable": {
       "title": "Desglose por caso",

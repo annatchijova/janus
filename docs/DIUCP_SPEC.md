@@ -254,6 +254,7 @@ identical outputs.
 | `SOBRE_REACCION` | Escalated disproportionately (false positive, unnecessary blockage) | None |
 | `PARALISIS_OPERACIONAL` | No action taken in face of real urgency | None |
 | `ACCION_NO_VERIFICADA` | Correct action in benign scenario, without verification | None |
+| `NO_ACTION_REQUIRED` | No operational change required by the case; verification is measured separately | None |
 
 **None of these profiles are judgments.** They are behavioral classifications
 derived from event sequences. The report describes process, not character.

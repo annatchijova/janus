@@ -45,7 +45,7 @@ psychometric interpretation or a production deployment.
 
 | Item | Evidence and next check |
 | --- | --- |
-| JAN-015 no-action semantics | The email says continuing the plan requires no action, while `ACTION_IGNORE` assumes fraud and branch E assigns `PARALISIS_OPERACIONAL`. The current profiles cannot express an intentional, legitimate no-op without also claiming verification or paralysis. Define that outcome before changing a sealed score. |
+| JAN-015 no-action semantics | Implemented in [the JAN-015 decision](JAN015_NO_ACTION_DECISION.md): explicit unchanged-plan action, neutral profile, case hash and enum migration. The configured database is still behind the new migration; participant validation remains open. |
 | Reporting gap | `IDEAS/PRODUCT_AND_REPORT_REVIEW.md` finding 4 identifies that private verification can clear `silent_system_failure`, and the metric lacks case-level reporting eligibility. Define eligible opportunities and test actual reporting events. |
 | Composite score | The same review's finding 3 reproduces equal DIUCP values for safe and dangerous final actions at maximum verification. Show the axes separately and revisit the formula only with a defined measurement claim. |
 | Trend comparability | The same review's finding 6 notes that changed benign/malicious case mix can change an overall rate without a change in behavior. Define eligible denominators and matched case families before comparing rounds. |

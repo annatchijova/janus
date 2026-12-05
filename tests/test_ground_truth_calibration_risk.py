@@ -176,7 +176,7 @@ def test_dataset_profile_coverage_empty():
 
 def test_dataset_missing_profiles_all_when_empty():
     ds = CalibrationDataset(dataset_id="test", created_at="2026-06-23T00:00:00Z")
-    assert len(ds.missing_profiles) == 6  # all 6 profiles missing
+    assert set(ds.missing_profiles) == {profile.value for profile in BehavioralProfile}
 
 
 def test_dataset_ready_when_enough_traces():

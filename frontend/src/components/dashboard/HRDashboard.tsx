@@ -64,6 +64,7 @@ const PROFILE_COLOR: Record<string, string> = {
   CORRECTO_SILENCIOSO: "#1D4ED8",
   COMPROMETIDO:        "#991B1B",
   SOBRE_REACCION:      "#D97706",
+  NO_ACTION_REQUIRED: "#4B5563",
 };
 
 const PROFILE_KEYS = [
@@ -71,6 +72,7 @@ const PROFILE_KEYS = [
   "CORRECTO_SILENCIOSO",
   "COMPROMETIDO",
   "SOBRE_REACCION",
+  "NO_ACTION_REQUIRED",
 ] as const;
 
 const TIER_COLOR: Record<string, string> = {

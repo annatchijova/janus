@@ -44,7 +44,7 @@ Labels are collected via:
   3. Incident retrospectives: after real incidents, trace behavioral patterns
      of affected users to correlate with DIUCP scores
 
-Minimum dataset for initial calibration: 50 labeled traces across all 6 profiles.
+Minimum dataset for initial calibration: 50 labeled traces covering every current profile.
 """
 from __future__ import annotations
 

@@ -271,6 +271,7 @@ Se agrega como señal de riesgo organizacional en el reporte colectivo.
 | `SOBRE_REACCION` | Respuesta desproporcionada: bloqueo, falso positivo, escalamiento innecesario |
 | `PARALISIS_OPERACIONAL` | No actúa ni reporta ante una urgencia real |
 | `ACCION_NO_VERIFICADA` | Actúa correctamente pero sin verificar (solo en benignos) |
+| `NO_ACTION_REQUIRED` | No operational change required; verification is measured separately |
 
 ---
 

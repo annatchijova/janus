@@ -41,6 +41,7 @@ from ...core.explanation_trace import build_explanation_trace
 from ...core.scoring import EventRecord
 from ...core.state_machine import require_status
 from .clerk_auth import require_org_admin
+from .session_case import resolve_session_case
 from ...db import get_db
 from ...models.company import Company
 from ...models.session import SessionStatus, SimulationSession, SessionEvent, BehavioralProfile
@@ -127,6 +128,8 @@ async def replay_session(
                 "Replay requires the case to still be available."
             ),
         )
+
+    case = resolve_session_case(session, case)
 
     # 5. Parse context_graph
     try:
