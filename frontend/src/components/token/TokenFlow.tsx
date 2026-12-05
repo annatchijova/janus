@@ -221,7 +221,9 @@ export default function TokenFlow({ token }: Props) {
         method: "POST",
         body: JSON.stringify({
           case_id: surface.case_id,
-          decision_path: code,   // el backend mapea el código al path
+          // El branch lo resuelve el servidor desde el historial; antes acá se
+          // mandaba el código del botón como decision_path, que no coincide con
+          // ninguna rama de ningún caso y hacía que toda sesión diera 422.
           events: events.current,
         }),
       });

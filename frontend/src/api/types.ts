@@ -89,7 +89,8 @@ export interface RawEventIn {
 export interface SessionCreateRequest {
   case_id: string;
   user_id: string;
-  decision_path: string;
+  /** No autoritativo: el servidor resuelve el branch desde los eventos. */
+  decision_path?: string;
   events: RawEventIn[];
 }
 

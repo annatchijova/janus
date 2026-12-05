@@ -40,7 +40,7 @@ type SimState =
   // Fallo enviando la decisión: reintentar re-POSTea la MISMA sesión —
   // los eventos registrados (hovers, verificaciones, decisión) se conservan;
   // recargar el caso aquí destruiría la telemetría genuina del primer pase.
-  | { phase: "submit_error"; caseData: CaseResponse; startedAt: number; message: string; decisionPath: string };
+  | { phase: "submit_error"; caseData: CaseResponse; startedAt: number; message: string };
 
 export default function SimulationView({ caseId, userId, onComplete }: Props) {
   const { locale, t } = useI18n();
@@ -102,26 +102,23 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
     if (state.phase !== "ready") return;
     const { caseData, startedAt } = state;
 
-    // Mapear el código del botón al path del decision_tree.
-    const decisionPath =
-      Object.entries(caseData.decision_tree).find(
-        ([, branch]) => branch.trigger === code,
-      )?.[0] ?? "NONE";
-
+    // El branch lo resuelve el servidor desde el historial ordenado
+    // (backend/app/core/branch_resolution.py). Acá se registra qué botón se
+    // apretó, nada más: el match exacto que se hacía en el browser no podía
+    // alcanzar ningún trigger compuesto, y mandaba una rama equivocada.
     events.current.push({
       raw_type: "form_submit",
       offset_ms: offsetMs,
-      payload: { button_code: code, decision_path: decisionPath },
+      payload: { button_code: code },
     });
 
-    await submitSession(caseData, startedAt, decisionPath);
+    await submitSession(caseData, startedAt);
   }
 
   /** POST de la sesión; reutilizado por el reintento sin regenerar eventos. */
   async function submitSession(
     caseData: CaseResponse,
     startedAt: number,
-    decisionPath: string,
   ) {
     setState({ phase: "submitting", caseData, startedAt });
 
@@ -129,7 +126,6 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
       const resp = await createSession({
         case_id:       caseId,
         user_id:       userId,
-        decision_path: decisionPath,
         events:        events.current,
       });
       onComplete(resp);
@@ -138,7 +134,7 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
         err instanceof ApiClientError
           ? `${err.status}: ${err.detail}`
           : t("errors.submit");
-      setState({ phase: "submit_error", caseData, startedAt, message: msg, decisionPath });
+      setState({ phase: "submit_error", caseData, startedAt, message: msg });
     }
   }
 
@@ -158,11 +154,11 @@ export default function SimulationView({ caseId, userId, onComplete }: Props) {
   }
 
   if (state.phase === "submit_error") {
-    const { caseData, startedAt, decisionPath } = state;
+    const { caseData, startedAt } = state;
     return (
       <ErrorScreen
         message={state.message}
-        onRetry={() => submitSession(caseData, startedAt, decisionPath)}
+        onRetry={() => submitSession(caseData, startedAt)}
       />
     );
   }
